@@ -50,7 +50,7 @@ function CameraScanner({ eventId, onDetected }: { eventId: string; onDetected: (
       const cameras = await Html5Qrcode.getCameras();
       if (!cameras.length) throw new Error("Kamera tidak ditemukan");
       const preferred = cameras.find(c => /back|rear|environment/i.test(c.label)) || cameras[0];
-      const instance = new Html5Qrcode("reader", { formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE] }, false);
+      const instance = new Html5Qrcode("reader", { formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE], verbose: false });
       scanner.current = instance;
       await instance.start(preferred.id, { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1 }, async decodedText => {
         if (locked.current) return;
