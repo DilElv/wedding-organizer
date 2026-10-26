@@ -28,10 +28,17 @@ async function main() {
     await prisma.eventMember.create({ data: { eventId: event.id, userId: staff.id } });
     const guest = await prisma.guest.create({ data: { eventId: event.id, name: "Guest Audit", rsvp: RsvpStatus.ATTENDING, qrToken: `${runId}-valid-token` } });
     const restrictedGuest = await prisma.guest.create({ data: { eventId: otherEvent.id, name: "Restricted Guest Audit", rsvp: RsvpStatus.ATTENDING, qrToken: `${runId}-restricted-token` } });
+    const invitedGuest = await prisma.guest.create({ data: { eventId: event.id, name: "Invited Guest Audit", rsvp: RsvpStatus.PENDING, qrToken: `${runId}-invited-token` } });
     const adminCookie = await sessionCookie({ id: admin.id, name: admin.name, role: "ADMIN" });
     const staffCookie = await sessionCookie({ id: staff.id, name: staff.name, role: "STAFF" });
 
     await expectStatus(await request(`/api/rsvp/${event.slug}`, { name: "RSVP Audit", phone: "08123456789", status: "ATTENDING" }), 200, "RSVP attending");
+    const personalRsvp = await request(`/api/rsvp/${event.slug}`, { name: invitedGuest.name, phone: "081298765432", status: "ATTENDING", guestToken: invitedGuest.qrToken });
+    await expectStatus(personalRsvp, 200, "personal invitation RSVP");
+    const personalData = await personalRsvp.json();
+    if (personalData.invitationUrl !== `/invite/${event.slug}/guest/${invitedGuest.qrToken}`) throw new Error("personal invitation URL mismatch");
+    const confirmedInvitation = await prisma.guest.findUniqueOrThrow({ where: { id: invitedGuest.id } });
+    if (confirmedInvitation.rsvp !== RsvpStatus.ATTENDING) throw new Error("personal invitation RSVP did not persist");
     await expectStatus(await request("/api/checkin", { token: "not-valid" }, adminCookie), 400, "check-in invalid payload");
     await expectStatus(await request("/api/checkin", { eventId: event.id, token: `${runId}-unknown-token` }, adminCookie), 404, "check-in unknown QR");
     await expectStatus(await request("/api/checkin", { eventId: otherEvent.id, token: guest.qrToken }, adminCookie), 400, "check-in wrong event");

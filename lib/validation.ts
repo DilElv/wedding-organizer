@@ -33,3 +33,9 @@ export const staffSchema = z.object({
   password: z.string().min(8, "Kata sandi minimal 8 karakter.").max(256),
   eventId: z.string().cuid(),
 });
+
+export const guestSchema = z.object({
+  eventId: z.string().cuid(),
+  name: requiredText("Nama tamu", 100),
+  phone: z.string().trim().max(30).regex(/^[0-9+()\-\s]*$/, "Nomor telepon tidak valid.").optional(),
+});
