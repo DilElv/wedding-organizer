@@ -39,3 +39,9 @@ export const guestSchema = z.object({
   name: requiredText("Nama tamu", 100),
   phone: z.string().trim().max(30).regex(/^[0-9+()\-\s]*$/, "Nomor telepon tidak valid.").optional(),
 });
+
+export const guestUpdateSchema = z.object({
+  guestId: z.string().cuid(),
+  name: requiredText("Nama tamu", 100),
+  phone: z.string().trim().max(30).regex(/^[0-9+()\-\s]*$/, "Nomor telepon tidak valid.").optional(),
+});
