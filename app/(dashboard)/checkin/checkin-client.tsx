@@ -21,7 +21,7 @@ export function CheckinClient({ events }: { events: { id: string; title: string 
     finally { setLoading(false); }
   }
   return <div className="grid gap-5 lg:grid-cols-2">
-    <div className="card p-6"><h3 className="font-bold">Check-in manual</h3><p className="mb-5 text-sm text-slate-500">Token dapat ditempel bila kamera bermasalah.</p>
+    <div className="card p-4 sm:p-6"><h3 className="font-bold">Check-in manual</h3><p className="mb-5 text-sm text-slate-500">Token dapat ditempel bila kamera bermasalah.</p>
       <label className="label">Pilih event</label><select className="field mb-4" value={eventId} onChange={e => setEventId(e.target.value)}>{events.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}</select>
       <label className="label">Token QR</label><input value={token} onChange={e => setToken(e.target.value)} className="field mb-4" placeholder="Hasil scan akan muncul di sini" />
       <button onClick={() => checkin()} disabled={loading} className="btn-primary w-full"><CheckCircle size={17} />{loading ? "Memvalidasi..." : "Check-in tamu"}</button>
@@ -68,5 +68,5 @@ function CameraScanner({ eventId, onDetected }: { eventId: string; onDetected: (
     }
   }
   useEffect(() => () => { void stop(); }, []);
-  return <div className="card p-6"><div className="flex items-center justify-between"><div><h3 className="font-bold">Scan kamera</h3><p className="mt-1 text-sm text-slate-500">Pilih event yang sesuai dengan QR tamu.</p></div>{state === "scanning" && <button onClick={() => void stop()} className="btn-secondary !p-2" title="Matikan kamera"><X size={17}/></button>}</div><div id="reader" className="mt-5 overflow-hidden rounded-xl bg-slate-100 [&_video]:w-full"/><p className="mt-3 text-xs text-slate-500">{hint}</p>{state !== "scanning" && <button disabled={state === "starting" || !eventId} onClick={() => void start()} className="btn-secondary mt-4 w-full"><Camera size={17}/>{state === "starting" ? "Menyalakan kamera..." : "Aktifkan kamera"}</button>}</div>;
+  return <div className="card p-4 sm:p-6"><div className="flex items-center justify-between gap-3"><div className="min-w-0"><h3 className="font-bold">Scan kamera</h3><p className="mt-1 text-sm text-slate-500">Pilih event yang sesuai dengan QR tamu.</p></div>{state === "scanning" && <button onClick={() => void stop()} className="btn-secondary shrink-0 !p-2" title="Matikan kamera"><X size={17}/></button>}</div><div id="reader" className="mt-5 max-w-full overflow-hidden rounded-xl bg-slate-100 [&_video]:w-full"/><p className="mt-3 text-xs text-slate-500">{hint}</p>{state !== "scanning" && <button disabled={state === "starting" || !eventId} onClick={() => void start()} className="btn-secondary mt-4 w-full"><Camera size={17}/>{state === "starting" ? "Menyalakan kamera..." : "Aktifkan kamera"}</button>}</div>;
 }
