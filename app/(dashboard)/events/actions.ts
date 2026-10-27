@@ -1,6 +1,282 @@
 "use server";
-import { prisma } from "@/lib/prisma"; import { requireSession } from "@/lib/access"; import { revalidatePath } from "next/cache"; import { eventSchema } from "@/lib/validation";
-const slugify=(s:string)=>s.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
-export async function createEvent(form: FormData) { const u=await requireSession(); if(u.role!=="ADMIN") throw new Error("Hanya admin"); const parsed=eventSchema.safeParse({title:form.get("title"),groomName:form.get("groom"),brideName:form.get("bride"),eventDate:form.get("date"),venue:form.get("venue"),address:form.get("address"),template:form.get("template")}); if(!parsed.success) throw new Error(parsed.error.issues[0]?.message||"Data event tidak valid"); const data=parsed.data; const slug=slugify(String(form.get("slug"))||data.title)+"-"+crypto.randomUUID().slice(0,8); await prisma.event.create({data:{title:data.title,slug,groomName:data.groomName,brideName:data.brideName,eventDate:new Date(data.eventDate),venue:data.venue,address:data.address,template:data.template,createdById:u.id}}); revalidatePath("/events"); revalidatePath("/dashboard"); }
-export async function updateInvitationDesign(form: FormData) { const user=await requireSession(); if(user.role!=="ADMIN") throw new Error("Hanya admin"); const eventId=String(form.get("eventId")||""); const template=String(form.get("template")||""); const preset=String(form.get("messageTemplate")||"CUSTOM"); const customNote=String(form.get("coverNote")||"").trim(); const messages:Record<string,string>={FORMAL:"Halo {nama}, dengan penuh kebahagiaan kami mengundang Anda untuk hadir dan berbagi doa di hari istimewa kami.",ISLAMI:"Assalamu'alaikum {nama}, dengan memohon rahmat dan ridha Allah SWT, kami mengundang Anda untuk hadir pada acara pernikahan kami.",SANTAI:"Halo {nama}! Kami akan sangat senang bila Anda bisa hadir dan merayakan hari spesial kami bersama-sama."}; if(!eventId||!["EMERALD","ROMANTIC","MIDNIGHT","MINANG"].includes(template)) throw new Error("Template tidak valid"); const coverNote=preset==="CUSTOM"?customNote:messages[preset]; await prisma.event.update({where:{id:eventId},data:{template:template as "EMERALD"|"ROMANTIC"|"MIDNIGHT"|"MINANG",coverNote:coverNote||null}}); revalidatePath(`/events/${eventId}`); revalidatePath("/events"); }
-export async function updatePremiumContent(form: FormData) { const user=await requireSession(); if(user.role!=="ADMIN") throw new Error("Hanya admin"); const eventId=String(form.get("eventId")||""); if(!eventId) throw new Error("Event tidak valid"); const url=(key:string)=>String(form.get(key)||"").trim()||null; const gallery=String(form.get("galleryImages")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,16); await prisma.event.update({where:{id:eventId},data:{coverImage:url("coverImage"),galleryImages:gallery,mapsUrl:url("mapsUrl"),videoUrl:url("videoUrl"),musicUrl:url("musicUrl"),instagramUrl:url("instagramUrl"),liveStreamUrl:url("liveStreamUrl"),loveStory:String(form.get("loveStory")||"").trim()||null,envelopeBank:url("envelopeBank"),envelopeNumber:url("envelopeNumber"),envelopeName:url("envelopeName")}}); revalidatePath(`/events/${eventId}`); revalidatePath(`/invite/${String(form.get("slug")||"")}`); }
+
+import { prisma } from "@/lib/prisma";
+import { requireSession } from "@/lib/access";
+import { revalidatePath } from "next/cache";
+import { envelopeSchema, eventDetailsSchema, eventSchema, storyItemSchema, templateSchema } from "@/lib/validation";
+import { saveMedia } from "@/lib/media";
+
+const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+async function admin() {
+  const user = await requireSession();
+  if (user.role !== "ADMIN") throw new Error("Hanya admin yang dapat melakukan perubahan ini.");
+  return user;
+}
+
+function refresh(eventId: string, slug?: string | null) {
+  revalidatePath("/dashboard");
+  revalidatePath("/events");
+  revalidatePath(`/events/${eventId}`);
+  if (slug) revalidatePath(`/invite/${slug}`);
+}
+
+function mediaUrl(value: FormDataEntryValue | null) {
+  const text = String(value || "").trim();
+  if (!text) return null;
+  if (!/^(https?:\/\/|\/uploads\/|\/media\/)/.test(text)) throw new Error("URL media tidak valid.");
+  return text.slice(0, 2000);
+}
+
+export async function createEvent(form: FormData) {
+  const user = await admin();
+  const parsed = eventSchema.safeParse({ title: form.get("title"), groomName: form.get("groom"), brideName: form.get("bride"), eventDate: form.get("date"), venue: form.get("venue"), address: form.get("address"), template: form.get("template") });
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Data event tidak valid");
+  const data = parsed.data;
+  const base = slugify(String(form.get("slug") || "") || data.title) || "event";
+  let slug = `${base}-${crypto.randomUUID().slice(0, 6)}`;
+  const clash = await prisma.event.findUnique({ where: { slug }, select: { id: true } });
+  if (clash) slug = `${base}-${crypto.randomUUID().slice(0, 10)}`;
+  const eventDate = new Date(data.eventDate);
+  await prisma.event.create({
+    data: {
+      title: data.title, slug, groomName: data.groomName, brideName: data.brideName, eventDate,
+      venue: data.venue, address: data.address, template: data.template, createdById: user.id,
+      activeUntil: new Date(eventDate.getTime() + 183 * 24 * 60 * 60 * 1000),
+      akadTime: "08.00 – 10.00", receptionTime: "11.00 – 13.00",
+    },
+  });
+  refresh("new");
+}
+
+export async function updateEventDetails(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  const parsed = eventDetailsSchema.safeParse({
+    eventId,
+    title: form.get("title"),
+    groomName: form.get("groomName"),
+    brideName: form.get("brideName"),
+    groomParents: form.get("groomParents"),
+    brideParents: form.get("brideParents"),
+    eventDate: form.get("eventDate"),
+    akadTime: form.get("akadTime"),
+    receptionTime: form.get("receptionTime"),
+    timezone: form.get("timezone") || "Asia/Jakarta",
+    venue: form.get("venue"),
+    address: form.get("address"),
+    mapsUrl: form.get("mapsUrl"),
+    quote: form.get("quote"),
+    quoteSource: form.get("quoteSource"),
+    activeUntil: form.get("activeUntil"),
+  });
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Data acara tidak valid.");
+  const data = parsed.data;
+  const event = await prisma.event.update({
+    where: { id: data.eventId },
+    data: {
+      title: data.title, groomName: data.groomName, brideName: data.brideName,
+      groomParents: data.groomParents || null, brideParents: data.brideParents || null,
+      eventDate: new Date(data.eventDate), akadTime: data.akadTime || null, receptionTime: data.receptionTime || null,
+      timezone: data.timezone, venue: data.venue, address: data.address, mapsUrl: data.mapsUrl || null,
+      quote: data.quote || null, quoteSource: data.quoteSource || null,
+      activeUntil: data.activeUntil ? new Date(data.activeUntil) : null,
+    },
+    select: { slug: true },
+  });
+  refresh(data.eventId, event.slug);
+}
+
+export async function updateInvitationDesign(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  const template = templateSchema.safeParse(String(form.get("template") || ""));
+  if (!eventId || !template.success) throw new Error("Template tidak valid.");
+  const preset = String(form.get("messageTemplate") || "CUSTOM");
+  const customNote = String(form.get("coverNote") || "").trim();
+  const messages: Record<string, string> = {
+    FORMAL: "Halo {nama}, dengan penuh kebahagiaan kami mengundang Anda untuk hadir dan berbagi doa di hari istimewa kami.",
+    ISLAMI: "Assalamu'alaikum {nama}, dengan memohon rahmat dan ridha Allah SWT, kami mengundang Anda untuk hadir pada acara pernikahan kami.",
+    SANTAI: "Halo {nama}! Kami akan sangat senang bila Anda bisa hadir dan merayakan hari spesial kami bersama-sama.",
+  };
+  const coverNote = preset === "CUSTOM" ? customNote : messages[preset] || customNote;
+  const event = await prisma.event.update({
+    where: { id: eventId },
+    data: {
+      template: template.data,
+      coverNote: coverNote || null,
+      closingMessage: String(form.get("closingMessage") || "").trim() || null,
+      coverFocus: String(form.get("coverFocus") || "").trim() || null,
+      musicTitle: String(form.get("musicTitle") || "").trim() || null,
+      isPublished: form.get("isPublished") === "on",
+    },
+    select: { slug: true },
+  });
+  refresh(eventId, event.slug);
+}
+
+export async function updatePremiumContent(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  if (!eventId) throw new Error("Event tidak valid.");
+  const gallery = String(form.get("galleryImages") || "").split(/\r?\n/).map((value) => value.trim()).filter(Boolean).slice(0, 16);
+  for (const url of gallery) if (!/^(https?:\/\/|\/uploads\/|\/media\/)/.test(url)) throw new Error("URL galeri tidak valid.");
+  const event = await prisma.event.update({
+    where: { id: eventId },
+    data: {
+      coverImage: mediaUrl(form.get("coverImage")),
+      groomPhoto: mediaUrl(form.get("groomPhoto")),
+      bridePhoto: mediaUrl(form.get("bridePhoto")),
+      galleryImages: gallery,
+      videoUrl: mediaUrl(form.get("videoUrl")),
+      musicUrl: mediaUrl(form.get("musicUrl")),
+      instagramUrl: mediaUrl(form.get("instagramUrl")),
+      liveStreamUrl: mediaUrl(form.get("liveStreamUrl")),
+      loveStory: String(form.get("loveStory") || "").trim() || null,
+      envelopeBank: String(form.get("envelopeBank") || "").trim() || null,
+      envelopeNumber: String(form.get("envelopeNumber") || "").trim() || null,
+      envelopeName: String(form.get("envelopeName") || "").trim() || null,
+    },
+    select: { slug: true },
+  });
+  refresh(eventId, event.slug);
+}
+
+export async function uploadEventMedia(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  const kind = String(form.get("kind") || "");
+  if (!eventId) throw new Error("Event tidak valid.");
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { slug: true, galleryImages: true } });
+  if (!event) throw new Error("Event tidak ditemukan.");
+  const allowed = kind === "music" ? ["audio"] : kind === "video" ? ["video"] : ["image"];
+  const files = form.getAll("files").filter((value): value is File => value instanceof File && value.size > 0);
+  if (!files.length) throw new Error("Pilih file terlebih dahulu.");
+  if (kind === "gallery" && event.galleryImages.length + files.length > 16) throw new Error("Galeri maksimal 16 foto.");
+  const urls: string[] = [];
+  for (const file of files.slice(0, kind === "gallery" ? 16 : 1)) {
+    urls.push(await saveMedia(file, `events/${eventId}`, allowed as ("image" | "audio" | "video")[]));
+  }
+  const data =
+    kind === "cover" ? { coverImage: urls[0] }
+    : kind === "groom" ? { groomPhoto: urls[0] }
+    : kind === "bride" ? { bridePhoto: urls[0] }
+    : kind === "music" ? { musicUrl: urls[0], musicTitle: files[0].name.replace(/\.[^.]+$/, "") }
+    : kind === "video" ? { videoUrl: urls[0] }
+    : { galleryImages: [...event.galleryImages, ...urls].slice(0, 16) };
+  await prisma.event.update({ where: { id: eventId }, data });
+  refresh(eventId, event.slug);
+}
+
+export async function deleteGalleryImage(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  const index = Number(form.get("index"));
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { slug: true, galleryImages: true } });
+  if (!event || !Number.isInteger(index) || index < 0 || index >= event.galleryImages.length) throw new Error("Foto tidak ditemukan.");
+  const galleryImages = event.galleryImages.filter((_, position) => position !== index);
+  await prisma.event.update({ where: { id: eventId }, data: { galleryImages } });
+  refresh(eventId, event.slug);
+}
+
+export async function moveGalleryImage(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  const index = Number(form.get("index"));
+  const direction = String(form.get("direction") || "up") === "up" ? -1 : 1;
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { slug: true, galleryImages: true } });
+  if (!event) throw new Error("Event tidak ditemukan.");
+  const target = index + direction;
+  const images = [...event.galleryImages];
+  if (index < 0 || index >= images.length || target < 0 || target >= images.length) return;
+  [images[index], images[target]] = [images[target], images[index]];
+  await prisma.event.update({ where: { id: eventId }, data: { galleryImages: images } });
+  refresh(eventId, event.slug);
+}
+
+export async function createEnvelope(form: FormData) {
+  await admin();
+  const parsed = envelopeSchema.safeParse({ eventId: form.get("eventId"), kind: form.get("kind") || "BANK", provider: form.get("provider"), accountNumber: form.get("accountNumber"), holder: form.get("holder") });
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Data rekening tidak valid.");
+  const count = await prisma.envelopeAccount.count({ where: { eventId: parsed.data.eventId } });
+  const event = await prisma.event.findUnique({ where: { id: parsed.data.eventId }, select: { slug: true } });
+  await prisma.envelopeAccount.create({ data: { ...parsed.data, sortOrder: count } });
+  refresh(parsed.data.eventId, event?.slug);
+}
+
+export async function deleteEnvelope(form: FormData) {
+  await admin();
+  const id = String(form.get("id") || "");
+  const account = await prisma.envelopeAccount.findUnique({ where: { id }, include: { event: { select: { slug: true } } } });
+  if (!account) return;
+  await prisma.envelopeAccount.delete({ where: { id } });
+  refresh(account.eventId, account.event.slug);
+}
+
+export async function createStoryItem(form: FormData) {
+  await admin();
+  const parsed = storyItemSchema.safeParse({ eventId: form.get("eventId"), dateLabel: form.get("dateLabel"), title: form.get("title"), description: form.get("description") });
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Data love story tidak valid.");
+  const count = await prisma.loveStoryItem.count({ where: { eventId: parsed.data.eventId } });
+  const event = await prisma.event.findUnique({ where: { id: parsed.data.eventId }, select: { slug: true } });
+  await prisma.loveStoryItem.create({ data: { ...parsed.data, sortOrder: count } });
+  refresh(parsed.data.eventId, event?.slug);
+}
+
+export async function updateStoryItem(form: FormData) {
+  await admin();
+  const id = String(form.get("id") || "");
+  const parsed = storyItemSchema.safeParse({ eventId: form.get("eventId"), dateLabel: form.get("dateLabel"), title: form.get("title"), description: form.get("description") });
+  if (!parsed.success || !id) throw new Error(parsed.success ? "Data tidak valid." : parsed.error.issues[0]?.message || "Data love story tidak valid.");
+  const event = await prisma.event.findUnique({ where: { id: parsed.data.eventId }, select: { slug: true } });
+  await prisma.loveStoryItem.update({ where: { id }, data: { dateLabel: parsed.data.dateLabel || null, title: parsed.data.title, description: parsed.data.description } });
+  refresh(parsed.data.eventId, event?.slug);
+}
+
+export async function deleteStoryItem(form: FormData) {
+  await admin();
+  const id = String(form.get("id") || "");
+  const item = await prisma.loveStoryItem.findUnique({ where: { id }, include: { event: { select: { slug: true } } } });
+  if (!item) return;
+  await prisma.loveStoryItem.delete({ where: { id } });
+  refresh(item.eventId, item.event.slug);
+}
+
+export async function toggleWish(form: FormData) {
+  await admin();
+  const id = String(form.get("id") || "");
+  const wish = await prisma.weddingWish.findUnique({ where: { id }, include: { event: { select: { slug: true } } } });
+  if (!wish) return;
+  await prisma.weddingWish.update({ where: { id }, data: { isHidden: !wish.isHidden } });
+  refresh(wish.eventId, wish.event.slug);
+}
+
+export async function deleteWish(form: FormData) {
+  await admin();
+  const id = String(form.get("id") || "");
+  const wish = await prisma.weddingWish.findUnique({ where: { id }, include: { event: { select: { slug: true } } } });
+  if (!wish) return;
+  await prisma.weddingWish.delete({ where: { id } });
+  refresh(wish.eventId, wish.event.slug);
+}
+
+export async function setEventArchived(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  const archived = String(form.get("archived") || "") === "true";
+  const event = await prisma.event.update({ where: { id: eventId }, data: { archivedAt: archived ? new Date() : null }, select: { slug: true } });
+  refresh(eventId, event.slug);
+}
+
+export async function deleteEvent(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  const confirmation = String(form.get("confirmation") || "").trim();
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { title: true, slug: true } });
+  if (!event) throw new Error("Event tidak ditemukan.");
+  if (confirmation !== "HAPUS") throw new Error('Ketik "HAPUS" untuk mengonfirmasi penghapusan permanen.');
+  await prisma.event.delete({ where: { id: eventId } });
+  revalidatePath("/events");
+  revalidatePath("/dashboard");
+  revalidatePath(`/invite/${event.slug}`);
+}

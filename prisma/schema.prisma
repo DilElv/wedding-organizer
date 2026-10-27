@@ -6,90 +6,143 @@ datasource db {
   url = env("DATABASE_URL")
 }
 enum Role {
- ADMIN
- STAFF
+  ADMIN
+  STAFF
 }
 enum RsvpStatus {
- PENDING
- ATTENDING
- DECLINED
+  PENDING
+  ATTENDING
+  DECLINED
 }
 enum InvitationTemplate {
- EMERALD
- ROMANTIC
- MIDNIGHT
- MINANG
+  MINANG
+  BOTANICAL
+  NOIR
 }
 model User {
- id String @id @default(cuid())
- name String
- email String @unique
- passwordHash String
- role Role @default(STAFF)
- memberships EventMember[]
- createdEvents Event[] @relation("EventCreator")
- createdAt DateTime @default(now())
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  role Role @default(STAFF)
+  memberships EventMember[]
+  createdEvents Event[] @relation("EventCreator")
+  createdAt DateTime @default(now())
 }
 model Event {
- id String @id @default(cuid())
- slug String @unique
- title String
- groomName String
- brideName String
- eventDate DateTime
- venue String
- address String
- coverNote String?
- template InvitationTemplate @default(EMERALD)
- coverImage String?
- galleryImages String[] @default([])
- mapsUrl String?
- videoUrl String?
- musicUrl String?
- instagramUrl String?
- liveStreamUrl String?
- loveStory String?
- envelopeBank String?
- envelopeNumber String?
- envelopeName String?
- createdById String
- createdBy User @relation("EventCreator", fields: [createdById], references: [id])
- members EventMember[]
- guests Guest[]
- checkins Checkin[]
- createdAt DateTime @default(now())
- updatedAt DateTime @updatedAt
+  id String @id @default(cuid())
+  slug String @unique
+  title String
+  groomName String
+  brideName String
+  groomParents String?
+  brideParents String?
+  eventDate DateTime
+  akadTime String?
+  receptionTime String?
+  timezone String @default("Asia/Jakarta")
+  venue String
+  address String
+  coverNote String?
+  quote String?
+  quoteSource String?
+  template InvitationTemplate @default(MINANG)
+  coverImage String?
+  coverFocus String?
+  groomPhoto String?
+  bridePhoto String?
+  galleryImages String[] @default([])
+  mapsUrl String?
+  videoUrl String?
+  musicUrl String?
+  musicTitle String?
+  instagramUrl String?
+  liveStreamUrl String?
+  loveStory String?
+  closingMessage String?
+  envelopeBank String?
+  envelopeNumber String?
+  envelopeName String?
+  isPublished Boolean @default(true)
+  archivedAt DateTime?
+  activeUntil DateTime?
+  createdById String
+  createdBy User @relation("EventCreator", fields: [createdById], references: [id])
+  members EventMember[]
+  guests Guest[]
+  checkins Checkin[]
+  wishes WeddingWish[]
+  envelopeAccounts EnvelopeAccount[]
+  loveStoryItems LoveStoryItem[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 model EventMember {
- id String @id @default(cuid())
- userId String
- eventId String
- user User @relation(fields: [userId], references: [id], onDelete: Cascade)
- event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
- @@unique([userId, eventId])
+  id String @id @default(cuid())
+  userId String
+  eventId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  @@unique([userId, eventId])
 }
 model Guest {
- id String @id @default(cuid())
- eventId String
- name String
- phone String?
- category String?
- pax Int @default(1)
- rsvp RsvpStatus @default(PENDING)
- qrToken String @unique @default(cuid())
- respondedAt DateTime?
- event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
- checkin Checkin?
- createdAt DateTime @default(now())
- @@index([eventId, rsvp])
+  id String @id @default(cuid())
+  eventId String
+  name String
+  phone String?
+  category String?
+  pax Int @default(1)
+  rsvp RsvpStatus @default(PENDING)
+  qrToken String @unique @default(cuid())
+  respondedAt DateTime?
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  checkin Checkin?
+  wishes WeddingWish[]
+  createdAt DateTime @default(now())
+  @@index([eventId, rsvp])
 }
 model Checkin {
- id String @id @default(cuid())
- eventId String
- guestId String @unique
- checkedInAt DateTime @default(now())
- checkedInById String?
- event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
- guest Guest @relation(fields: [guestId], references: [id], onDelete: Cascade)
- @@index([eventId])
+  id String @id @default(cuid())
+  eventId String
+  guestId String @unique
+  checkedInAt DateTime @default(now())
+  checkedInById String?
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guest Guest @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  @@index([eventId])
+}
+model WeddingWish {
+  id String @id @default(cuid())
+  eventId String
+  guestId String?
+  name String
+  message String
+  isHidden Boolean @default(false)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guest Guest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  @@index([eventId, isHidden, createdAt])
+}
+model EnvelopeAccount {
+  id String @id @default(cuid())
+  eventId String
+  kind String @default("BANK")
+  provider String
+  accountNumber String
+  holder String
+  sortOrder Int @default(0)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([eventId])
+}
+model LoveStoryItem {
+  id String @id @default(cuid())
+  eventId String
+  dateLabel String?
+  title String
+  description String
+  sortOrder Int @default(0)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([eventId, sortOrder])
 }
