@@ -18,6 +18,7 @@ enum InvitationTemplate {
  EMERALD
  ROMANTIC
  MIDNIGHT
+ MINANG
 }
 model User {
  id String @id @default(cuid())

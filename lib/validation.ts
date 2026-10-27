@@ -25,7 +25,7 @@ export const eventSchema = z.object({
   eventDate: z.string().refine((value) => !Number.isNaN(new Date(value).getTime()), "Tanggal acara tidak valid."),
   venue: requiredText("Venue", 160),
   address: requiredText("Alamat", 500),
-  template: z.enum(["EMERALD", "ROMANTIC", "MIDNIGHT"]).default("EMERALD"),
+  template: z.enum(["EMERALD", "ROMANTIC", "MIDNIGHT", "MINANG"]).default("EMERALD"),
 });
 
 export const staffSchema = z.object({
