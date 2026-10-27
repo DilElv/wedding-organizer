@@ -40,6 +40,17 @@ model Event {
  address String
  coverNote String?
  template InvitationTemplate @default(EMERALD)
+ coverImage String?
+ galleryImages String[] @default([])
+ mapsUrl String?
+ videoUrl String?
+ musicUrl String?
+ instagramUrl String?
+ liveStreamUrl String?
+ loveStory String?
+ envelopeBank String?
+ envelopeNumber String?
+ envelopeName String?
  createdById String
  createdBy User @relation("EventCreator", fields: [createdById], references: [id])
  members EventMember[]
@@ -62,6 +73,7 @@ model Guest {
  name String
  phone String?
  category String?
+ pax Int @default(1)
  rsvp RsvpStatus @default(PENDING)
  qrToken String @unique @default(cuid())
  respondedAt DateTime?
