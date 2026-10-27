@@ -21,36 +21,34 @@ export function Cover({ event, guest, onOpen }: { event: InvitationEvent; guest?
 
   if (event.template === "MINANG") {
     return (
-      <section className="relative isolate flex min-h-[100svh] flex-col items-center justify-end overflow-hidden bg-[#3b080a] px-6 pb-12 pt-24 text-center text-[#fdf1d6]">
+      <section className="relative isolate flex min-h-[100svh] flex-col items-center justify-between gap-6 overflow-y-auto bg-[#3b080a] px-6 py-8 text-center text-[#fdf1d6] sm:py-10">
         {event.coverImage ? (
           <div className="absolute inset-0 -z-20 bg-cover" style={{ backgroundImage: `url(${event.coverImage})`, backgroundPosition: event.coverFocus || "50% 30%" }} />
         ) : (
           <div className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_50%_20%,#7c1a1c,#3b080a_70%)]" />
         )}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#2a0506]/35 via-[#3b080a]/55 to-[#240405]" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#2a0506]/45 via-[#3a0807]/70 to-[#240405]" />
         <MinangFrame />
-        <div className="absolute inset-x-0 top-10 flex flex-col items-center">
-          <Gonjong className="h-10 w-24 text-[#d9b56a]" />
-          <p className="mt-3 text-[10px] uppercase tracking-[0.5em] text-[#e6c78d]">The Wedding Of</p>
+        <div className="relative flex flex-col items-center pt-2">
+          <Gonjong className="h-9 w-20 text-[#d9b56a]" />
+          <p className="mt-2 text-[10px] uppercase tracking-[0.5em] text-[#e6c78d]">The Wedding Of</p>
         </div>
-        <div className="relative w-full max-w-lg">
+        <div className="relative flex w-full flex-col items-center">
           <p className="text-[10px] uppercase tracking-[0.35em] text-[#d9b56a]">Bismillahirrahmanirrahim</p>
-          <h1 className={`${theme.script} mt-4 text-[clamp(3rem,12.5vw,4.75rem)] leading-[1.05] text-[#fdf3dc] drop-shadow-[0_2px_20px_rgba(0,0,0,.45)]`}>
+          <h1 className={`${theme.script} mt-3 text-[clamp(2.8rem,12vw,4.5rem)] leading-[1.05] text-[#fdf3dc] drop-shadow-[0_2px_20px_rgba(0,0,0,.55)]`}>
             {event.groomName}
             <span className="mx-2 inline-block align-middle text-2xl text-[#d9b56a]">&</span>
             {event.brideName}
           </h1>
-          <SongketDivider className="mx-auto mt-4 h-5 w-44 text-[#d9b56a]" />
-          <p className="mt-4 font-display text-xl tracking-[0.18em] text-[#f3dcb4]">{full}</p>
-          <p className="mt-2 text-[11px] uppercase tracking-[0.28em] text-[#d9b56a]">{event.venue}</p>
-        </div>
-        <div className="relative mt-7 w-full max-w-sm">
-          <div className="rounded-2xl border border-[#c9a24a]/45 bg-[#2a0607]/55 px-6 py-4 backdrop-blur-sm">
+          <SongketDivider className="mx-auto mt-3 h-5 w-44 text-[#d9b56a]" />
+          <p className="mt-3 font-display text-lg tracking-[0.18em] text-[#f3dcb4] sm:text-xl">{full}</p>
+          <p className="mt-1.5 text-[10px] uppercase tracking-[0.28em] text-[#d9b56a] sm:text-[11px]">{event.venue}</p>
+          <div className="mt-5 w-full max-w-sm rounded-2xl border border-[#c9a24a]/45 bg-[#2a0607]/60 px-5 py-4 backdrop-blur-sm">
             <p className="text-[10px] uppercase tracking-[0.3em] text-[#d9b56a]">Kepada Yth.</p>
             <p className="mt-1.5 font-display text-2xl">{guest?.name || "Tamu Undangan"}</p>
             <p className="mt-1.5 text-xs leading-6 text-[#e9d3ab]">{greeting}</p>
           </div>
-          {openButton("mt-5 w-full justify-center !bg-[#d9b56a] !text-[#3b080a] !py-3.5 hover:!bg-[#e8cc93]")}
+          {openButton("mt-4 w-full max-w-sm justify-center !bg-[#d9b56a] !text-[#3b080a] !py-3.5 hover:!bg-[#e8cc93]")}
         </div>
       </section>
     );

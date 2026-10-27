@@ -90,11 +90,6 @@ export function Invitation({ event, guest }: { event: InvitationEvent; guest?: I
   const audioRef = useRef<HTMLAudioElement>(null);
   const hasMusic = Boolean(event.musicUrl);
 
-  useEffect(() => {
-    document.body.style.overflow = opened ? "" : "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, [opened]);
-
   const open = () => {
     setOpened(true);
     if (audioRef.current) {

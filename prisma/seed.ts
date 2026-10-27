@@ -1,3 +1,23 @@
-import { PrismaClient, Role, RsvpStatus } from "@prisma/client"; import bcrypt from "bcryptjs"; import { randomBytes } from "crypto";
-const prisma=new PrismaClient();
-async function main(){const hash=await bcrypt.hash("Admin123!",12);const admin=await prisma.user.upsert({where:{email:"admin@bikinsaas.id"},update:{},create:{name:"Nadia Admin",email:"admin@bikinsaas.id",passwordHash:hash,role:Role.ADMIN}});const staff=await prisma.user.upsert({where:{email:"staff@bikinsaas.id"},update:{},create:{name:"Raka Staff",email:"staff@bikinsaas.id",passwordHash:hash,role:Role.STAFF}});for(const [slug,title,brideName,groomName] of [["andini-rafa", "Pernikahan Andini & Rafa", "Andini", "Rafa"],["naya-dimas", "Pernikahan Naya & Dimas", "Naya", "Dimas"]] as const){const event=await prisma.event.upsert({where:{slug},update:{title,groomName,brideName},create:{slug,title,groomName,brideName,eventDate:new Date("2026-12-20T10:00:00+07:00"),venue:"The Emerald Hall",address:"Jakarta Selatan",createdById:admin.id}});await prisma.eventMember.upsert({where:{userId_eventId:{userId:staff.id,eventId:event.id}},update:{},create:{userId:staff.id,eventId:event.id}});for(let n=1;n<=10;n++)await prisma.guest.upsert({where:{qrToken:`seed-${slug}-${n}`},update:{},create:{eventId:event.id,name:`Tamu ${n} ${brideName}`,phone:`08120000${n.toString().padStart(3,"0")}`,rsvp:n<=6?RsvpStatus.ATTENDING:n<=8?RsvpStatus.PENDING:RsvpStatus.DECLINED,qrToken:`seed-${slug}-${n}`}})}}main().finally(()=>prisma.$disconnect());
+import bcrypt from "bcryptjs";
+import { PrismaClient, Role } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+// Seeds only the operator accounts. Demo/test wedding projects are intentionally
+// no longer created, so re-running the seed can never pollute production data.
+async function main() {
+  const hash = await bcrypt.hash("Admin123!", 12);
+  await prisma.user.upsert({
+    where: { email: "admin@bikinsaas.id" },
+    update: {},
+    create: { name: "Nadia Admin", email: "admin@bikinsaas.id", passwordHash: hash, role: Role.ADMIN },
+  });
+  await prisma.user.upsert({
+    where: { email: "staff@bikinsaas.id" },
+    update: {},
+    create: { name: "Raka Staff", email: "staff@bikinsaas.id", passwordHash: hash, role: Role.STAFF },
+  });
+  console.log("Seed selesai: akun operator siap, tanpa proyek demo.");
+}
+
+main().finally(() => prisma.$disconnect());
