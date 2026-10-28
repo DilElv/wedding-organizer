@@ -38,6 +38,8 @@ export function resolveDesign(template: string, raw: unknown): Design {
   };
 }
 
+const optHex = (value: unknown) => (typeof value === "string" && HEX.test(value) ? value : "");
+
 export function sanitizeStyle(raw: unknown): SectionStyle {
   const s = obj(raw);
   return {
@@ -51,6 +53,7 @@ export function sanitizeStyle(raw: unknown): SectionStyle {
     motion: pick(s.motion, ["inherit", "fade", "slide", "zoom", "none"], DEFAULT_STYLE.motion),
     width: pick(s.width, ["narrow", "normal", "wide"], DEFAULT_STYLE.width),
     decor: typeof s.decor === "boolean" ? s.decor : DEFAULT_STYLE.decor,
+    ink: optHex(s.ink), accent: optHex(s.accent), card: optHex(s.card), btn: optHex(s.btn),
   };
 }
 
@@ -61,6 +64,7 @@ function sanitizeContent(type: SectionData["type"], raw: unknown): SectionData["
   for (const field of def.fields) {
     const value = input[field.key];
     if (field.type === "bool") { out[field.key] = typeof value === "boolean" ? value : Boolean(def.defaults[field.key]); continue; }
+    if (input[`hide_${field.key}`] === true) out[`hide_${field.key}`] = true;
     if (field.type === "image") { out[field.key] = isUrl(value) ? value : null; continue; }
     if (value === undefined || value === null) continue;
     const limit = field.type === "lines" || field.type === "textarea" ? Math.max(field.max ?? 800, 400) : field.max ?? 300;

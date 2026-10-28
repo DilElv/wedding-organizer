@@ -36,7 +36,7 @@ export function SiteFooter({ site }: { site: SiteData }) {
             <ul className="mt-4 space-y-4 text-pearl/80">
               {site.officeAddress && <li className="flex gap-3"><MapPin size={18} className="mt-1 shrink-0 text-gold" aria-hidden />{site.officeAddress}</li>}
               {site.officeHours && <li className="flex gap-3"><Clock size={18} className="mt-1 shrink-0 text-gold" aria-hidden />{site.officeHours}</li>}
-              {site.email && <li className="flex gap-3"><Mail size={18} className="mt-1 shrink-0 text-gold" aria-hidden /><a href={`mailto:${site.email}`} className="hover:text-gold-soft">{site.email}</a></li>}
+              {site.email && <li className="flex gap-3"><Mail size={18} className="mt-1 shrink-0 text-gold" aria-hidden /><a href={`mailto:${site.email}`} className="inline-flex min-h-10 items-center hover:text-gold-soft">{site.email}</a></li>}
             </ul>
             {site.socials.length > 0 && (
               <ul className="mt-6 flex flex-wrap gap-2">

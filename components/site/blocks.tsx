@@ -19,7 +19,7 @@ export function PageHero({ title, intro, crumb }: { title: string; intro?: strin
       <Sprig className="pointer-events-none absolute -left-10 bottom-[-30%] hidden h-[120%] w-auto -scale-x-100 text-gold/15 lg:block" />
       <div className="relative mx-auto max-w-7xl px-5 py-16 sm:py-24 lg:px-8">
         <nav aria-label="Jejak halaman" className="text-sm text-pearl/60">
-          <Link href="/" className="hover:text-gold-soft">Beranda</Link> <span aria-hidden>/</span> <span className="text-gold-soft">{crumb}</span>
+          <Link href="/" className="inline-flex min-h-10 items-center hover:text-gold-soft">Beranda</Link> <span aria-hidden>/</span> <span className="text-gold-soft">{crumb}</span>
         </nav>
         <h1 className="rise mt-6 max-w-4xl text-balance text-[clamp(2.4rem,6vw,4.75rem)] leading-[1.05]">{title}</h1>
         {intro && <p className="rise-2 mt-6 max-w-2xl text-pretty text-lg text-pearl/75">{intro}</p>}

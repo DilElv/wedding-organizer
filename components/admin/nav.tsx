@@ -32,13 +32,13 @@ export function SidebarNav({ items }: { items: NavItem[] }) {
 export function BottomNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/10 bg-ink pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/10 bg-ink pb-[env(safe-area-inset-bottom)] lg:hidden">
       {items.map((item) => {
         const Icon = icons[item.icon];
         const on = active(pathname, item.href);
         return (
           <Link key={item.href} href={item.href} aria-current={on ? "page" : undefined}
-            className={`relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium ${on ? "text-gold-soft" : "text-pearl/60"}`}>
+            className={`relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium ${on ? "text-gold-soft" : "text-pearl/60"}`}>
             {on && <span className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-gold" />}
             <Icon size={21} aria-hidden />
             {item.label}

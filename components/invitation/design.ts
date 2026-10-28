@@ -39,6 +39,11 @@ export type SectionStyle = {
   motion: "inherit" | "fade" | "slide" | "zoom" | "none";
   width: "narrow" | "normal" | "wide";
   decor: boolean;
+  // Warna manual per bagian. Kosong berarti mengikuti tema.
+  ink: string;
+  accent: string;
+  card: string;
+  btn: string;
 };
 
 export type SectionData = {
@@ -50,7 +55,7 @@ export type SectionData = {
   style: SectionStyle;
 };
 
-export const DEFAULT_STYLE: SectionStyle = { bg: "page", color: "#ffffff", image: null, overlay: 45, tone: "auto", pad: "md", align: "center", motion: "inherit", width: "normal", decor: true };
+export const DEFAULT_STYLE: SectionStyle = { bg: "page", color: "#ffffff", image: null, overlay: 45, tone: "auto", pad: "md", align: "center", motion: "inherit", width: "normal", decor: true, ink: "", accent: "", card: "", btn: "" };
 
 export const PALETTE_LABELS: [keyof Palette, string, string][] = [
   ["bg", "Latar halaman", "Warna dasar seluruh undangan"],

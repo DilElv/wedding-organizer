@@ -35,7 +35,7 @@ export default async function ContactPage() {
               </li>
             )}
             {site.officeHours && <li className="flex gap-4"><Clock className="mt-1 shrink-0 text-gold-deep" aria-hidden /><div><p className="font-semibold">Jam operasional</p><p className="text-ink/70">{site.officeHours}</p></div></li>}
-            {site.email && <li className="flex gap-4"><Mail className="mt-1 shrink-0 text-gold-deep" aria-hidden /><div><p className="font-semibold">Email</p><a href={`mailto:${site.email}`} className="text-ink/70 underline underline-offset-4">{site.email}</a></div></li>}
+            {site.email && <li className="flex gap-4"><Mail className="mt-1 shrink-0 text-gold-deep" aria-hidden /><div><p className="font-semibold">Email</p><a href={`mailto:${site.email}`} className="inline-flex min-h-10 items-center text-ink/70 underline underline-offset-4">{site.email}</a></div></li>}
           </ul>
           {site.socials.length > 0 && (
             <ul className="mt-8 flex flex-wrap gap-2">

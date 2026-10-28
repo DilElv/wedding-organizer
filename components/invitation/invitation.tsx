@@ -5,13 +5,15 @@ import { CalendarDays, Home, Images, MessageCircleHeart, Music2, Pause, Send } f
 import { designVars, googleFontsHref, type Design, type SectionData } from "./design";
 import { resolveDesign, sanitizeSections } from "./resolve";
 import { SectionView, type Ctx } from "./sections";
+import { SECTION_DEFS } from "./registry";
 import type { InvitationEvent, InvitationGuest } from "./types";
 
 type EditorMessage =
   | { source: "javiera-editor"; type: "update"; template: string; design: unknown; sections: unknown }
   | { source: "javiera-editor"; type: "event"; patch: Record<string, unknown> }
   | { source: "javiera-editor"; type: "focus"; id: string }
-  | { source: "javiera-editor"; type: "close" };
+  | { source: "javiera-editor"; type: "close" }
+  | { source: "javiera-editor"; type: "ping" };
 
 // Data acara yang boleh diganti dari editor secara langsung. Kunci lain diabaikan.
 const PATCHABLE = new Set([
@@ -67,11 +69,38 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
         else { setOpened(true); scrollTo(data.id); }
       }
       if (data.type === "close") { setOpened(false); window.scrollTo({ top: 0 }); }
+      if (data.type === "ping") window.parent?.postMessage({ source: "javiera-preview", type: "ready" }, window.location.origin);
     };
     window.addEventListener("message", onMessage);
     window.parent?.postMessage({ source: "javiera-preview", type: "ready" }, window.location.origin);
     return () => window.removeEventListener("message", onMessage);
   }, [preview, sections, scrollTo]);
+
+  // Mode pratinjau: klik pada teks memberi tahu editor bagian dan kolom mana yang dimaksud.
+  useEffect(() => {
+    const node = root.current;
+    if (!preview || !node) return;
+    const norm = (value: string) => value.replace(/\s+/g, " ").trim();
+    const onClick = (click: MouseEvent) => {
+      const target = click.target as HTMLElement | null;
+      if (!target || target.closest("a, button, input, textarea, select, label, summary, [role=dialog]")) return;
+      const holder = target.closest<HTMLElement>("[data-section]");
+      if (!holder) return;
+      const id = holder.id.replace(/^sec-/, "");
+      const section = sections.find((s) => s.id === id);
+      if (!section) return;
+      const text = norm(target.textContent ?? "");
+      let key: string | null = null;
+      for (const field of SECTION_DEFS[section.type].fields) {
+        if (field.type === "bool" || field.type === "image") continue;
+        const value = norm(String(section.content[field.key] ?? "").replaceAll("{nama}", "Tamu Undangan"));
+        if (value && text && (value === text || value.includes(text) || text.includes(value))) { key = field.key; if (value === text) break; }
+      }
+      window.parent?.postMessage({ source: "javiera-preview", type: "select", id, key }, window.location.origin);
+    };
+    node.addEventListener("click", onClick);
+    return () => node.removeEventListener("click", onClick);
+  }, [preview, sections]);
 
   // Bilah progres gulir dan parallax halus. Hanya transform yang disentuh, lewat properti translate agar tidak menimpa transform lain.
   useEffect(() => {
@@ -118,7 +147,7 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
     <div
       ref={root}
       style={{ ...designVars(design), fontFamily: "var(--inv-body)", ...(design.bgImage ? { backgroundImage: `url(${design.bgImage})`, backgroundSize: "cover", backgroundAttachment: "fixed" } : {}) } as React.CSSProperties}
-      className={`inv-root ${js ? "inv-js" : ""} min-h-screen bg-[color:var(--inv-bg)] text-[color:var(--inv-ink)] antialiased`}
+      className={`inv-root ${js ? "inv-js" : ""} ${preview ? "inv-editable" : ""} min-h-screen bg-[color:var(--inv-bg)] text-[color:var(--inv-ink)] antialiased`}
     >
       {fonts && <link rel="stylesheet" href={fonts} precedence="default" />}
       {hasMusic && <audio ref={audio} src={event.musicUrl!} loop preload="none" />}

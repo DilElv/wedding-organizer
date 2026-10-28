@@ -16,8 +16,9 @@ import type { InvitationEvent, InvitationGuest } from "./types";
 
 export type Ctx = { event: InvitationEvent; guest?: InvitationGuest | null; design: Design; instant: boolean; onOpen: () => void; fullDate: string };
 
-const str = (section: SectionData, key: string) => String(section.content[key] ?? "").trim();
-const img = (section: SectionData, key: string) => (typeof section.content[key] === "string" && section.content[key] ? (section.content[key] as string) : null);
+const isHidden = (section: SectionData, key: string) => section.content[`hide_${key}`] === true;
+const str = (section: SectionData, key: string) => (isHidden(section, key) ? "" : String(section.content[key] ?? "").trim());
+const img = (section: SectionData, key: string) => (!isHidden(section, key) && typeof section.content[key] === "string" && section.content[key] ? (section.content[key] as string) : null);
 const guestName = (ctx: Ctx) => ctx.guest?.name || "Tamu Undangan";
 const personal = (text: string, ctx: Ctx) => text.replaceAll("{nama}", guestName(ctx));
 
@@ -49,6 +50,10 @@ export function Shell({ section, ctx, children, bare = false, forceDark }: { sec
   const vars: Record<string, string> = { ...toneVars(dark && !accent) };
   if (accent) Object.assign(vars, { "--inv-ink": "var(--inv-on-btn)", "--inv-muted": "color-mix(in srgb, var(--inv-on-btn) 78%, transparent)", "--inv-accent": "var(--inv-on-btn)", "--inv-surface": "color-mix(in srgb, var(--inv-on-btn) 10%, transparent)", "--inv-accent-soft": "color-mix(in srgb, var(--inv-on-btn) 12%, transparent)", "--inv-line": "color-mix(in srgb, var(--inv-on-btn) 40%, transparent)", "--inv-btn": "var(--inv-on-btn)", "--inv-on-btn": "var(--inv-btn)" });
   const bg: React.CSSProperties = s.bg === "surface" ? { background: "var(--inv-surface)" } : s.bg === "deep" ? { background: "var(--inv-deep)" } : s.bg === "accent" ? { background: "var(--inv-btn)" } : s.bg === "color" ? { background: s.color } : s.bg === "image" && s.image ? { backgroundImage: `url(${s.image})`, backgroundSize: "cover", backgroundPosition: "center" } : {};
+  if (s.ink) Object.assign(vars, { "--inv-ink": s.ink, "--inv-muted": `color-mix(in srgb, ${s.ink} 72%, transparent)` });
+  if (s.accent) Object.assign(vars, { "--inv-accent": s.accent, "--inv-accent-soft": `color-mix(in srgb, ${s.accent} 14%, transparent)`, "--inv-line": `color-mix(in srgb, ${s.accent} 40%, transparent)` });
+  if (s.card) Object.assign(vars, { "--inv-surface": s.card });
+  if (s.btn) Object.assign(vars, { "--inv-btn": s.btn, "--inv-on-btn": hexDark(s.btn) ? "#ffffff" : "#111111" });
   const motion = s.motion === "inherit" ? ctx.design.motion : s.motion;
   const overlayTone = s.bg === "image" && s.image;
   return (
@@ -230,7 +235,7 @@ function Cover({ section, ctx }: { section: SectionData; ctx: Ctx }) {
 // ---------- isi ----------
 
 function Greeting({ section, ctx }: { section: SectionData; ctx: Ctx }) {
-  const text = personal(str(section, "text") || ctx.event.coverNote || "Dengan penuh kebahagiaan dan rasa syukur, kami mengundang Anda untuk hadir di hari istimewa kami.", ctx);
+  const text = isHidden(section, "text") ? "" : personal(str(section, "text") || ctx.event.coverNote || "Dengan penuh kebahagiaan dan rasa syukur, kami mengundang Anda untuk hadir di hari istimewa kami.", ctx);
   const heading = personal(str(section, "heading"), ctx);
   if (section.variant === "editorial") {
     return (
@@ -251,8 +256,8 @@ function Greeting({ section, ctx }: { section: SectionData; ctx: Ctx }) {
 }
 
 function QuoteSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
-  const text = str(section, "text") || ctx.event.quote || "";
-  const source = str(section, "source") || ctx.event.quoteSource || "";
+  const text = isHidden(section, "text") ? "" : str(section, "text") || ctx.event.quote || "";
+  const source = isHidden(section, "source") ? "" : str(section, "source") || ctx.event.quoteSource || "";
   if (!text) return null;
   if (section.variant === "big") {
     return (
@@ -649,9 +654,8 @@ function Contact({ section, ctx }: { section: SectionData; ctx: Ctx }) {
 
 function Closing({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   const { event, design } = ctx;
-  const message = str(section, "message") || event.closingMessage || "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara berkenan hadir dan memberikan doa restu.";
+  const message = isHidden(section, "message") ? "" : str(section, "message") || event.closingMessage || "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara berkenan hadir dan memberikan doa restu.";
   const names = <Names ctx={ctx} />;
-  const expiry = event.activeUntil && <p className="mt-8 text-[10px] tracking-[0.2em] uppercase opacity-40">Undangan aktif hingga {new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: event.timezone }).format(new Date(event.activeUntil))}</p>;
   const frame = design.frame && <MinangFrame className="opacity-40" />;
   if (section.variant === "split") {
     return (
@@ -659,7 +663,7 @@ function Closing({ section, ctx }: { section: SectionData; ctx: Ctx }) {
         {frame}
         <div className="grid items-end gap-8 pb-16 sm:grid-cols-[1.2fr_1fr] sm:gap-14">
           <h2 className={`${tk.script} text-[clamp(2.8rem,10vw,5.5rem)] leading-[1.02]`}>{names}</h2>
-          <div><Kicker text={str(section, "kicker")} ctx={ctx} /><p className="mt-3 whitespace-pre-line text-sm leading-7 opacity-90">{message}</p><p className="mt-5 text-xs tracking-[0.25em] uppercase opacity-60">{ctx.fullDate}</p>{expiry}</div>
+          <div><Kicker text={str(section, "kicker")} ctx={ctx} /><p className="mt-3 whitespace-pre-line text-sm leading-7 opacity-90">{message}</p><p className="mt-5 text-xs tracking-[0.25em] uppercase opacity-60">{ctx.fullDate}</p></div>
         </div>
       </Shell>
     );
@@ -674,7 +678,6 @@ function Closing({ section, ctx }: { section: SectionData; ctx: Ctx }) {
         <p className="mx-auto mt-4 max-w-xl whitespace-pre-line text-sm leading-7 opacity-90">{message}</p>
         <p className={`${tk.script} mt-8 text-4xl sm:text-5xl`}>{names}</p>
         <p className="mt-3 text-[11px] tracking-[0.3em] uppercase opacity-60">{ctx.fullDate}</p>
-        {expiry}
       </div>
     </Shell>
   );

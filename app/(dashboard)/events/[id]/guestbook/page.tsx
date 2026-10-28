@@ -17,7 +17,7 @@ export default async function GuestbookTab({ params, searchParams }: { params: P
   const user = await requireSession();
   const { id } = await params;
   if (!(await canAccessEvent(user.id, user.role, id))) notFound();
-  const event = await prisma.event.findUnique({ where: { id }, select: { id: true, slug: true, title: true, waTemplate: true, groomName: true, brideName: true, eventDate: true, timezone: true, akadTime: true, receptionTime: true, venue: true, address: true } });
+  const event = await prisma.event.findUnique({ where: { id }, select: { id: true, slug: true, title: true, waTemplate: true, waFallbackPhone: true, groomName: true, brideName: true, eventDate: true, timezone: true, akadTime: true, receptionTime: true, venue: true, address: true } });
   if (!event) notFound();
   const admin = user.role === "ADMIN";
   const f = parseGuestFilters(await searchParams);
@@ -44,7 +44,7 @@ export default async function GuestbookTab({ params, searchParams }: { params: P
     jam: [event.akadTime, event.receptionTime].filter(Boolean).join(" / "), lokasi: event.venue, alamat: event.address, origin, slug: event.slug,
   };
   const waGuests = admin ? await prisma.guest.findMany({ where: { eventId: id }, orderBy: { name: "asc" }, take: 600, select: { id: true, name: true, phone: true, qrToken: true, waSentAt: true } }) : [];
-  const wa = { eventId: id, template: event.waTemplate ?? "", vars: waVars, guests: waGuests.map((g) => ({ id: g.id, name: g.name, phone: g.phone, token: g.qrToken, sentAt: g.waSentAt?.toISOString() ?? null })) };
+  const wa = { eventId: id, template: event.waTemplate ?? "", fallback: event.waFallbackPhone ?? "", vars: waVars, guests: waGuests.map((g) => ({ id: g.id, name: g.name, phone: g.phone, token: g.qrToken, sentAt: g.waSentAt?.toISOString() ?? null })) };
   const base = `/events/${id}/guestbook`;
   const activeFilters = [f.rsvp, f.source, f.checkin, f.wa, f.category, f.from, f.to].filter(Boolean).length;
   const exportQuery = filterQuery({ ...f, page: 1 }, {});
@@ -55,7 +55,7 @@ export default async function GuestbookTab({ params, searchParams }: { params: P
   ];
 
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 gap-5 [&>*]:min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div role="group" aria-label="Filter cepat" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
           {quick.map(([label, tone, value, patch]) => {
@@ -103,7 +103,7 @@ export default async function GuestbookTab({ params, searchParams }: { params: P
       {rows.length === 0 ? (
         <EmptyState icon={Users} title={total === 0 ? "Belum ada tamu" : "Tidak ada tamu yang cocok"} description={total === 0 ? (admin ? "Tambahkan tamu satu per satu atau import dari Excel. Tamu yang mengisi form undangan juga akan muncul di sini otomatis." : "Admin belum menambahkan tamu.") : "Coba ubah kata kunci atau reset filter."} />
       ) : (
-        <GuestTable rows={rows} eventId={id} eventSlug={event.slug} eventTitle={event.title} origin={origin} admin={admin} waTemplate={event.waTemplate ?? DEFAULT_WA_TEMPLATE} waVars={waVars} />
+        <GuestTable rows={rows} eventId={id} eventSlug={event.slug} eventTitle={event.title} origin={origin} admin={admin} waTemplate={event.waTemplate ?? DEFAULT_WA_TEMPLATE} waVars={waVars} waFallback={event.waFallbackPhone ?? ""} />
       )}
 
       {pages > 1 && (

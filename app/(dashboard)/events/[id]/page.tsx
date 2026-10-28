@@ -89,7 +89,7 @@ export default async function EventOverview({ params }: { params: Promise<{ id: 
             </ul>
           )}
         </Panel>
-        <Panel title="Jawaban RSVP terbaru" action={<Link href={`/events/${id}/guestbook`} className="text-sm font-semibold text-gold-deep hover:underline">Lihat guestbook</Link>}>
+        <Panel title="Jawaban RSVP terbaru" action={<Link href={`/events/${id}/guestbook`} className="inline-flex min-h-10 items-center text-sm font-semibold text-gold-deep hover:underline">Lihat guestbook</Link>}>
           {recentRsvps.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">Belum ada tamu yang menjawab.</p> : (
             <ul className="divide-y">
               {recentRsvps.map((g) => (

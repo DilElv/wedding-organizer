@@ -82,7 +82,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="Total proyek" value={events.length} hint={`${live} tayang, ${draft} draft, ${archived} arsip`} icon={CalendarHeart} href="/events" />
         <StatCard label="Pengunjung website" value={fmt.format(totals.visitors)} hint={`${days} hari terakhir`} icon={Users} tone="slate" />
         <StatCard label="Halaman dilihat" value={fmt.format(totals.views)} hint={`${days} hari terakhir`} icon={Eye} tone="slate" />
@@ -106,17 +106,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Panel>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         <Panel title="Halaman terpopuler"><BarList items={pages.map((p) => ({ label: pageLabel(p.label), value: p.value }))} /></Panel>
         <Panel title="Sumber pengunjung" description="Dari mana pengunjung datang."><BarList items={source} empty="Mayoritas pengunjung datang langsung." /></Panel>
-        <Panel title="Undangan paling banyak dilihat" className="lg:col-span-2 xl:col-span-1">
+        <Panel title="Undangan paling banyak dilihat" className="md:col-span-2 xl:col-span-1">
           <BarList items={topInvites.map((t) => ({ label: inviteNames.find((n) => n.id === t.eventId)?.title || "Proyek", value: t._count._all }))} empty="Belum ada kunjungan undangan." />
         </Panel>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_1fr]">
         <UpcomingPanel upcoming={upcoming} />
-        <Panel title="Pesan terbaru" action={<Link href="/website/pesan-masuk" className="text-sm font-semibold text-gold-deep hover:underline">Lihat semua</Link>}>
+        <Panel title="Pesan terbaru" action={<Link href="/website/pesan-masuk" className="inline-flex min-h-10 items-center text-sm font-semibold text-gold-deep hover:underline">Lihat semua</Link>}>
           {leadsRecent.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">Belum ada pesan dari form website.</p> : (
             <ul className="divide-y">
               {leadsRecent.map((lead) => (
@@ -138,7 +138,7 @@ type Upcoming = { id: string; title: string; groomName: string; brideName: strin
 function UpcomingPanel({ upcoming, className = "" }: { upcoming: Upcoming; className?: string }) {
   const now = Date.now();
   return (
-    <Panel title="Proyek terdekat" className={className} action={<Link href="/events" className="inline-flex items-center gap-1 text-sm font-semibold text-gold-deep hover:underline">Semua proyek <ArrowRight size={15} /></Link>}>
+    <Panel title="Proyek terdekat" className={className} action={<Link href="/events" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-gold-deep hover:underline">Semua proyek <ArrowRight size={15} /></Link>}>
       {upcoming.length === 0 ? (
         <EmptyState icon={CalendarHeart} title="Belum ada proyek mendatang" description="Buat proyek pernikahan baru dari menu Proyek." />
       ) : (
@@ -147,16 +147,15 @@ function UpcomingPanel({ upcoming, className = "" }: { upcoming: Upcoming; class
             const left = Math.ceil((event.eventDate.getTime() - now) / 86400000);
             return (
               <li key={event.id}>
-                <Link href={`/events/${event.id}`} className="-mx-2 flex items-center gap-4 rounded-xl px-2 py-3.5 transition-colors hover:bg-pearl-2">
+                <Link href={`/events/${event.id}`} className="-mx-2 flex min-w-0 items-center gap-3 rounded-xl px-2 py-3.5 transition-colors hover:bg-pearl-2 sm:gap-4">
                   <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-ink text-center text-pearl">
                     <span><span className="block text-lg font-bold leading-none">{event.eventDate.getDate()}</span><span className="block text-[11px] text-gold-soft">{new Intl.DateTimeFormat("id-ID", { month: "short" }).format(event.eventDate)}</span></span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{event.title}</p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><p className="min-w-0 truncate font-semibold">{event.title}</p><Badge tone={left <= 0 ? "green" : left <= 7 ? "amber" : "slate"}>{left <= 0 ? "Hari ini" : `${left} hari lagi`}</Badge></div>
                     <p className="truncate text-sm text-slate-500">{event.groomName} & {event.brideName}</p>
                     <div className="mt-2"><Progress value={event._count.checkins} total={event._count.guests} label="Check-in" /></div>
                   </div>
-                  <Badge tone={left <= 0 ? "green" : left <= 7 ? "amber" : "slate"}>{left <= 0 ? "Hari ini" : `${left} hari lagi`}</Badge>
                 </Link>
               </li>
             );

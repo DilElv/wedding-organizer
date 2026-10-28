@@ -91,7 +91,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                       <span><span className="block text-2xl font-bold leading-none">{event.eventDate.getDate()}</span><span className="mt-0.5 block text-xs text-gold-soft">{new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit" }).format(event.eventDate)}</span></span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2"><h3 className="break-words text-lg font-bold leading-snug">{event.title}</h3><Badge tone={tone}>{label}</Badge></div>
+                      <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1"><h3 className="min-w-0 flex-1 break-words text-lg font-bold leading-snug">{event.title}</h3><Badge tone={tone}>{label}</Badge></div>
                       <p className="mt-1 break-words text-sm text-slate-500">{event.groomName} & {event.brideName}</p>
                       <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500"><MapPin size={14} aria-hidden /><span className="truncate">{event.venue}</span></p>
                     </div>

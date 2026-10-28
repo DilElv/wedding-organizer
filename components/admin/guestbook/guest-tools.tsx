@@ -20,8 +20,9 @@ function ImportSubmit() {
 export function GuestTools({ eventId, admin, query, wa }: { eventId: string; admin: boolean; query: string; wa: WaConfig }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<"add" | "import" | "wa-template" | "wa-queue" | null>(null);
-  const unsent = wa.guests.filter((g) => normalizePhone(g.phone) && !g.sentAt).length;
-  const noPhone = wa.guests.filter((g) => !normalizePhone(g.phone)).length;
+  const hasFallback = Boolean(normalizePhone(wa.fallback));
+  const unsent = wa.guests.filter((g) => (normalizePhone(g.phone) || hasFallback) && !g.sentAt).length;
+  const noPhone = hasFallback ? 0 : wa.guests.filter((g) => !normalizePhone(g.phone)).length;
   const [result, action] = useActionState(async (previous: ImportResult, form: FormData) => {
     const next = await importGuests(previous, form);
     if (next.added) router.refresh();
@@ -50,8 +51,8 @@ export function GuestTools({ eventId, admin, query, wa }: { eventId: string; adm
         </details>
       </div>
 
-      {admin && <WaTemplateDialog key={wa.template} open={dialog === "wa-template"} onClose={() => setDialog(null)} config={wa} />}
-      {admin && <WaQueueDialog open={dialog === "wa-queue"} onClose={() => setDialog(null)} config={wa} />}
+      {admin && <WaTemplateDialog key={`tpl-${wa.template}`} open={dialog === "wa-template"} onClose={() => setDialog(null)} config={wa} />}
+      {admin && <WaQueueDialog key={`fb-${wa.fallback}`} open={dialog === "wa-queue"} onClose={() => setDialog(null)} config={wa} />}
 
       <Dialog open={dialog === "add"} onClose={() => setDialog(null)} title="Tambah tamu" description="Tamu baru langsung punya QR dan link undangan personal.">
         <ActionForm action={async (form) => { await createGuest(form); router.refresh(); }} submitLabel="Simpan tamu" resetOnSuccess successMessage="Tamu ditambahkan." className="grid gap-4">

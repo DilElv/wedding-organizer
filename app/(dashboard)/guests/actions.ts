@@ -193,3 +193,17 @@ export async function saveWaTemplate(eventId: string, template: string): Promise
     return { ok: false, message: error instanceof Error ? error.message : "Gagal menyimpan pesan." };
   }
 }
+
+// Satu nomor yang menerima seluruh undangan bagi tamu yang belum punya nomor, lalu diteruskan sendiri oleh admin.
+export async function saveWaFallback(eventId: string, phone: string): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await admin();
+    const value = phone.trim();
+    if (value && !normalizePhone(value)) throw new Error("Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.");
+    await prisma.event.update({ where: { id: eventId }, data: { waFallbackPhone: value || null } });
+    revalidatePath(`/events/${eventId}/guestbook`);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Gagal menyimpan nomor." };
+  }
+}

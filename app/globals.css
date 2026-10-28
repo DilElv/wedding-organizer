@@ -136,3 +136,6 @@
   .inv-seq > * { opacity: 1 !important; animation: none !important; }
   .inv-float { display: none; }
 }
+
+/* Pratinjau di editor: teks bisa diklik untuk diubah. */
+.inv-editable [data-section] :is(h1, h2, h3, h4, p, blockquote, figcaption, li, dt, dd):hover { outline: 1px dashed var(--inv-accent); outline-offset: 4px; cursor: pointer; }

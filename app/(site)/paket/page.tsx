@@ -35,7 +35,7 @@ export default async function PackagesPage() {
       {packages.length > 1 && rows.length > 0 && (
         <section className="mx-auto max-w-7xl px-5 py-20 sm:py-28 lg:px-8">
           <SectionHead title="Bandingkan paket" intro="Lihat sekilas apa yang termasuk di setiap paket." />
-          <div className="mt-12 overflow-x-auto rounded-2xl border hairline" tabIndex={0} role="region" aria-label="Tabel perbandingan paket">
+          <div className="relative mt-12 overflow-x-auto rounded-2xl border hairline" tabIndex={0} role="region" aria-label="Tabel perbandingan paket">
             <table className="w-full min-w-[40rem] border-collapse text-left">
               <thead>
                 <tr className="bg-ink text-pearl">

@@ -8,7 +8,7 @@ export type WebsiteTab = { slug: string; label: string; badge?: number };
 export function WebsiteTabs({ tabs }: { tabs: WebsiteTab[] }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Bagian website" className="no-scrollbar sticky top-14 z-20 -mx-4 mb-6 flex gap-1 overflow-x-auto border-b bg-pearl/95 px-4 backdrop-blur sm:-mx-6 sm:px-6 md:top-0 md:-mx-8 md:px-8">
+    <nav aria-label="Bagian website" className="no-scrollbar sticky top-14 z-20 -mx-4 mb-6 flex gap-1 overflow-x-auto border-b bg-pearl/95 px-4 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8">
       {tabs.map((tab) => {
         const active = pathname === `/website/${tab.slug}`;
         return (

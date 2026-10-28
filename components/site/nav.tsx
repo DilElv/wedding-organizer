@@ -30,7 +30,7 @@ export function SiteNav({ items, brandFirst, brandRest, logoUrl, whatsapp }: { i
       )}
       <span className="leading-none">
         <span className="block font-sscript text-[1.65rem] text-gold-soft">{brandFirst}</span>
-        <span className="block text-[11px] text-pearl/70">{brandRest}</span>
+        <span className="block text-xs text-pearl/70">{brandRest}</span>
       </span>
     </Link>
   );

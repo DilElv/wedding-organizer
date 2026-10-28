@@ -28,8 +28,8 @@ export default async function WishesTab({ params }: { params: Promise<{ id: stri
                   <div className="flex items-start justify-between gap-3">
                     <div><p className="text-sm font-semibold">{wish.name}</p><p className="text-xs text-slate-400">{new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(wish.createdAt)}</p></div>
                     <div className="flex gap-1">
-                      <form action={toggleWish}><input type="hidden" name="id" value={wish.id} /><button className="btn-secondary !p-2" aria-label={wish.isHidden ? "Tampilkan" : "Sembunyikan"}>{wish.isHidden ? <Eye size={14} /> : <EyeOff size={14} />}</button></form>
-                      <form action={deleteWish}><input type="hidden" name="id" value={wish.id} /><button className="btn-secondary !p-2 text-rose-600" aria-label="Hapus"><Trash2 size={14} /></button></form>
+                      <form action={toggleWish}><input type="hidden" name="id" value={wish.id} /><button className="btn-secondary !min-h-11 !min-w-11 !p-2.5" aria-label={wish.isHidden ? "Tampilkan" : "Sembunyikan"}>{wish.isHidden ? <Eye size={14} /> : <EyeOff size={14} />}</button></form>
+                      <form action={deleteWish}><input type="hidden" name="id" value={wish.id} /><button className="btn-secondary !min-h-11 !min-w-11 !p-2.5 text-rose-600" aria-label="Hapus"><Trash2 size={14} /></button></form>
                     </div>
                   </div>
                   <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{wish.message}</p>

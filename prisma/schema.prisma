@@ -82,6 +82,7 @@ model Event {
   envelopeName String?
   design Json @default("{}")
   waTemplate String?
+  waFallbackPhone String?
   isPublished Boolean @default(true)
   archivedAt DateTime?
   activeUntil DateTime?

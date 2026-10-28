@@ -17,7 +17,7 @@ export type GuestRow = {
   token: string; respondedAt: string | null; createdAt: string; checkedInAt: string | null; sentAt: string | null;
 };
 
-type Props = { rows: GuestRow[]; eventId: string; eventSlug: string; eventTitle: string; origin: string; admin: boolean; waTemplate: string; waVars: WaEventVars };
+type Props = { rows: GuestRow[]; eventId: string; eventSlug: string; eventTitle: string; origin: string; admin: boolean; waTemplate: string; waVars: WaEventVars; waFallback: string };
 
 const rsvpTone = { ATTENDING: "green", DECLINED: "rose", PENDING: "slate" } as const;
 const rsvpText = { ATTENDING: "Hadir", DECLINED: "Tidak hadir", PENDING: "Menunggu" } as const;
@@ -25,7 +25,7 @@ const sourceText = { IMPORT: "Import", FORM: "Form undangan", MANUAL: "Manual" }
 const fmt = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 const when = (iso: string | null) => (iso ? fmt.format(new Date(iso)) : "");
 
-export function GuestTable({ rows, eventId, eventSlug, eventTitle, origin, admin, waTemplate, waVars }: Props) {
+export function GuestTable({ rows, eventId, eventSlug, eventTitle, origin, admin, waTemplate, waVars, waFallback }: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<GuestRow | null>(null);
@@ -50,17 +50,17 @@ export function GuestTable({ rows, eventId, eventSlug, eventTitle, origin, admin
     try { await navigator.clipboard.writeText(text); toast.success(`${label} disalin.`); } catch { toast.error("Tidak bisa menyalin. Salin manual dari kolom link."); }
   };
 
-  const waLink = (row: GuestRow) => waUrl(row.phone, renderWa(waTemplate || DEFAULT_WA_TEMPLATE, guestVars(waVars, { name: row.name, token: row.token })));
+  const waLink = (row: GuestRow) => waUrl(normalizePhone(row.phone) ? row.phone : waFallback, renderWa(waTemplate || DEFAULT_WA_TEMPLATE, guestVars(waVars, { name: row.name, token: row.token })));
   const sendWa = (row: GuestRow) => {
     const url = waLink(row);
-    if (!url) return toast.error("Tamu ini belum punya nomor WhatsApp yang valid. Isi lewat tombol Edit.");
+    if (!url) return toast.error("Tamu ini belum punya nomor WhatsApp. Isi lewat tombol Edit, atau simpan satu nomor cadangan di Kirim WhatsApp.");
     window.open(url, "_blank", "noopener,noreferrer");
     void markWaSent(row.id).then(() => router.refresh());
   };
 
   const actions = (row: GuestRow) => (
     <div className="flex items-center justify-end gap-0.5">
-      {admin && <IconBtn label={normalizePhone(row.phone) ? "Kirim undangan lewat WhatsApp" : "Belum ada nomor WhatsApp"} onClick={() => sendWa(row)}><MessageCircle size={18} className={row.sentAt ? "text-emerald-600" : normalizePhone(row.phone) ? "text-emerald-700" : "opacity-40"} /></IconBtn>}
+      {admin && <IconBtn label={normalizePhone(row.phone) ? "Kirim undangan lewat WhatsApp" : normalizePhone(waFallback) ? "Kirim ke nomor cadangan Anda" : "Belum ada nomor WhatsApp"} onClick={() => sendWa(row)}><MessageCircle size={18} className={row.sentAt ? "text-emerald-600" : normalizePhone(row.phone) || normalizePhone(waFallback) ? "text-emerald-700" : "opacity-40"} /></IconBtn>}
       <IconBtn label="Lihat QR dan link undangan" onClick={() => setQr(row)}><QrCode size={18} /></IconBtn>
       {admin && <IconBtn label="Edit tamu" onClick={() => setEditing(row)}><Pencil size={17} /></IconBtn>}
     </div>
@@ -69,7 +69,7 @@ export function GuestTable({ rows, eventId, eventSlug, eventTitle, origin, admin
   return (
     <>
       {admin && selected.size > 0 && (
-        <div role="region" aria-label="Aksi untuk tamu terpilih" className="sticky top-28 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-pearl shadow-lg md:top-14">
+        <div role="region" aria-label="Aksi untuk tamu terpilih" className="sticky top-28 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-pearl shadow-lg lg:top-14">
           <span className="mr-auto text-sm font-semibold">{selected.size} tamu dipilih</span>
           <BulkBtn onClick={() => runBulk("ATTENDING")} disabled={pending}><CheckCircle2 size={15} /> Hadir</BulkBtn>
           <BulkBtn onClick={() => runBulk("DECLINED")} disabled={pending}><XCircle size={15} /> Tidak hadir</BulkBtn>
@@ -80,7 +80,7 @@ export function GuestTable({ rows, eventId, eventSlug, eventTitle, origin, admin
       )}
 
       {/* Tabel di layar lebar */}
-      <div className="card hidden overflow-hidden md:block">
+      <div className="card relative hidden overflow-x-auto lg:block">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-pearl-2/70 text-slate-600">
             <tr>
@@ -107,7 +107,7 @@ export function GuestTable({ rows, eventId, eventSlug, eventTitle, origin, admin
       </div>
 
       {/* Kartu di HP */}
-      <ul className="grid gap-3 md:hidden">
+      <ul className="grid gap-3 md:grid-cols-2 lg:hidden">
         {rows.map((row) => (
           <li key={row.id} className={`card p-4 ${selected.has(row.id) ? "ring-2 ring-gold" : ""}`}>
             <div className="flex items-start gap-3">

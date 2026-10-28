@@ -27,7 +27,7 @@ export default async function AboutPage() {
 
       {stats.length > 0 && (
         <section className="bg-ink py-16 text-pearl sm:py-20">
-          <dl className="mx-auto grid max-w-7xl gap-10 px-5 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
+          <dl className="mx-auto grid max-w-7xl grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-10 px-5 lg:px-8">
             {stats.map((stat) => (
               <div key={stat.label} className="flex flex-col-reverse border-l-2 border-gold pl-6">
                 <dt className="mt-2 text-pearl/70">{stat.label}</dt>

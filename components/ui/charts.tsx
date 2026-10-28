@@ -2,9 +2,6 @@
 
 export type Point = { label: string; a: number; b?: number };
 
-const W = 640;
-const H = 220;
-const PAD = { top: 12, right: 8, bottom: 26, left: 34 };
 
 function niceMax(value: number) {
   if (value <= 4) return 4;
@@ -14,40 +11,46 @@ function niceMax(value: number) {
 }
 
 // Dua deret: a = tampilan (area emas), b = pengunjung unik (garis tinta).
-export function AreaChart({ data, aLabel, bLabel, title }: { data: Point[]; aLabel: string; bLabel?: string; title: string }) {
+// Dirender dua kali: lebar untuk layar >= 640px dan ringkas untuk HP, supaya angka sumbu tetap terbaca di layar kecil.
+function Plot({ data, aLabel, title, W, H, font, every, id }: { data: Point[]; aLabel: string; title: string; W: number; H: number; font: number; every: number; id: string }) {
+  const pad = { top: 12, right: 8, bottom: font + 16, left: font * 2.6 };
   const max = niceMax(Math.max(1, ...data.map((p) => Math.max(p.a, p.b ?? 0))));
-  const innerW = W - PAD.left - PAD.right;
-  const innerH = H - PAD.top - PAD.bottom;
-  const x = (i: number) => PAD.left + (data.length <= 1 ? 0 : (i / (data.length - 1)) * innerW);
-  const y = (v: number) => PAD.top + innerH - (v / max) * innerH;
+  const innerW = W - pad.left - pad.right;
+  const innerH = H - pad.top - pad.bottom;
+  const x = (i: number) => pad.left + (data.length <= 1 ? 0 : (i / (data.length - 1)) * innerW);
+  const y = (v: number) => pad.top + innerH - (v / max) * innerH;
   const line = (key: "a" | "b") => data.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[key] ?? 0).toFixed(1)}`).join(" ");
   const area = `${line("a")} L${x(data.length - 1).toFixed(1)} ${y(0)} L${x(0).toFixed(1)} ${y(0)} Z`;
   const ticks = [0, 0.5, 1].map((t) => Math.round(max * t));
-  const every = Math.max(1, Math.ceil(data.length / 6));
   const total = data.reduce((sum, p) => sum + p.a, 0);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. Total ${aLabel.toLowerCase()}: ${total}.`} className="h-auto w-full">
+      <defs>
+        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="var(--j-gold)" stopOpacity=".38" />
+          <stop offset="100%" stopColor="var(--j-gold)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {ticks.map((tick) => (
+        <g key={tick}>
+          <line x1={pad.left} x2={W - pad.right} y1={y(tick)} y2={y(tick)} stroke="var(--a-line)" strokeDasharray={tick ? "3 4" : undefined} />
+          <text x={pad.left - 8} y={y(tick) + font * 0.35} textAnchor="end" fontSize={font} fill="#64748b">{tick}</text>
+        </g>
+      ))}
+      <path d={area} fill={`url(#${id})`} />
+      <path d={line("a")} fill="none" stroke="var(--j-gold-deep)" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+      {data.some((p) => p.b !== undefined) && <path d={line("b")} fill="none" stroke="var(--j-ink)" strokeWidth="1.75" strokeDasharray="5 4" strokeLinejoin="round" />}
+      {data.map((p, i) => i % every === 0 && <text key={p.label} x={Math.min(Math.max(x(i), pad.left + font * 1.5), W - pad.right - font * 1.5)} y={H - 6} textAnchor="middle" fontSize={font} fill="#64748b">{p.label}</text>)}
+    </svg>
+  );
+}
 
+export function AreaChart({ data, aLabel, bLabel, title }: { data: Point[]; aLabel: string; bLabel?: string; title: string }) {
+  const id = `area-${title.replace(/[^a-z0-9]/gi, "").slice(0, 12)}`;
   return (
     <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. Total ${aLabel.toLowerCase()}: ${total}.`} className="h-auto w-full">
-        <defs>
-          <linearGradient id="area-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="var(--j-gold)" stopOpacity=".38" />
-            <stop offset="100%" stopColor="var(--j-gold)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {ticks.map((tick) => (
-          <g key={tick}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--a-line)" strokeDasharray={tick ? "3 4" : undefined} />
-            <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="#64748b">{tick}</text>
-          </g>
-        ))}
-        <path d={area} fill="url(#area-fill)" />
-        <path d={line("a")} fill="none" stroke="var(--j-gold-deep)" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
-        {data.some((p) => p.b !== undefined) && <path d={line("b")} fill="none" stroke="var(--j-ink)" strokeWidth="1.75" strokeDasharray="5 4" strokeLinejoin="round" />}
-        {data.map((p, i) => i % every === 0 && (
-          <text key={p.label} x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="#64748b">{p.label}</text>
-        ))}
-      </svg>
+      <div className="hidden sm:block"><Plot data={data} aLabel={aLabel} title={title} W={640} H={220} font={12} every={Math.max(1, Math.ceil(data.length / 6))} id={`${id}-d`} /></div>
+      <div className="sm:hidden"><Plot data={data} aLabel={aLabel} title={title} W={340} H={230} font={13} every={Math.max(1, Math.ceil(data.length / 3))} id={`${id}-m`} /></div>
       <figcaption className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600">
         <span className="inline-flex items-center gap-2"><span className="h-0.5 w-5 rounded bg-gold-deep" />{aLabel}</span>
         {bLabel && <span className="inline-flex items-center gap-2"><span className="h-0 w-5 border-t-2 border-dashed border-ink" />{bLabel}</span>}

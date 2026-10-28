@@ -32,7 +32,7 @@ export default async function EventLayout({ children, params }: { children: Reac
   return (
     <>
       <nav aria-label="Jejak halaman" className="mb-3 flex items-center gap-1.5 text-sm text-slate-500">
-        <Link href="/events" className="hover:text-gold-deep">Proyek</Link><ChevronRight size={14} aria-hidden /><span className="truncate text-slate-700">{event.title}</span>
+        <Link href="/events" className="inline-flex min-h-10 items-center hover:text-gold-deep">Proyek</Link><ChevronRight size={14} aria-hidden /><span className="truncate text-slate-700">{event.title}</span>
       </nav>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">

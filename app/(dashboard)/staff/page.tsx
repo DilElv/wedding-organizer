@@ -41,9 +41,9 @@ export default async function StaffPage() {
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {member.memberships.length === 0 && <span className="text-xs text-slate-400">Belum ditugaskan</span>}
                     {member.memberships.map((membership) => (
-                      <span key={membership.id} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700">
+                      <span key={membership.id} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 py-1 pl-2.5 pr-1 text-xs font-medium text-emerald-700">
                         {membership.event.title}
-                        <form action={unassignEvent}><input type="hidden" name="userId" value={member.id} /><input type="hidden" name="eventId" value={membership.eventId} /><button title="Lepas penugasan" aria-label={`Lepas ${membership.event.title}`} className="text-emerald-600 hover:text-rose-600"><UserMinus size={12} /></button></form>
+                        <form action={unassignEvent}><input type="hidden" name="userId" value={member.id} /><input type="hidden" name="eventId" value={membership.eventId} /><button title="Lepas penugasan" aria-label={`Lepas ${membership.event.title}`} className="grid h-9 w-9 place-items-center rounded-full text-emerald-600 hover:text-rose-600"><UserMinus size={14} /></button></form>
                       </span>
                     ))}
                   </div>
@@ -51,17 +51,17 @@ export default async function StaffPage() {
                 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                   <form action={assignEvent} className="flex w-full gap-1 sm:w-auto">
                     <input type="hidden" name="userId" value={member.id} />
-                    <select className="min-w-0 flex-1 rounded-lg border px-2 py-1.5 text-xs sm:w-44 sm:flex-none" name="eventId">{events.map((event) => <option value={event.id} key={event.id}>{event.title}</option>)}</select>
-                    <button className="btn-secondary !px-3 !py-1.5 text-xs">Tugaskan</button>
+                    <select className="field min-w-0 flex-1 sm:w-48 sm:flex-none" name="eventId">{events.map((event) => <option value={event.id} key={event.id}>{event.title}</option>)}</select>
+                    <button className="btn-secondary shrink-0 text-sm">Tugaskan</button>
                   </form>
-                  <ActionForm action={deleteStaff} submitLabel="Hapus" submitClassName="btn-secondary !p-2 text-rose-600" confirm={`Hapus akun ${member.name}?`} successMessage="Akun dihapus.">
+                  <ActionForm action={deleteStaff} submitLabel="Hapus" submitClassName="btn-secondary !min-h-11 text-rose-600" confirm={`Hapus akun ${member.name}?`} successMessage="Akun dihapus.">
                     <input type="hidden" name="userId" value={member.id} />
                   </ActionForm>
                 </div>
               </div>
               <details className="mt-3">
-                <summary className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-500"><KeyRound size={13} /> Reset kata sandi</summary>
-                <ActionForm action={resetStaffPassword} submitLabel="Reset" submitClassName="btn-secondary !px-3 !py-1.5 text-xs" className="mt-2 flex flex-wrap items-center gap-2" successMessage="Kata sandi diperbarui.">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-slate-600"><KeyRound size={13} /> Reset kata sandi</summary>
+                <ActionForm action={resetStaffPassword} submitLabel="Reset" submitClassName="btn-secondary text-sm" className="mt-2 flex flex-wrap items-center gap-2" successMessage="Kata sandi diperbarui.">
                   <input type="hidden" name="userId" value={member.id} />
                   <input className="field w-full sm:max-w-56" name="password" type="password" minLength={8} placeholder="Kata sandi baru (min. 8)" required />
                 </ActionForm>

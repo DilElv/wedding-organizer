@@ -11,7 +11,7 @@ import { DEFAULT_STYLE, type Design, type SectionData, type SectionType, type Te
 import { PRESETS, TEMPLATE_KEYS } from "@/components/invitation/presets";
 import { SECTION_DEFS, SECTION_ORDER } from "@/components/invitation/registry";
 import { applyPreset, saveInvitation } from "@/app/(dashboard)/events/builder-actions";
-import { SectionSettings } from "./section-settings";
+import { SectionSettings, type FocusRequest } from "./section-settings";
 import { ThemePanel } from "./theme-panel";
 import { EventDataEditor, type EventData, type SaveState } from "./event-data";
 import type { EnvelopeRow, StoryRow } from "@/app/(dashboard)/events/data-actions";
@@ -36,6 +36,7 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
   const [dialog, setDialog] = useState<"template" | "add" | null>(null);
   const [applying, setApplying] = useState<TemplateKey | null>(null);
   const [note, setNote] = useState("");
+  const [focusReq, setFocusReq] = useState<FocusRequest | undefined>(undefined);
   const patches = useRef<Record<string, unknown>>({});
 
   const frame = useRef<HTMLIFrameElement>(null);
@@ -53,9 +54,21 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
 
   // Pratinjau: kirim keadaan terbaru setiap ada perubahan, tanpa memuat ulang.
   useEffect(() => { if (ready.current) post({ type: "update", template, design, sections }); }, [design, sections, template, post]);
+  // Jabat tangan yang tahan urutan muat: bila sinyal siap dari pratinjau terlewat (iframe selesai sebelum editor terhidrasi), editor terus memanggil sampai dijawab.
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (ready.current) window.clearInterval(timer); else post({ type: "ping" }); }, 400);
+    return () => window.clearInterval(timer);
+  }, [post]);
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin || event.data?.source !== "javiera-preview" || event.data.type !== "ready") return;
+      if (event.origin !== window.location.origin || event.data?.source !== "javiera-preview") return;
+      if (event.data.type === "select" && typeof event.data.id === "string") {
+        // Teks diklik di pratinjau: buka bagiannya dan fokuskan kolom isinya.
+        setTab("bagian"); setView("edit"); setSelected(event.data.id);
+        setFocusReq({ key: typeof event.data.key === "string" ? event.data.key : null, n: Date.now() });
+        return;
+      }
+      if (event.data.type !== "ready") return;
       ready.current = true;
       post({ type: "update", template, design, sections });
       if (Object.keys(patches.current).length) post({ type: "event", patch: patches.current });
@@ -94,6 +107,7 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
     [copy[i], copy[j]] = [copy[j], copy[i]];
     return copy;
   });
+  const applyColors = (colors: Pick<SectionData["style"], "ink" | "accent" | "card" | "btn">) => { setSections((list) => list.map((s) => ({ ...s, style: { ...s.style, ...colors } }))); toast.success("Warna diterapkan ke semua bagian."); };
   const duplicate = (section: SectionData) => setSections((list) => {
     const i = list.findIndex((s) => s.id === section.id);
     const clone = { ...section, id: uid(), content: { ...section.content }, style: { ...section.style } };
@@ -171,7 +185,7 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
                   </div>
                   {open && (
                     <>
-                      <SectionSettings section={section} eventId={eventId} onChange={(next) => patch(section.id, next)} />
+                      <SectionSettings section={section} eventId={eventId} onChange={(next) => patch(section.id, next)} focus={focusReq} onApplyColors={applyColors} />
                       <div className="flex items-center justify-between gap-2 border-t bg-white px-3 py-2">
                         {!def.once ? <button type="button" onClick={() => duplicate(section)} className="inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-slate-600"><Copy size={15} /> Gandakan</button> : <span />}
                         <button type="button" onClick={() => remove(section)} className="inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-rose-600"><Trash2 size={15} /> Hapus bagian</button>
@@ -194,7 +208,7 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
   const preview = (
     <div className="flex min-h-0 flex-col">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Ukuran pratinjau" className="hidden rounded-xl border bg-white p-1 lg:inline-flex">
+        <div role="group" aria-label="Ukuran pratinjau" className="hidden rounded-xl border bg-white p-1 xl:inline-flex">
           {([["phone", Smartphone, "HP"], ["tablet", Tablet, "Tablet"], ["desktop", Monitor, "Komputer"]] as const).map(([value, Icon, label]) => (
             <button key={value} type="button" onClick={() => setDevice(value)} aria-pressed={device === value} aria-label={label} title={label} className={`grid h-10 w-11 place-items-center rounded-lg ${device === value ? "bg-ink text-pearl" : "text-slate-500 hover:bg-pearl-2"}`}><Icon size={18} /></button>
           ))}
@@ -221,15 +235,15 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border bg-white p-1 lg:hidden" role="tablist" aria-label="Tampilan">
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border bg-white p-1 xl:hidden" role="tablist" aria-label="Tampilan">
         {(["edit", "preview"] as const).map((value) => (
           <button key={value} type="button" role="tab" aria-selected={view === value} onClick={() => setView(value)} className={`min-h-11 rounded-xl text-sm font-semibold ${view === value ? "bg-ink text-pearl" : "text-slate-600"}`}>{value === "edit" ? "Edit" : "Pratinjau"}</button>
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
-        <div className={`${view === "edit" ? "block" : "hidden"} lg:block lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto lg:pr-2`}>{editor}</div>
-        <div className={`${view === "preview" ? "block" : "hidden"} lg:sticky lg:top-4 lg:block lg:h-[calc(100vh-9rem)] lg:self-start`}>{preview}</div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
+        <div className={`${view === "edit" ? "block" : "hidden"} xl:block xl:max-h-[calc(100vh-9rem)] xl:overflow-y-auto xl:pr-2`}>{editor}</div>
+        <div className={`${view === "preview" ? "block" : "hidden"} xl:sticky xl:top-4 xl:block xl:h-[calc(100vh-9rem)] xl:self-start`}>{preview}</div>
       </div>
 
       <Dialog open={dialog === "add"} onClose={() => setDialog(null)} title="Tambah bagian" description={selected ? "Bagian baru muncul setelah bagian yang sedang dipilih." : "Bagian baru muncul sebelum penutup."} wide>
