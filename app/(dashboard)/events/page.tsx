@@ -1,58 +1,115 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ArrowRight, CalendarHeart, MapPin, Plus, Search, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/access";
 import { createEvent } from "./actions";
+import { ActionForm } from "@/components/action-form";
+import { Progress } from "@/components/ui/charts";
+import { Badge, EmptyState, PageHeader } from "@/components/ui/kit";
 import { templateLabels, templateKeys } from "@/components/invitation/themes";
 
 export const dynamic = "force-dynamic";
 
-export default async function EventsPage() {
+const FILTERS = [["", "Semua"], ["live", "Tayang"], ["draft", "Draft"], ["archived", "Arsip"]] as const;
+
+export default async function EventsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   const user = await requireSession();
+  const { q = "", status = "" } = await searchParams;
+  const admin = user.role === "ADMIN";
+  const search = q.trim();
   const events = await prisma.event.findMany({
-    where: user.role === "ADMIN" ? {} : { members: { some: { userId: user.id } } },
-    include: { _count: { select: { guests: true } } },
+    where: {
+      ...(admin ? {} : { members: { some: { userId: user.id } } }),
+      ...(search ? { OR: [{ title: { contains: search, mode: "insensitive" } }, { groomName: { contains: search, mode: "insensitive" } }, { brideName: { contains: search, mode: "insensitive" } }, { venue: { contains: search, mode: "insensitive" } }] } : {}),
+      ...(status === "live" ? { archivedAt: null, isPublished: true } : status === "draft" ? { archivedAt: null, isPublished: false } : status === "archived" ? { archivedAt: { not: null } } : {}),
+    },
+    include: { _count: { select: { guests: true, checkins: true } } },
     orderBy: [{ archivedAt: "asc" }, { eventDate: "asc" }],
   });
+  const attending = await prisma.guest.groupBy({ by: ["eventId"], where: { eventId: { in: events.map((e) => e.id) }, rsvp: "ATTENDING" }, _count: { _all: true } });
+  const attendingOf = (id: string) => attending.find((a) => a.eventId === id)?._count._all ?? 0;
+  const now = Date.now();
+
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold sm:text-2xl">Proyek Pernikahan</h2>
-          <p className="text-sm text-slate-500">Setiap event memiliki tamu, undangan, dan check-in terpisah.</p>
-        </div>
-        {user.role === "ADMIN" && (
-          <details className="w-full sm:relative sm:w-auto">
-            <summary className="btn-primary list-none sm:w-auto"><Plus size={17} /> Event baru</summary>
-            <form action={createEvent} className="card fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] top-16 z-50 mt-2 grid gap-3 overflow-y-auto p-4 shadow-xl sm:inset-x-auto sm:right-0 sm:top-auto sm:bottom-auto sm:w-96">
-              <input className="field" name="title" placeholder="Judul event" required />
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><input className="field" name="groom" placeholder="Mempelai pria" required /><input className="field" name="bride" placeholder="Mempelai wanita" required /></div>
-              <input className="field" name="date" type="datetime-local" required />
-              <select className="field" name="template" defaultValue="MINANG">{templateKeys.map((key) => <option key={key} value={key}>{templateLabels[key]}</option>)}</select>
-              <input className="field" name="venue" placeholder="Venue" required />
-              <input className="field" name="address" placeholder="Alamat" required />
-              <button className="btn-primary">Simpan event</button>
-            </form>
+      <PageHeader
+        title="Proyek pernikahan"
+        description="Setiap proyek punya undangan, guestbook, dan check-in sendiri. Pilih proyek untuk mengelolanya."
+        actions={admin && (
+          <details className="group relative">
+            <summary className="btn-primary cursor-pointer list-none"><Plus size={18} aria-hidden /> Proyek baru</summary>
+            <div className="fixed inset-0 z-[55] bg-ink/50 group-[:not([open])]:hidden" aria-hidden />
+            <div className="card fixed inset-x-3 bottom-3 z-[60] max-h-[85vh] overflow-y-auto p-5 shadow-2xl sm:inset-x-auto sm:bottom-auto sm:right-8 sm:top-24 sm:w-[28rem]">
+              <h3 className="text-lg font-bold">Proyek pernikahan baru</h3>
+              <p className="mb-4 mt-1 text-sm text-slate-500">Cukup data dasar. Detail dan desain bisa dilengkapi setelahnya.</p>
+              <ActionForm action={createEvent} submitLabel="Buat proyek" successMessage="Proyek dibuat. Buka dari daftar proyek." className="grid gap-3">
+                <label className="text-sm font-medium">Judul proyek<input className="field mt-1" name="title" placeholder="Pernikahan Anisa & Rizky" required /></label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="text-sm font-medium">Mempelai pria<input className="field mt-1" name="groom" required /></label>
+                  <label className="text-sm font-medium">Mempelai wanita<input className="field mt-1" name="bride" required /></label>
+                </div>
+                <label className="text-sm font-medium">Tanggal dan waktu<input className="field mt-1" name="date" type="datetime-local" required /></label>
+                <label className="text-sm font-medium">Tema awal
+                  <select className="field mt-1" name="template" defaultValue="MINANG">{templateKeys.map((key) => <option key={key} value={key}>{templateLabels[key]}</option>)}</select>
+                </label>
+                <label className="text-sm font-medium">Nama lokasi<input className="field mt-1" name="venue" required /></label>
+                <label className="text-sm font-medium">Alamat<input className="field mt-1" name="address" required /></label>
+              </ActionForm>
+            </div>
           </details>
         )}
+      />
+
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <form className="relative w-full sm:w-auto sm:min-w-[18rem] sm:max-w-sm sm:flex-1" role="search">
+          <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden />
+          <input name="q" defaultValue={search} placeholder="Cari nama, judul, atau lokasi" className="field !pl-10" aria-label="Cari proyek" />
+          {status && <input type="hidden" name="status" value={status} />}
+        </form>
+        <div role="group" aria-label="Filter status" className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl border bg-white p-1">
+          {FILTERS.map(([value, label]) => (
+            <Link key={value} href={`/events?${new URLSearchParams({ ...(search ? { q: search } : {}), ...(value ? { status: value } : {}) })}`} aria-current={status === value ? "true" : undefined}
+              className={`grid min-h-10 shrink-0 place-items-center rounded-lg px-4 text-sm font-semibold ${status === value ? "bg-ink text-pearl" : "text-slate-600 hover:bg-pearl-2"}`}>{label}</Link>
+          ))}
+        </div>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {events.map((event) => (
-          <div className={`card p-5 sm:p-6 ${event.archivedAt ? "opacity-70" : ""}`} key={event.id}>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-600">{new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(event.eventDate)}</p>
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${event.archivedAt ? "bg-slate-100 text-slate-600" : event.isPublished ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{event.archivedAt ? "Arsip" : event.isPublished ? "Tayang" : "Draft"}</span>
-            </div>
-            <h3 className="mt-2 break-words text-xl font-bold">{event.title}</h3>
-            <p className="mt-1 break-words text-sm text-slate-500">{event.groomName} & {event.brideName} · {event.venue}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-              <span className="mr-auto text-sm text-slate-500">{event._count.guests} tamu</span>
-              <Link className="text-sm font-semibold text-slate-600 hover:text-emerald-700" href={`/invite/${event.slug}`} target="_blank">Lihat publik</Link>
-              <Link className="text-sm font-semibold text-emerald-700" href={`/events/${event.id}`}>Kelola undangan →</Link>
-            </div>
-          </div>
-        ))}
-      </div>
+
+      {events.length === 0 ? (
+        <EmptyState icon={CalendarHeart} title={search || status ? "Tidak ada proyek yang cocok" : "Belum ada proyek"} description={search || status ? "Coba kata kunci atau filter lain." : admin ? "Buat proyek pertama untuk mulai mengelola undangan dan tamu." : "Anda belum ditugaskan ke proyek mana pun. Hubungi admin."} />
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {events.map((event) => {
+            const left = Math.ceil((event.eventDate.getTime() - now) / 86400000);
+            const expired = Boolean(event.activeUntil && event.activeUntil.getTime() < now);
+            const tone = event.archivedAt ? "slate" : expired ? "rose" : event.isPublished ? "green" : "amber";
+            const label = event.archivedAt ? "Arsip" : expired ? "Kedaluwarsa" : event.isPublished ? "Tayang" : "Draft";
+            return (
+              <li key={event.id} className={event.archivedAt ? "opacity-70" : ""}>
+                <Link href={`/events/${event.id}`} className="card group flex h-full flex-col p-5 transition-shadow hover:shadow-md sm:p-6">
+                  <div className="flex items-start gap-4">
+                    <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-ink text-center text-pearl">
+                      <span><span className="block text-2xl font-bold leading-none">{event.eventDate.getDate()}</span><span className="mt-0.5 block text-xs text-gold-soft">{new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit" }).format(event.eventDate)}</span></span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2"><h3 className="break-words text-lg font-bold leading-snug">{event.title}</h3><Badge tone={tone}>{label}</Badge></div>
+                      <p className="mt-1 break-words text-sm text-slate-500">{event.groomName} & {event.brideName}</p>
+                      <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500"><MapPin size={14} aria-hidden /><span className="truncate">{event.venue}</span></p>
+                    </div>
+                  </div>
+                  <div className="mt-5 grid gap-3 border-t pt-4">
+                    <Progress value={event._count.checkins} total={attendingOf(event.id)} label="Check-in dari yang hadir" />
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="inline-flex items-center gap-1.5 text-slate-600"><Users size={15} aria-hidden /> {event._count.guests} tamu</span>
+                      {!event.archivedAt && left >= 0 && <span className="text-slate-500">{left === 0 ? "Hari ini" : `${left} hari lagi`}</span>}
+                      <span className="inline-flex items-center gap-1 font-semibold text-gold-deep">Kelola <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" aria-hidden /></span>
+                    </div>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }

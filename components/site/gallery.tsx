@@ -1,0 +1,76 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+
+export type GalleryItem = { id: string; src: string; alt: string; caption?: string | null; category?: string | null };
+
+// Galeri masonry dengan filter kategori dan lightbox yang bisa dioperasikan keyboard maupun geser jari.
+export function GalleryGrid({ items, filter = true }: { items: GalleryItem[]; filter?: boolean }) {
+  const categories = useMemo(() => Array.from(new Set(items.map((item) => item.category).filter((c): c is string => Boolean(c)))), [items]);
+  const [active, setActive] = useState<string>("Semua");
+  const [index, setIndex] = useState<number | null>(null);
+  const visible = useMemo(() => (active === "Semua" ? items : items.filter((item) => item.category === active)), [items, active]);
+
+  const close = useCallback(() => setIndex(null), []);
+  const step = useCallback((delta: number) => setIndex((current) => (current === null ? current : (current + delta + visible.length) % visible.length)), [visible.length]);
+
+  useEffect(() => {
+    if (index === null) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+      if (event.key === "ArrowRight") step(1);
+      if (event.key === "ArrowLeft") step(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", onKey); };
+  }, [index, close, step]);
+
+  const current = index === null ? null : visible[index];
+  const [touch, setTouch] = useState<number | null>(null);
+
+  return (
+    <div>
+      {filter && categories.length > 0 && (
+        <div role="group" aria-label="Filter kategori" className="no-scrollbar -mx-5 mb-10 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          {["Semua", ...categories].map((category) => (
+            <button key={category} type="button" onClick={() => setActive(category)} aria-pressed={active === category}
+              className={`min-h-11 shrink-0 rounded-full border px-5 text-sm transition-colors ${active === category ? "border-gold bg-gold text-ink" : "hairline text-ink/75 hover:border-gold"}`}>
+              {category}
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className="columns-2 gap-3 sm:gap-4 lg:columns-3">
+        {visible.map((item, i) => (
+          <li key={item.id} className="mb-3 break-inside-avoid sm:mb-4">
+            <button type="button" onClick={() => setIndex(i)} aria-label={`Perbesar foto: ${item.caption || item.alt}`} className="group relative block w-full overflow-hidden rounded-sm bg-ink-2">
+              <img src={item.src} alt={item.alt} loading="lazy" decoding="async" className="w-full transition-transform duration-700 group-hover:scale-[1.04]" />
+              {item.caption && (
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 to-transparent p-4 pt-12 text-left text-sm text-pearl opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 max-sm:opacity-100">{item.caption}</span>
+              )}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {current && (
+        <div role="dialog" aria-modal="true" aria-label="Pratinjau foto" className="fixed inset-0 z-[70] flex flex-col bg-ink/95 text-pearl backdrop-blur"
+          onClick={close} onTouchStart={(e) => setTouch(e.touches[0].clientX)}
+          onTouchEnd={(e) => { if (touch !== null) { const dx = e.changedTouches[0].clientX - touch; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); } setTouch(null); }}>
+          <div className="flex items-center justify-between p-4">
+            <p className="text-sm text-pearl/70">{(index ?? 0) + 1} dari {visible.length}</p>
+            <button type="button" onClick={close} aria-label="Tutup" className="grid h-12 w-12 place-items-center rounded-full border hairline"><X size={22} aria-hidden /></button>
+          </div>
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6 sm:px-16" onClick={(e) => e.stopPropagation()}>
+            <img src={current.src} alt={current.alt} className="max-h-full max-w-full object-contain" />
+            <button type="button" onClick={() => step(-1)} aria-label="Foto sebelumnya" className="absolute left-2 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full border hairline bg-ink/70 sm:grid"><ChevronLeft aria-hidden /></button>
+            <button type="button" onClick={() => step(1)} aria-label="Foto berikutnya" className="absolute right-2 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full border hairline bg-ink/70 sm:grid"><ChevronRight aria-hidden /></button>
+          </div>
+          {current.caption && <p className="px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-pearl/80">{current.caption}</p>}
+        </div>
+      )}
+    </div>
+  );
+}

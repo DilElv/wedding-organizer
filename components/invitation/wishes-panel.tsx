@@ -3,11 +3,10 @@
 import { useState } from "react";
 import { Heart, Loader2, Send } from "lucide-react";
 import type { InvitationWish } from "./types";
-import { themes } from "./themes";
-import type { TemplateKey } from "./themes";
+import { tk } from "./tokens";
 
-export function WishesPanel({ slug, initial, themeKey, defaultName }: { slug: string; initial: InvitationWish[]; themeKey: TemplateKey; defaultName?: string }) {
-  const theme = themes[themeKey];
+export function WishesPanel({ slug, initial, defaultName }: { slug: string; initial: InvitationWish[]; defaultName?: string }) {
+  const theme = tk;
   const [wishes, setWishes] = useState(initial);
   const [name, setName] = useState(defaultName || "");
   const [message, setMessage] = useState("");
@@ -39,7 +38,7 @@ export function WishesPanel({ slug, initial, themeKey, defaultName }: { slug: st
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className={`grid gap-6 lg:grid-cols-[.9fr_1.1fr] ${theme.key === "NOIR" ? "lg:gap-10" : ""}`}>
+      <div className={`grid gap-6 lg:grid-cols-[.9fr_1.1fr] `}>
         <form onSubmit={submit} className={`rounded-2xl border p-6 ${theme.panel} ${theme.panelBorder}`}>
           <p className={`text-[11px] font-semibold uppercase tracking-[0.25em] ${theme.accent}`}>Kirim ucapan</p>
           <label className={`mt-4 block text-[11px] uppercase tracking-[0.18em] ${theme.muted}`} htmlFor="wish-name">Nama</label>
@@ -58,7 +57,7 @@ export function WishesPanel({ slug, initial, themeKey, defaultName }: { slug: st
           ) : (
             <div className="space-y-3">
               {visible.map((wish) => (
-                <article key={wish.id} className={`rounded-2xl border p-5 ${theme.panelBorder} ${theme.key === "NOIR" ? "bg-[#101010]" : "bg-white/60"}`}>
+                <article key={wish.id} className={`rounded-2xl border p-5 ${theme.panelBorder} bg-[color:var(--inv-surface)]`}>
                   <div className="flex items-center gap-2">
                     <span className={`grid h-8 w-8 place-items-center rounded-full text-xs font-bold ${theme.accentSoft} ${theme.accent}`}>{wish.name.slice(0, 1).toUpperCase()}</span>
                     <div>

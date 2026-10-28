@@ -14,10 +14,27 @@ enum RsvpStatus {
   ATTENDING
   DECLINED
 }
+enum GuestSource {
+  IMPORT
+  FORM
+  MANUAL
+}
+enum TrackKind {
+  SITE
+  INVITATION
+}
+enum LeadStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
 enum InvitationTemplate {
   MINANG
   BOTANICAL
   NOIR
+  MINIMAL
+  ROYAL
+  GARDEN
 }
 model User {
   id String @id @default(cuid())
@@ -63,6 +80,8 @@ model Event {
   envelopeBank String?
   envelopeNumber String?
   envelopeName String?
+  design Json @default("{}")
+  waTemplate String?
   isPublished Boolean @default(true)
   archivedAt DateTime?
   activeUntil DateTime?
@@ -74,6 +93,9 @@ model Event {
   wishes WeddingWish[]
   envelopeAccounts EnvelopeAccount[]
   loveStoryItems LoveStoryItem[]
+  sections EventSection[]
+  pageViews PageView[]
+  clickEvents ClickEvent[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -93,13 +115,16 @@ model Guest {
   category String?
   pax Int @default(1)
   rsvp RsvpStatus @default(PENDING)
+  source GuestSource @default(IMPORT)
   qrToken String @unique @default(cuid())
   respondedAt DateTime?
+  waSentAt DateTime?
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   checkin Checkin?
   wishes WeddingWish[]
   createdAt DateTime @default(now())
   @@index([eventId, rsvp])
+  @@index([eventId, source])
 }
 model Checkin {
   id String @id @default(cuid())
@@ -173,11 +198,22 @@ model CompanyProfile {
   seoDescription String?
   ogImage String?
   isPublished Boolean @default(false)
+  tagline String?
+  aboutStory String?
+  ctaTitle String?
+  ctaSubtitle String?
+  contactIntro String?
+  stats Json @default("[]")
   services CompanyService[]
   packages CompanyPackage[]
   gallery CompanyGalleryImage[]
   socials CompanySocial[]
   values CompanyValue[]
+  portfolio PortfolioProject[]
+  testimonials Testimonial[]
+  faqs FaqItem[]
+  leads LeadInquiry[]
+  menu SiteMenuItem[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -197,6 +233,7 @@ model CompanyService {
   profileId String
   title String
   description String
+  features String[] @default([])
   imageUrl String?
   ctaLabel String? @default("Konsultasikan layanan")
   whatsappMessage String?
@@ -245,4 +282,115 @@ model CompanySocial {
   isPublished Boolean @default(true)
   profile CompanyProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
   @@index([profileId, sortOrder])
+}
+
+model PortfolioProject {
+  id String @id @default(cuid())
+  profileId String
+  slug String
+  title String
+  location String?
+  dateLabel String?
+  category String?
+  summary String?
+  story String?
+  coverImage String?
+  images String[] @default([])
+  sortOrder Int @default(0)
+  isFeatured Boolean @default(false)
+  isPublished Boolean @default(true)
+  profile CompanyProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@unique([profileId, slug])
+  @@index([profileId, sortOrder])
+}
+model Testimonial {
+  id String @id @default(cuid())
+  profileId String
+  name String
+  role String?
+  quote String
+  photoUrl String?
+  sortOrder Int @default(0)
+  isFeatured Boolean @default(false)
+  isPublished Boolean @default(true)
+  profile CompanyProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@index([profileId, sortOrder])
+}
+model FaqItem {
+  id String @id @default(cuid())
+  profileId String
+  question String
+  answer String
+  sortOrder Int @default(0)
+  isPublished Boolean @default(true)
+  profile CompanyProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@index([profileId, sortOrder])
+}
+model LeadInquiry {
+  id String @id @default(cuid())
+  profileId String
+  name String
+  phone String
+  email String?
+  eventDate String?
+  budget String?
+  packageInterest String?
+  message String?
+  source String?
+  status LeadStatus @default(NEW)
+  profile CompanyProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([profileId, status, createdAt])
+}
+model SiteMenuItem {
+  id String @id @default(cuid())
+  profileId String
+  key String
+  label String
+  path String
+  sortOrder Int @default(0)
+  isVisible Boolean @default(true)
+  profile CompanyProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@unique([profileId, key])
+}
+
+model PageView {
+  id String @id @default(cuid())
+  kind TrackKind @default(SITE)
+  path String
+  eventId String?
+  visitor String
+  device String @default("desktop")
+  referrer String?
+  event Event? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+  @@index([kind, createdAt])
+  @@index([eventId, createdAt])
+}
+model ClickEvent {
+  id String @id @default(cuid())
+  kind TrackKind @default(SITE)
+  label String
+  path String
+  eventId String?
+  event Event? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@index([label, createdAt])
+  @@index([eventId, createdAt])
+}
+
+model EventSection {
+  id String @id @default(cuid())
+  eventId String
+  type String
+  variant String @default("a")
+  sortOrder Int @default(0)
+  isVisible Boolean @default(true)
+  content Json @default("{}")
+  style Json @default("{}")
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([eventId, sortOrder])
 }

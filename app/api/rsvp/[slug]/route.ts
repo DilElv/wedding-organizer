@@ -40,7 +40,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     // is not proof of ownership, so we only de-duplicate self-registered submissions.
     const existing = body.phone
       ? await prisma.guest.findFirst({
-          where: { eventId: event.id, phone: body.phone, category: "RSVP Publik", createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+          where: { eventId: event.id, phone: body.phone, source: "FORM", createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
           orderBy: { createdAt: "desc" },
           select: { id: true },
         })
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     const data = { eventId: event.id, name: body.name, phone: body.phone || null, pax: body.pax, rsvp: body.status, respondedAt: new Date() };
     const guest = existing
       ? await prisma.guest.update({ where: { id: existing.id }, data })
-      : await prisma.guest.create({ data: { ...data, category: "RSVP Publik", qrToken: randomBytes(24).toString("hex") } });
+      : await prisma.guest.create({ data: { ...data, category: "RSVP Publik", source: "FORM", qrToken: randomBytes(24).toString("hex") } });
 
     return NextResponse.json({ token: body.status === "ATTENDING" ? guest.qrToken : null, invitationUrl: `/invite/${slug}/guest/${guest.qrToken}` });
   } catch {

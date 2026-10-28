@@ -1,5 +1,6 @@
 import type { InvitationEvent, InvitationEnvelope } from "@/components/invitation/types";
-import type { TemplateKey } from "@/components/invitation/themes";
+import type { TemplateKey } from "@/components/invitation/design";
+import { resolveDesign, resolveSections } from "@/components/invitation/resolve";
 
 type EventRecord = {
   slug: string; title: string; groomName: string; brideName: string; groomParents: string | null; brideParents: string | null;
@@ -11,6 +12,8 @@ type EventRecord = {
   envelopeAccounts: { id: string; kind: string; provider: string; accountNumber: string; holder: string }[];
   loveStoryItems: { id: string; dateLabel: string | null; title: string; description: string }[];
   wishes: { id: string; name: string; message: string; createdAt: Date }[];
+  design: unknown;
+  sections: { id: string; type: string; variant: string; isVisible: boolean; content: unknown; style: unknown }[];
 };
 
 export function toInvitationEvent(event: EventRecord): InvitationEvent {
@@ -25,7 +28,9 @@ export function toInvitationEvent(event: EventRecord): InvitationEvent {
     groomParents: event.groomParents, brideParents: event.brideParents,
     eventDate: event.eventDate.toISOString(), akadTime: event.akadTime, receptionTime: event.receptionTime, timezone: event.timezone,
     venue: event.venue, address: event.address, coverNote: event.coverNote, quote: event.quote, quoteSource: event.quoteSource,
-    template: (["MINANG", "BOTANICAL", "NOIR"].includes(event.template) ? event.template : "BOTANICAL") as TemplateKey,
+    template: event.template as TemplateKey,
+    design: resolveDesign(event.template, event.design),
+    sections: resolveSections(event.template, event.sections),
     coverImage: event.coverImage, coverFocus: event.coverFocus, groomPhoto: event.groomPhoto, bridePhoto: event.bridePhoto,
     galleryImages: event.galleryImages.slice(0, 16), mapsUrl: event.mapsUrl, videoUrl: event.videoUrl, musicUrl: event.musicUrl,
     musicTitle: event.musicTitle, instagramUrl: event.instagramUrl, liveStreamUrl: event.liveStreamUrl, loveStory: event.loveStory,
@@ -40,4 +45,5 @@ export const invitationInclude = {
   envelopeAccounts: { orderBy: { sortOrder: "asc" as const } },
   loveStoryItems: { orderBy: { sortOrder: "asc" as const } },
   wishes: { where: { isHidden: false }, orderBy: { createdAt: "desc" as const }, take: 60 },
+  sections: { orderBy: { sortOrder: "asc" as const } },
 };

@@ -18,10 +18,13 @@ export const rsvpSchema = z.object({
 
 export const checkinSchema = z.object({
   eventId: z.string().cuid(),
-  token: z.string().trim().min(12).max(128).regex(/^[A-Za-z0-9_-]+$/, "Format QR tidak valid."),
-});
+  token: z.string().trim().min(12).max(128).regex(/^[A-Za-z0-9_-]+$/, "Format QR tidak valid.").optional(),
+  guestId: z.string().cuid().optional(),
+  walkIn: z.object({ name: requiredText("Nama", 100), pax: z.coerce.number().int().min(1).max(20).default(1) }).optional(),
+  force: z.boolean().optional(),
+}).refine((value) => Boolean(value.token || value.guestId || value.walkIn), { message: "Data check-in tidak lengkap." });
 
-export const templateSchema = z.enum(["MINANG", "BOTANICAL", "NOIR"]);
+export const templateSchema = z.enum(["MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN"]);
 
 export const eventSchema = z.object({
   title: requiredText("Judul event", 160),
@@ -69,6 +72,7 @@ export const guestSchema = z.object({
 
 export const guestUpdateSchema = z.object({
   guestId: z.string().cuid(),
+  rsvp: z.enum(["ATTENDING", "DECLINED", "PENDING"]),
   name: requiredText("Nama tamu", 100),
   phone: z.string().trim().max(30).regex(/^[0-9+()\-\s]*$/, "Nomor telepon tidak valid.").optional(),
   category: z.string().trim().max(60).optional(),

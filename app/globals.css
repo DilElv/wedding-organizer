@@ -1,19 +1,46 @@
 @tailwind base; @tailwind components; @tailwind utilities;
 
+/* Javiera Wedding: token emas. Semua warna situs publik lewat variabel ini. */
+:root {
+  --j-gold: #c8a25a;
+  --j-gold-soft: #ead9ac;
+  --j-gold-deep: #86601c;
+  --j-ink: #1a1114;
+  --j-ink-2: #2a1c21;
+  --j-ink-3: #3d2a31;
+  --j-pearl: #faf7f2;
+  --j-pearl-2: #f2ece3;
+  --j-blush: #f0ddd5;
+  --j-petal: #a8685d;
+  --j-gold-rgb: 200 162 90;
+  --j-gold-soft-rgb: 234 217 172;
+  --j-gold-deep-rgb: 134 96 28;
+  --j-ink-rgb: 26 17 20;
+  --j-ink-2-rgb: 42 28 33;
+  --j-ink-3-rgb: 61 42 49;
+  --j-pearl-rgb: 250 247 242;
+  --j-pearl-2-rgb: 242 236 227;
+  --j-blush-rgb: 240 221 213;
+  --j-petal-rgb: 168 104 93;
+  --j-line: rgb(200 162 90 / .38);
+  --a-line: #e8e1d4;
+}
+
 @layer base {
-  * { @apply border-slate-200; }
-  html { scroll-behavior: smooth; }
-  body { @apply overflow-x-hidden bg-slate-50 font-sans text-slate-800 antialiased; }
-  input, select, textarea { @apply outline-none ring-emerald-500 focus:ring-2; }
+  * { border-color: var(--a-line); }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body { @apply overflow-x-clip bg-pearl font-sans text-slate-800 antialiased; }
+  input, select, textarea { @apply outline-none ring-gold focus:ring-2; }
   ::selection { background: #d9b56a; color: #2a1512; }
 }
 
 @layer components {
-  .card { @apply rounded-2xl border bg-white shadow-sm; }
+  .card { @apply rounded-2xl border bg-white shadow-[0_1px_2px_rgb(26_17_20/.04)]; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:opacity-50; }
-  .btn-primary { @apply btn bg-emerald-600 text-white hover:bg-emerald-700; }
-  .btn-secondary { @apply btn border bg-white hover:bg-slate-50; }
-  .field { @apply w-full rounded-xl border bg-white px-3 py-2.5 text-sm; }
+  .btn-primary { @apply btn bg-gold text-ink shadow-sm hover:bg-gold-soft; }
+  .btn-secondary { @apply btn border bg-white hover:bg-pearl-2; }
+  .btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700; }
+  .field { @apply min-h-11 w-full rounded-xl border bg-white px-3 py-2.5 text-[15px]; }
   .label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
 }
 
@@ -30,4 +57,82 @@
 
 @media print {
   nav, audio, .print\:hidden { display: none !important; }
+}
+
+/* Situs publik */
+.site { font-family: var(--font-site-body), ui-sans-serif, system-ui, sans-serif; }
+.site h1, .site h2, .site h3, .site .display { font-family: var(--font-site-display), Georgia, serif; font-weight: 400; overflow-wrap: break-word; min-width: 0; }
+.site :focus-visible { outline: 2px solid var(--j-gold-deep); outline-offset: 3px; }
+.site header :focus-visible, .site footer :focus-visible, .site .bg-ink :focus-visible, .site .bg-ink-2 :focus-visible { outline-color: var(--j-gold-soft); }
+.site .gold-text { background: linear-gradient(100deg, var(--j-gold-deep), var(--j-gold) 45%, var(--j-gold-soft) 60%, var(--j-gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.site .btn-gold { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: .6rem; border-radius: 999px; padding: .85rem 1.6rem; font-weight: 600; white-space: nowrap; color: var(--j-ink); background: linear-gradient(110deg, var(--j-gold), var(--j-gold-soft) 55%, var(--j-gold)); background-size: 200% 100%; box-shadow: 0 14px 34px -16px rgb(200 162 90 / .8); transition: background-position .5s ease, transform .2s ease, box-shadow .2s ease; }
+.site .btn-gold:hover { background-position: 100% 0; transform: translateY(-2px); }
+.site .btn-gold:active { transform: translateY(0); }
+.site .btn-line { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: .6rem; border-radius: 999px; border: 1px solid var(--j-gold); padding: .85rem 1.5rem; font-weight: 600; white-space: nowrap; color: inherit; transition: background-color .2s ease, color .2s ease; }
+.site .btn-line:hover { background: var(--j-gold); color: var(--j-ink); }
+.site .hairline { border-color: var(--j-line); }
+.site .marquee { display: flex; width: max-content; animation: marquee 48s linear infinite; }
+.site .marquee:hover { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+.site .rise { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+.site .rise-2 { animation: rise .9s .12s cubic-bezier(.2, .7, .2, 1) both; }
+.site .rise-3 { animation: rise .9s .24s cubic-bezier(.2, .7, .2, 1) both; }
+@supports (animation-timeline: view()) {
+  .site .reveal { animation: rise both cubic-bezier(.2, .7, .2, 1); animation-timeline: view(); animation-range: entry 0% entry 40%; }
+}
+.site .no-scrollbar { scrollbar-width: none; }
+.site .no-scrollbar::-webkit-scrollbar { display: none; }
+.site details > summary { list-style: none; }
+.site details > summary::-webkit-details-marker { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .site .marquee { animation: none; }
+  .site .rise, .site .rise-2, .site .rise-3, .site .reveal { animation: none; }
+}
+
+/* ===== Undangan digital: gerak dan efek gulir ===== */
+.inv-root { width: 100%; overflow-x: clip; }
+.inv-root img { max-width: 100%; }
+
+/* Isi bagian muncul bertahap. Tanpa JavaScript, kelas inv-js tidak ada sehingga semuanya langsung terlihat. */
+.inv-js [data-reveal] > * { opacity: 0; will-change: opacity, transform; transition: opacity 1s cubic-bezier(.22,.7,.2,1), transform 1s cubic-bezier(.22,.7,.2,1), filter 1s ease; transition-delay: calc(var(--i, 0) * 120ms); }
+.inv-js [data-reveal="slide"] > * { transform: translate3d(0, 38px, 0); }
+.inv-js [data-reveal="zoom"] > * { transform: scale(.93); filter: blur(7px); }
+.inv-js [data-reveal="fade"] > * { filter: blur(9px); }
+.inv-js [data-reveal].is-in > * { opacity: 1; transform: none; filter: none; }
+[data-reveal] > :nth-child(1) { --i: 0; } [data-reveal] > :nth-child(2) { --i: 1; } [data-reveal] > :nth-child(3) { --i: 2; }
+[data-reveal] > :nth-child(4) { --i: 3; } [data-reveal] > :nth-child(5) { --i: 4; } [data-reveal] > :nth-child(n+6) { --i: 5; }
+
+/* Garis hias tergambar saat bagian terlihat. */
+.inv-js [data-reveal] .inv-draw path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.8s cubic-bezier(.5,0,.2,1) .3s; }
+.inv-js [data-reveal].is-in .inv-draw path { stroke-dashoffset: 0; }
+
+/* Nama berkilau seperti foil emas. */
+.inv-foil { background-image: linear-gradient(105deg, var(--inv-accent) 0%, color-mix(in srgb, var(--inv-accent) 35%, #fff) 38%, var(--inv-accent) 52%, color-mix(in srgb, var(--inv-accent) 70%, #000) 100%); background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: inv-foil 9s ease-in-out infinite alternate; }
+@keyframes inv-foil { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+
+.inv-kenburns { animation: inv-kenburns 26s ease-out both; }
+@keyframes inv-kenburns { from { transform: scale(1.14); } to { transform: scale(1); } }
+
+/* Urutan masuk di sampul: satu momen terorkestrasi. */
+.inv-seq > * { opacity: 0; animation: inv-rise 1.2s cubic-bezier(.22,.7,.2,1) forwards; animation-delay: calc(var(--s, 0) * 170ms + 250ms); }
+.inv-seq > :nth-child(1) { --s: 0; } .inv-seq > :nth-child(2) { --s: 1; } .inv-seq > :nth-child(3) { --s: 2; }
+.inv-seq > :nth-child(4) { --s: 3; } .inv-seq > :nth-child(5) { --s: 4; } .inv-seq > :nth-child(n+6) { --s: 5; }
+@keyframes inv-rise { from { opacity: 0; transform: translate3d(0, 26px, 0); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Debu emas dan kelopak yang melayang pelan. */
+.inv-float i { position: absolute; bottom: -14px; left: var(--x); width: var(--w, 3px); height: var(--w, 3px); border-radius: 50%; background: var(--inv-accent); opacity: 0; animation: inv-dust var(--d) linear var(--t) infinite; }
+.inv-float.petals i { top: -20px; bottom: auto; width: 10px; height: 14px; border-radius: 100% 0 100% 0; background: color-mix(in srgb, var(--inv-accent) 60%, transparent); animation-name: inv-petal; }
+@keyframes inv-dust { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 12% { opacity: .75; } 100% { transform: translate3d(var(--dx), -105vh, 0); opacity: 0; } }
+@keyframes inv-petal { 0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 0; } 10% { opacity: .8; } 100% { transform: translate3d(var(--dx), 110vh, 0) rotate(300deg); opacity: 0; } }
+
+.inv-progress { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 2px; background: var(--inv-accent); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); pointer-events: none; }
+[data-parallax] { will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-js [data-reveal] > * { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
+  .inv-js [data-reveal] .inv-draw path { stroke-dashoffset: 0 !important; transition: none !important; }
+  .inv-foil, .inv-kenburns, .inv-float i { animation: none !important; }
+  .inv-seq > * { opacity: 1 !important; animation: none !important; }
+  .inv-float { display: none; }
 }

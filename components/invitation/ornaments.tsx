@@ -1,9 +1,17 @@
-import type { TemplateKey } from "./themes";
+import type { Design } from "./design";
 
-export function Ornament({ template, className = "" }: { template: TemplateKey; className?: string }) {
-  if (template === "MINANG") return <SongketDivider className={className} />;
-  if (template === "BOTANICAL") return <LeafDivider className={className} />;
+export function Ornament({ kind, className = "" }: { kind: Design["ornament"]; className?: string }) {
+  if (kind === "none") return null;
+  if (kind === "songket") return <SongketDivider className={className} />;
+  if (kind === "leaf") return <LeafDivider className={className} />;
+  if (kind === "line") return <LineDivider className={className} />;
   return <NoirDivider className={className} />;
+}
+
+export function LineDivider({ className = "" }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 240 6" className={className} fill="none"><path d="M0 3h240" stroke="currentColor" strokeWidth="1" /></svg>
+  );
 }
 
 export function SongketDivider({ className = "" }: { className?: string }) {
@@ -11,7 +19,7 @@ export function SongketDivider({ className = "" }: { className?: string }) {
     <svg aria-hidden viewBox="0 0 240 24" className={className} fill="none">
       <path d="M0 12h66M174 12h66" stroke="currentColor" strokeWidth="1" opacity=".55" />
       <path d="M120 2l10 10-10 10-10-10z" fill="currentColor" opacity=".85" />
-      <path d="M120 7l5 5-5 5-5-5z" fill="#fdf6e7" />
+      <path d="M120 7l5 5-5 5-5-5z" fill="var(--inv-bg)" />
       <path d="M96 12l6-6 6 6-6 6zM138 12l6-6 6 6-6 6z" stroke="currentColor" strokeWidth="1" opacity=".7" />
       <circle cx="82" cy="12" r="1.8" fill="currentColor" opacity=".7" />
       <circle cx="158" cy="12" r="1.8" fill="currentColor" opacity=".7" />
@@ -51,11 +59,11 @@ export function NoirDivider({ className = "" }: { className?: string }) {
 
 export function MinangFrame({ className = "" }: { className?: string }) {
   return (
-    <div aria-hidden className={`pointer-events-none absolute inset-3 border border-[#c9a24a]/60 sm:inset-5 ${className}`}>
-      <span className="absolute -left-px -top-px h-8 w-8 border-l-2 border-t-2 border-[#d9b56a]" />
-      <span className="absolute -right-px -top-px h-8 w-8 border-r-2 border-t-2 border-[#d9b56a]" />
-      <span className="absolute -bottom-px -left-px h-8 w-8 border-b-2 border-l-2 border-[#d9b56a]" />
-      <span className="absolute -bottom-px -right-px h-8 w-8 border-b-2 border-r-2 border-[#d9b56a]" />
+    <div aria-hidden className={`pointer-events-none absolute inset-3 border border-[color:var(--inv-line)] sm:inset-5 ${className}`}>
+      <span className="absolute -left-px -top-px h-8 w-8 border-l-2 border-t-2 border-[color:var(--inv-accent)]" />
+      <span className="absolute -right-px -top-px h-8 w-8 border-r-2 border-t-2 border-[color:var(--inv-accent)]" />
+      <span className="absolute -bottom-px -left-px h-8 w-8 border-b-2 border-l-2 border-[color:var(--inv-accent)]" />
+      <span className="absolute -bottom-px -right-px h-8 w-8 border-b-2 border-r-2 border-[color:var(--inv-accent)]" />
     </div>
   );
 }

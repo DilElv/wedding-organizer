@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { invitationInclude, toInvitationEvent } from "@/lib/invitation";
 import { Invitation } from "@/components/invitation/invitation";
 import { InvitationClosed } from "@/components/invitation/closed";
+import { Track } from "@/components/track";
+import { resolveDesign } from "@/components/invitation/resolve";
 
 export const dynamic = "force-dynamic";
 
@@ -17,14 +19,17 @@ export default async function GuestInvitationPage({ params }: { params: Promise<
 
   let qrDataUrl: string | null = null;
   if (guest.rsvp === "ATTENDING") {
-    const dark = event.template === "NOIR" ? "#c9a86a" : event.template === "MINANG" ? "#4a0a0c" : "#2f4036";
+    const dark = resolveDesign(event.template, event.design).palette.deep;
     qrDataUrl = await QRCode.toDataURL(guest.qrToken, { width: 400, margin: 2, color: { dark, light: "#ffffff" }, errorCorrectionLevel: "M" });
   }
 
   return (
-    <Invitation
-      event={toInvitationEvent(event)}
-      guest={{ name: guest.name, phone: guest.phone, token: guest.qrToken, rsvp: guest.rsvp, pax: guest.pax, qrDataUrl, checkedIn: Boolean(guest.checkin) }}
-    />
+    <>
+      <Invitation
+        event={toInvitationEvent(event)}
+        guest={{ name: guest.name, phone: guest.phone, token: guest.qrToken, rsvp: guest.rsvp, pax: guest.pax, qrDataUrl, checkedIn: Boolean(guest.checkin) }}
+      />
+      <Track />
+    </>
   );
 }

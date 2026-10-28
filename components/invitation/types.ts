@@ -1,4 +1,4 @@
-import type { TemplateKey } from "./themes";
+import type { Design, SectionData, TemplateKey } from "./design";
 
 export type InvitationWish = { id: string; name: string; message: string; createdAt: string };
 export type InvitationEnvelope = { id: string; kind: string; provider: string; accountNumber: string; holder: string };
@@ -21,6 +21,8 @@ export type InvitationEvent = {
   quote: string | null;
   quoteSource: string | null;
   template: TemplateKey;
+  design: Design;
+  sections: SectionData[];
   coverImage: string | null;
   coverFocus: string | null;
   groomPhoto: string | null;

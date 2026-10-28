@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 import { envelopeSchema, eventDetailsSchema, eventSchema, storyItemSchema, templateSchema } from "@/lib/validation";
 import { saveMedia } from "@/lib/media";
+import { parseLocalDateTime } from "@/lib/datetime";
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -17,7 +18,7 @@ async function admin() {
 function refresh(eventId: string, slug?: string | null) {
   revalidatePath("/dashboard");
   revalidatePath("/events");
-  revalidatePath(`/events/${eventId}`);
+  revalidatePath(`/events/${eventId}`, "layout");
   if (slug) revalidatePath(`/invite/${slug}`);
 }
 
@@ -37,7 +38,7 @@ export async function createEvent(form: FormData) {
   let slug = `${base}-${crypto.randomUUID().slice(0, 6)}`;
   const clash = await prisma.event.findUnique({ where: { slug }, select: { id: true } });
   if (clash) slug = `${base}-${crypto.randomUUID().slice(0, 10)}`;
-  const eventDate = new Date(data.eventDate);
+  const eventDate = parseLocalDateTime(data.eventDate, "Asia/Jakarta") ?? new Date(data.eventDate);
   await prisma.event.create({
     data: {
       title: data.title, slug, groomName: data.groomName, brideName: data.brideName, eventDate,
@@ -77,7 +78,7 @@ export async function updateEventDetails(form: FormData) {
     data: {
       title: data.title, groomName: data.groomName, brideName: data.brideName,
       groomParents: data.groomParents || null, brideParents: data.brideParents || null,
-      eventDate: new Date(data.eventDate), akadTime: data.akadTime || null, receptionTime: data.receptionTime || null,
+      eventDate: parseLocalDateTime(data.eventDate, data.timezone) ?? new Date(data.eventDate), akadTime: data.akadTime || null, receptionTime: data.receptionTime || null,
       timezone: data.timezone, venue: data.venue, address: data.address, mapsUrl: data.mapsUrl || null,
       quote: data.quote || null, quoteSource: data.quoteSource || null,
       activeUntil: data.activeUntil ? new Date(data.activeUntil) : null,
@@ -279,4 +280,22 @@ export async function deleteEvent(form: FormData) {
   revalidatePath("/events");
   revalidatePath("/dashboard");
   revalidatePath(`/invite/${event.slug}`);
+}
+
+export async function setEventPublished(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  const published = form.get("published") === "true";
+  const event = await prisma.event.update({ where: { id: eventId }, data: { isPublished: published }, select: { slug: true } });
+  refresh(eventId, event.slug);
+}
+
+export async function updateEventLifecycle(form: FormData) {
+  await admin();
+  const eventId = String(form.get("eventId") || "");
+  const raw = String(form.get("activeUntil") || "").trim();
+  const activeUntil = raw ? new Date(raw) : null;
+  if (activeUntil && Number.isNaN(activeUntil.getTime())) throw new Error("Tanggal masa aktif tidak valid.");
+  const event = await prisma.event.update({ where: { id: eventId }, data: { isPublished: form.get("isPublished") === "on", activeUntil }, select: { slug: true } });
+  refresh(eventId, event.slug);
 }

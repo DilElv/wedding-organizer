@@ -1,9 +1,12 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
+import { canAccessEvent } from "@/lib/access";
 import { invitationInclude, toInvitationEvent } from "@/lib/invitation";
 import { Invitation } from "@/components/invitation/invitation";
 import { InvitationClosed } from "@/components/invitation/closed";
+import { Track } from "@/components/track";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +21,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function InvitePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function InvitePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> }) {
   const { slug } = await params;
   const event = await prisma.event.findUnique({ where: { slug }, include: invitationInclude });
-  if (!event || event.archivedAt) notFound();
+  if (!event) notFound();
+
+  // Pratinjau editor: hanya untuk pengguna yang berhak atas proyek ini, dan boleh membuka undangan yang belum tayang.
+  if ((await searchParams).preview === "1") {
+    const session = await getSession();
+    if (session && (await canAccessEvent(session.id, session.role, event.id))) return <Invitation event={toInvitationEvent(event)} preview />;
+  }
+
+  if (event.archivedAt) notFound();
   if (!event.isPublished) return <InvitationClosed event={{ ...event, eventDate: event.eventDate.toISOString() }} reason="unpublished" />;
   if (event.activeUntil && event.activeUntil.getTime() < Date.now()) return <InvitationClosed event={{ ...event, eventDate: event.eventDate.toISOString() }} reason="expired" />;
-  return <Invitation event={toInvitationEvent(event)} />;
+  return <><Invitation event={toInvitationEvent(event)} /><Track /></>;
 }

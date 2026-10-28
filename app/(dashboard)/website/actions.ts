@@ -1,11 +1,24 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/access";
 import { ensureJavieraProfile } from "@/lib/javiera";
 import { saveMedia } from "@/lib/media";
-import { companyPackageSchema, companyProfileSchema, companyServiceSchema, companySocialSchema, companyValueSchema } from "@/lib/validation";
-import { revalidatePath } from "next/cache";
+import { URL_PATTERN, entities, profileSections, type EntityKey, type Field, type ProfileSectionKey } from "@/lib/cms";
+
+type Row = Record<string, unknown>;
+type Delegate = {
+  create(args: { data: Row }): Promise<Row>;
+  update(args: { where: { id: string }; data: Row }): Promise<Row>;
+  delete(args: { where: { id: string } }): Promise<Row>;
+  findUnique(args: { where: Row }): Promise<Row | null>;
+  findMany(args: { where: Row; orderBy?: Row; select?: Row }): Promise<Row[]>;
+  count(args: { where: Row }): Promise<number>;
+  createMany(args: { data: Row[] }): Promise<unknown>;
+};
+
+const delegate = (key: EntityKey) => prisma[entities[key].model] as unknown as Delegate;
 
 async function adminProfile() {
   const user = await requireSession();
@@ -14,136 +27,192 @@ async function adminProfile() {
 }
 
 function refresh() {
-  revalidatePath("/");
-  revalidatePath("/website");
+  revalidatePath("/", "layout");
+  revalidatePath("/website", "layout");
 }
 
-const optional = (value: FormDataEntryValue | null) => String(value || "").trim() || null;
-const bool = (value: FormDataEntryValue | null) => value === "on";
-const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "package";
+const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "item";
 
-export async function updateCompanyProfile(form: FormData) {
+function entityKey(form: FormData): EntityKey {
+  const key = String(form.get("entity") || "");
+  if (!(key in entities)) throw new Error("Jenis data tidak dikenali.");
+  return key as EntityKey;
+}
+
+function checkUrl(value: string, label: string) {
+  if (value && !URL_PATTERN.test(value)) throw new Error(`${label}: tautan harus diawali https://`);
+  return value;
+}
+
+// Membaca satu field dari form dan mengubahnya ke nilai siap simpan.
+async function readField(form: FormData, field: Field, folder: string, existing?: unknown): Promise<unknown> {
+  const raw = form.get(field.key);
+  const label = field.label;
+  switch (field.type) {
+    case "bool":
+      return raw === "on";
+    case "number": {
+      const n = Number(raw);
+      return Number.isFinite(n) ? Math.trunc(n) : 0;
+    }
+    case "image": {
+      const file = form.get(`${field.key}__file`);
+      if (file instanceof File && file.size > 0) return saveMedia(file, folder, ["image"]);
+      if (form.get(`${field.key}__clear`) === "on") return null;
+      const url = checkUrl(String(raw ?? "").trim(), label);
+      if (!url && field.required && !existing) throw new Error(`${label} wajib diisi.`);
+      return url || (existing ?? null);
+    }
+    case "images": {
+      const kept = String(raw ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => checkUrl(line, label));
+      const files = form.getAll(`${field.key}__file`).filter((item): item is File => item instanceof File && item.size > 0);
+      const uploaded = await Promise.all(files.slice(0, 30).map((file) => saveMedia(file, folder, ["image"])));
+      return [...kept, ...uploaded];
+    }
+    case "lines": {
+      const lines = String(raw ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      if (field.max && lines.join("\n").length > field.max) throw new Error(`${label} terlalu panjang.`);
+      return lines;
+    }
+    default: {
+      const value = String(raw ?? "").trim();
+      if (!value) {
+        if (field.required) throw new Error(`${label} wajib diisi.`);
+        return null;
+      }
+      if (field.max && value.length > field.max) throw new Error(`${label} terlalu panjang (maks ${field.max} karakter).`);
+      if (field.type === "url") return checkUrl(value, label);
+      if (field.type === "select" && !field.options?.some((option) => option.value === value)) throw new Error(`${label} tidak valid.`);
+      return value;
+    }
+  }
+}
+
+async function readFields(form: FormData, fields: Field[], folder: string, existing: Row = {}) {
+  const data: Row = {};
+  for (const field of fields) data[field.key] = await readField(form, field, folder, existing[field.key]);
+  return data;
+}
+
+function statsFromLines(lines: unknown) {
+  if (!Array.isArray(lines)) return [];
+  return lines.slice(0, 8).map((line) => {
+    const [value, ...rest] = String(line).split("|");
+    return { value: value.trim().slice(0, 20), label: rest.join("|").trim().slice(0, 60) };
+  }).filter((item) => item.value && item.label);
+}
+
+export async function updateProfileSection(form: FormData) {
   const profile = await adminProfile();
-  const parsed = companyProfileSchema.safeParse({
-    brandName: form.get("brandName"), logoUrl: form.get("logoUrl"), heroImage: form.get("heroImage"), heroMobileImage: form.get("heroMobileImage"),
-    heroEyebrow: form.get("heroEyebrow"), heroTitle: form.get("heroTitle"), heroSubtitle: form.get("heroSubtitle"), heroCtaLabel: form.get("heroCtaLabel"), heroSecondaryLabel: form.get("heroSecondaryLabel"),
-    aboutTitle: form.get("aboutTitle"), aboutDescription: form.get("aboutDescription"), aboutImage: form.get("aboutImage"), whatsappNumber: form.get("whatsappNumber"), whatsappMessage: form.get("whatsappMessage"), email: form.get("email"),
-    officeName: form.get("officeName"), officeAddress: form.get("officeAddress"), officeHours: form.get("officeHours"), mapsUrl: form.get("mapsUrl"), mapsEmbedUrl: form.get("mapsEmbedUrl"),
-    seoTitle: form.get("seoTitle"), seoDescription: form.get("seoDescription"), ogImage: form.get("ogImage"),
+  const section = String(form.get("section") || "") as ProfileSectionKey;
+  const config = profileSections[section];
+  if (!config) throw new Error("Bagian website tidak dikenali.");
+  const current = (await prisma.companyProfile.findUniqueOrThrow({ where: { id: profile.id } })) as unknown as Row;
+  const data = await readFields(form, config.fields, "javiera", current);
+  if ("brandName" in data && !data.brandName) throw new Error("Nama brand wajib diisi.");
+  if ("email" in data && data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email))) throw new Error("Email tidak valid.");
+  if ("whatsappNumber" in data && data.whatsappNumber && !/^[0-9+()\-\s]{6,30}$/.test(String(data.whatsappNumber))) throw new Error("Nomor WhatsApp tidak valid.");
+  for (const field of config.fields) {
+    if (field.type === "lines" && field.key !== "stats") data[field.key] = (data[field.key] as string[]).join("\n") || null;
+  }
+  if ("stats" in data) data.stats = statsFromLines(data.stats);
+  await prisma.companyProfile.update({ where: { id: profile.id }, data });
+  refresh();
+}
+
+export async function saveEntity(form: FormData) {
+  const profile = await adminProfile();
+  const key = entityKey(form);
+  const config = entities[key];
+  const db = delegate(key);
+  const id = String(form.get("id") || "");
+  const folder = `javiera/${key}`;
+  const existing = id ? await db.findUnique({ where: { id } }) : null;
+  if (id && !existing) throw new Error("Data tidak ditemukan.");
+  if (!id && config.noCreate) throw new Error("Data ini tidak bisa ditambah manual.");
+  const data = await readFields(form, config.fields, folder, existing ?? {});
+  if (config.published) data[config.published] = id ? form.get(config.published) === "on" : true;
+  if (config.featured) data[config.featured] = form.get(config.featured) === "on";
+  if (id) {
+    await db.update({ where: { id }, data });
+  } else {
+    const sortOrder = await db.count({ where: { profileId: profile.id } });
+    if (config.slug) {
+      const base = slugify(String(data[config.titleKey] || "item"));
+      let slug = base;
+      for (let n = 2; await db.findUnique({ where: { profileId_slug: { profileId: profile.id, slug } } }); n++) slug = `${base}-${n}`;
+      data.slug = slug;
+    }
+    await db.create({ data: { ...data, profileId: profile.id, sortOrder } });
+  }
+  refresh();
+}
+
+export async function deleteEntity(form: FormData) {
+  await adminProfile();
+  const key = entityKey(form);
+  if (entities[key].noDelete) throw new Error("Data ini tidak bisa dihapus.");
+  await delegate(key).delete({ where: { id: String(form.get("id") || "") } });
+  refresh();
+}
+
+export async function toggleEntity(form: FormData) {
+  await adminProfile();
+  const key = entityKey(form);
+  const config = entities[key];
+  const flag = String(form.get("flag") || "");
+  if (flag !== config.published && flag !== config.featured) throw new Error("Pengaturan tidak valid.");
+  const id = String(form.get("id") || "");
+  const row = await delegate(key).findUnique({ where: { id } });
+  if (!row) throw new Error("Data tidak ditemukan.");
+  await delegate(key).update({ where: { id }, data: { [flag]: !row[flag] } });
+  refresh();
+}
+
+export async function moveEntity(form: FormData) {
+  const profile = await adminProfile();
+  const key = entityKey(form);
+  const db = delegate(key);
+  const id = String(form.get("id") || "");
+  const direction = form.get("direction") === "up" ? -1 : 1;
+  const rows = await db.findMany({ where: { profileId: profile.id }, orderBy: { sortOrder: "asc" }, select: { id: true } });
+  const index = rows.findIndex((row) => row.id === id);
+  const swap = index + direction;
+  if (index < 0 || swap < 0 || swap >= rows.length) return;
+  const order = rows.map((row) => String(row.id));
+  [order[index], order[swap]] = [order[swap], order[index]];
+  await prisma.$transaction(async (tx) => {
+    const scoped = tx[entities[key].model] as unknown as Delegate;
+    for (const [sortOrder, rowId] of order.entries()) await scoped.update({ where: { id: rowId }, data: { sortOrder } });
   });
-  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Data website tidak valid.");
-  const data = parsed.data;
-  await prisma.companyProfile.update({ where: { id: profile.id }, data: {
-    ...data,
-    logoUrl: data.logoUrl || null, heroImage: data.heroImage || null, heroMobileImage: data.heroMobileImage || null, heroEyebrow: data.heroEyebrow || null,
-    heroTitle: data.heroTitle || null, heroSubtitle: data.heroSubtitle || null, heroCtaLabel: data.heroCtaLabel || null, heroSecondaryLabel: data.heroSecondaryLabel || null,
-    aboutTitle: data.aboutTitle || null, aboutDescription: data.aboutDescription || null, aboutImage: data.aboutImage || null, whatsappNumber: data.whatsappNumber || null,
-    whatsappMessage: data.whatsappMessage || null, email: data.email || null, officeName: data.officeName || null, officeAddress: data.officeAddress || null,
-    officeHours: data.officeHours || null, mapsUrl: data.mapsUrl || null, mapsEmbedUrl: data.mapsEmbedUrl || null, seoTitle: data.seoTitle || null,
-    seoDescription: data.seoDescription || null, ogImage: data.ogImage || null, isPublished: bool(form.get("isPublished")),
-  } });
   refresh();
 }
 
-export async function uploadCompanyMedia(form: FormData) {
+export async function uploadGallery(form: FormData) {
   const profile = await adminProfile();
-  const field = String(form.get("field") || "");
-  if (!["logoUrl", "heroImage", "heroMobileImage", "aboutImage", "ogImage"].includes(field)) throw new Error("Target media tidak valid.");
-  const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) throw new Error("Pilih gambar terlebih dahulu.");
-  const url = await saveMedia(file, "javiera", ["image"]);
-  await prisma.companyProfile.update({ where: { id: profile.id }, data: { [field]: url } });
-  refresh();
-}
-
-export async function uploadCompanyCardImage(form: FormData) {
-  await adminProfile();
-  const id = String(form.get("id") || "");
-  const target = String(form.get("target") || "");
-  const file = form.get("file");
-  if (!id || !["service", "package"].includes(target)) throw new Error("Target media tidak valid.");
-  if (!(file instanceof File) || file.size === 0) throw new Error("Pilih gambar terlebih dahulu.");
-  const imageUrl = await saveMedia(file, "javiera/cards", ["image"]);
-  if (target === "service") await prisma.companyService.update({ where: { id }, data: { imageUrl } });
-  else await prisma.companyPackage.update({ where: { id }, data: { coverImage: imageUrl } });
-  refresh();
-}
-
-export async function createCompanyValue(form: FormData) {
-  const profile = await adminProfile();
-  const parsed = companyValueSchema.safeParse({ title: form.get("title"), description: form.get("description"), icon: form.get("icon") });
-  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Value tidak valid.");
-  const sortOrder = await prisma.companyValue.count({ where: { profileId: profile.id } });
-  await prisma.companyValue.create({ data: { profileId: profile.id, ...parsed.data, icon: parsed.data.icon || null, sortOrder } });
-  refresh();
-}
-
-export async function updateCompanyValue(form: FormData) {
-  await adminProfile();
-  const id = String(form.get("id") || "");
-  const parsed = companyValueSchema.safeParse({ title: form.get("title"), description: form.get("description"), icon: form.get("icon") });
-  if (!id || !parsed.success) throw new Error(parsed.success ? "Value tidak valid." : parsed.error.issues[0]?.message || "Value tidak valid.");
-  await prisma.companyValue.update({ where: { id }, data: { ...parsed.data, icon: parsed.data.icon || null, isPublished: bool(form.get("isPublished")) } });
-  refresh();
-}
-
-export async function deleteCompanyValue(form: FormData) { await adminProfile(); await prisma.companyValue.delete({ where: { id: String(form.get("id") || "") } }); refresh(); }
-
-export async function createCompanyService(form: FormData) {
-  const profile = await adminProfile();
-  const parsed = companyServiceSchema.safeParse({ title: form.get("title"), description: form.get("description"), imageUrl: form.get("imageUrl"), ctaLabel: form.get("ctaLabel"), whatsappMessage: form.get("whatsappMessage") });
-  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Layanan tidak valid.");
-  const sortOrder = await prisma.companyService.count({ where: { profileId: profile.id } });
-  await prisma.companyService.create({ data: { profileId: profile.id, ...parsed.data, imageUrl: parsed.data.imageUrl || null, ctaLabel: parsed.data.ctaLabel || null, whatsappMessage: parsed.data.whatsappMessage || null, sortOrder } });
-  refresh();
-}
-
-export async function updateCompanyService(form: FormData) {
-  await adminProfile(); const id = String(form.get("id") || "");
-  const parsed = companyServiceSchema.safeParse({ title: form.get("title"), description: form.get("description"), imageUrl: form.get("imageUrl"), ctaLabel: form.get("ctaLabel"), whatsappMessage: form.get("whatsappMessage") });
-  if (!id || !parsed.success) throw new Error(parsed.success ? "Layanan tidak valid." : parsed.error.issues[0]?.message || "Layanan tidak valid.");
-  await prisma.companyService.update({ where: { id }, data: { ...parsed.data, imageUrl: parsed.data.imageUrl || null, ctaLabel: parsed.data.ctaLabel || null, whatsappMessage: parsed.data.whatsappMessage || null, isPublished: bool(form.get("isPublished")) } }); refresh();
-}
-export async function deleteCompanyService(form: FormData) { await adminProfile(); await prisma.companyService.delete({ where: { id: String(form.get("id") || "") } }); refresh(); }
-
-export async function createCompanyPackage(form: FormData) {
-  const profile = await adminProfile();
-  const parsed = companyPackageSchema.safeParse({ title: form.get("title"), price: form.get("price"), priceLabel: form.get("priceLabel"), description: form.get("description"), benefits: form.get("benefits"), badge: form.get("badge"), coverImage: form.get("coverImage"), whatsappMessage: form.get("whatsappMessage") });
-  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Paket tidak valid.");
-  const count = await prisma.companyPackage.count({ where: { profileId: profile.id } });
-  const base = slugify(parsed.data.title); let slug = base; let n = 2;
-  while (await prisma.companyPackage.findUnique({ where: { profileId_slug: { profileId: profile.id, slug } }, select: { id: true } })) slug = `${base}-${n++}`;
-  await prisma.companyPackage.create({ data: { profileId: profile.id, slug, title: parsed.data.title, price: parsed.data.price || null, priceLabel: parsed.data.priceLabel || null, description: parsed.data.description || null, benefits: (parsed.data.benefits || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean), badge: parsed.data.badge || null, coverImage: parsed.data.coverImage || null, whatsappMessage: parsed.data.whatsappMessage || null, sortOrder: count, isHighlighted: bool(form.get("isHighlighted")) } }); refresh();
-}
-
-export async function updateCompanyPackage(form: FormData) {
-  await adminProfile(); const id = String(form.get("id") || "");
-  const parsed = companyPackageSchema.safeParse({ title: form.get("title"), price: form.get("price"), priceLabel: form.get("priceLabel"), description: form.get("description"), benefits: form.get("benefits"), badge: form.get("badge"), coverImage: form.get("coverImage"), whatsappMessage: form.get("whatsappMessage") });
-  if (!id || !parsed.success) throw new Error(parsed.success ? "Paket tidak valid." : parsed.error.issues[0]?.message || "Paket tidak valid.");
-  await prisma.companyPackage.update({ where: { id }, data: { title: parsed.data.title, price: parsed.data.price || null, priceLabel: parsed.data.priceLabel || null, description: parsed.data.description || null, benefits: (parsed.data.benefits || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean), badge: parsed.data.badge || null, coverImage: parsed.data.coverImage || null, whatsappMessage: parsed.data.whatsappMessage || null, isHighlighted: bool(form.get("isHighlighted")), isPublished: bool(form.get("isPublished")) } }); refresh();
-}
-export async function deleteCompanyPackage(form: FormData) { await adminProfile(); await prisma.companyPackage.delete({ where: { id: String(form.get("id") || "") } }); refresh(); }
-
-export async function uploadCompanyGallery(form: FormData) {
-  const profile = await adminProfile(); const files = form.getAll("files").filter((item): item is File => item instanceof File && item.size > 0);
+  const files = form.getAll("files").filter((item): item is File => item instanceof File && item.size > 0);
   if (!files.length) throw new Error("Pilih minimal satu foto.");
+  const category = String(form.get("category") || "").trim().slice(0, 60) || null;
   const count = await prisma.companyGalleryImage.count({ where: { profileId: profile.id } });
-  const category = optional(form.get("category"));
-  const urls = await Promise.all(files.slice(0, 24).map((file) => saveMedia(file, "javiera/gallery", ["image"])));
-  await prisma.companyGalleryImage.createMany({ data: urls.map((imageUrl, index) => ({ profileId: profile.id, imageUrl, category, altText: "Foto karya Javiera Wedding", sortOrder: count + index })) }); refresh();
+  const urls = await Promise.all(files.slice(0, 30).map((file) => saveMedia(file, "javiera/gallery", ["image"])));
+  await prisma.companyGalleryImage.createMany({
+    data: urls.map((imageUrl, index) => ({ profileId: profile.id, imageUrl, category, altText: "Karya Javiera Wedding", sortOrder: count + index })),
+  });
+  refresh();
 }
 
-export async function updateCompanyGallery(form: FormData) {
-  await adminProfile(); const id = String(form.get("id") || ""); if (!id) throw new Error("Foto tidak valid.");
-  await prisma.companyGalleryImage.update({ where: { id }, data: { caption: optional(form.get("caption")), altText: optional(form.get("altText")), category: optional(form.get("category")), isPublished: bool(form.get("isPublished")) } }); refresh();
+export async function setLeadStatus(form: FormData) {
+  await adminProfile();
+  const status = String(form.get("status") || "");
+  if (!["NEW", "CONTACTED", "CLOSED"].includes(status)) throw new Error("Status tidak valid.");
+  await prisma.leadInquiry.update({ where: { id: String(form.get("id") || "") }, data: { status: status as "NEW" | "CONTACTED" | "CLOSED" } });
+  revalidatePath("/website", "layout");
+  revalidatePath("/dashboard");
 }
-export async function deleteCompanyGallery(form: FormData) { await adminProfile(); await prisma.companyGalleryImage.delete({ where: { id: String(form.get("id") || "") } }); refresh(); }
 
-export async function createCompanySocial(form: FormData) {
-  const profile = await adminProfile(); const parsed = companySocialSchema.safeParse({ platform: form.get("platform"), url: form.get("url") });
-  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Sosial media tidak valid.");
-  const sortOrder = await prisma.companySocial.count({ where: { profileId: profile.id } });
-  await prisma.companySocial.create({ data: { profileId: profile.id, ...parsed.data, sortOrder } }); refresh();
+export async function deleteLead(form: FormData) {
+  await adminProfile();
+  await prisma.leadInquiry.delete({ where: { id: String(form.get("id") || "") } });
+  revalidatePath("/website", "layout");
+  revalidatePath("/dashboard");
 }
-export async function updateCompanySocial(form: FormData) { await adminProfile(); const id = String(form.get("id") || ""); const parsed = companySocialSchema.safeParse({ platform: form.get("platform"), url: form.get("url") }); if (!id || !parsed.success) throw new Error(parsed.success ? "Sosial media tidak valid." : parsed.error.issues[0]?.message || "Sosial media tidak valid."); await prisma.companySocial.update({ where: { id }, data: { ...parsed.data, isPublished: bool(form.get("isPublished")) } }); refresh(); }
-export async function deleteCompanySocial(form: FormData) { await adminProfile(); await prisma.companySocial.delete({ where: { id: String(form.get("id") || "") } }); refresh(); }

@@ -4,12 +4,12 @@ import { useState } from "react";
 import QRCode from "qrcode";
 import { CheckCircle2, Download, Heart, Loader2, QrCode } from "lucide-react";
 import type { InvitationEvent, InvitationGuest } from "./types";
-import { themes } from "./themes";
+import { tk } from "./tokens";
 
 type Result = { token: string; qr: string };
 
 export function RsvpPanel({ event, guest }: { event: InvitationEvent; guest?: InvitationGuest | null }) {
-  const theme = themes[event.template];
+  const theme = tk;
   const [name, setName] = useState(guest?.name || "");
   const [phone, setPhone] = useState(guest?.phone || "");
   const [pax, setPax] = useState(guest?.pax || 1);
@@ -63,7 +63,7 @@ export function RsvpPanel({ event, guest }: { event: InvitationEvent; guest?: In
         return;
       }
       if (data.token) {
-        const qr = await QRCode.toDataURL(data.token, { width: 320, margin: 2, color: { dark: event.template === "NOIR" ? "#c9a86a" : "#4a0a0c", light: "#ffffff" } });
+        const qr = await QRCode.toDataURL(data.token, { width: 320, margin: 2, color: { dark: event.design.palette.deep, light: "#ffffff" } });
         setResult({ token: data.token, qr });
       } else {
         setResult({ token: "", qr: "" });

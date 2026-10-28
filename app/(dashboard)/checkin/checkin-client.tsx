@@ -1,72 +1,324 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import { QrCode, CheckCircle, Camera, X } from "lucide-react";
 
-export function CheckinClient({ events }: { events: { id: string; title: string }[] }) {
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { AlertTriangle, Camera, CameraOff, CheckCircle2, Loader2, Search, UserPlus, Volume2, VolumeX, XCircle } from "lucide-react";
+
+type EventOption = { id: string; title: string };
+type Live = {
+  attending: number; declined: number; pending: number; checkedIn: number; paxExpected: number; paxIn: number;
+  recent: { id: string; guestId: string; name: string; pax: number; category: string | null; at: string }[];
+};
+type Detail = { id: string; name: string; pax: number; category: string | null };
+type Payload = { token?: string; guestId?: string; walkIn?: { name: string; pax: number }; force?: boolean };
+type Result =
+  | { kind: "ok"; detail: Detail; at: string }
+  | { kind: "dup"; detail: Detail; at: string }
+  | { kind: "error"; message: string }
+  | { kind: "confirm"; detail: Detail; message: string; payload: Payload };
+type Hit = { id: string; name: string; pax: number; category: string | null; rsvp: "ATTENDING" | "DECLINED" | "PENDING"; checkedInAt: string | null };
+
+const clock = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" });
+const time = (iso: string) => clock.format(new Date(iso));
+
+export function CheckinClient({ events }: { events: EventOption[] }) {
   const [eventId, setEventId] = useState(events[0]?.id || "");
-  const [token, setToken] = useState("");
-  const [loading, setLoading] = useState(false);
-  async function checkin(value = token) {
-    const normalized = value.trim();
-    if (!eventId) return toast.error("Pilih event terlebih dahulu.");
-    if (!normalized) return toast.error("QR atau token belum terbaca.");
-    setLoading(true);
+  const [live, setLive] = useState<Live | null>(null);
+  const [online, setOnline] = useState(true);
+  const [result, setResult] = useState<Result | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sound, setSound] = useState(true);
+  const audio = useRef<AudioContext | null>(null);
+
+  const beep = useCallback((ok: boolean) => {
+    if (typeof navigator !== "undefined") navigator.vibrate?.(ok ? 80 : [120, 60, 120]);
+    if (!sound) return;
     try {
-      const r = await fetch("/api/checkin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eventId, token: normalized }) });
-      const d = await r.json();
-      if (r.ok) { toast.success(`${d.guest} berhasil check-in`); setToken(""); }
-      else toast.error(d.error || "QR tidak dapat divalidasi.");
-    } catch { toast.error("Koneksi ke server check-in gagal."); }
-    finally { setLoading(false); }
-  }
-  return <div className="grid gap-5 lg:grid-cols-2">
-    <div className="card p-4 sm:p-6"><h3 className="font-bold">Check-in manual</h3><p className="mb-5 text-sm text-slate-500">Token dapat ditempel bila kamera bermasalah.</p>
-      <label className="label">Pilih event</label><select className="field mb-4" value={eventId} onChange={e => setEventId(e.target.value)}>{events.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}</select>
-      <label className="label">Token QR</label><input value={token} onChange={e => setToken(e.target.value)} className="field mb-4" placeholder="Hasil scan akan muncul di sini" />
-      <button onClick={() => checkin()} disabled={loading} className="btn-primary w-full"><CheckCircle size={17} />{loading ? "Memvalidasi..." : "Check-in tamu"}</button>
+      audio.current ??= new AudioContext();
+      const ctx = audio.current;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = ok ? 880 : 220;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (ok ? 0.18 : 0.4));
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (ok ? 0.2 : 0.42));
+    } catch {
+      // suara hanya pelengkap
+    }
+  }, [sound]);
+
+  const refresh = useCallback(async () => {
+    if (!eventId) return;
+    try {
+      const res = await fetch(`/api/events/${eventId}/live`, { cache: "no-store" });
+      if (!res.ok) throw new Error();
+      setLive(await res.json());
+      setOnline(true);
+    } catch {
+      setOnline(false);
+    }
+  }, [eventId]);
+
+  // Polling tiap 3 detik selama tab terlihat, sehingga check-in dari perangkat lain ikut muncul.
+  useEffect(() => {
+    setLive(null);
+    setResult(null);
+    void refresh();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 3000);
+    const onVisible = () => document.visibilityState === "visible" && void refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+  }, [refresh]);
+
+  const submit = useCallback(async (payload: Payload) => {
+    if (!eventId) return toast.error("Pilih proyek terlebih dahulu.");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/checkin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eventId, ...payload }) });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) { setResult({ kind: "ok", detail: data.detail, at: data.at }); beep(true); }
+      else if (res.status === 409 && data.detail) { setResult({ kind: "dup", detail: data.detail, at: data.at }); beep(false); }
+      else if (data.needsConfirm) { setResult({ kind: "confirm", detail: data.detail, message: data.error, payload }); beep(false); }
+      else { setResult({ kind: "error", message: data.error || "QR tidak dapat divalidasi." }); beep(false); }
+    } catch {
+      setResult({ kind: "error", message: "Koneksi ke server gagal. Coba lagi." });
+      beep(false);
+    } finally {
+      setBusy(false);
+      void refresh();
+    }
+  }, [eventId, beep, refresh]);
+
+  const pct = live && live.attending ? Math.min(100, Math.round((live.checkedIn / live.attending) * 100)) : 0;
+
+  return (
+    <div className="grid gap-5">
+      <section className="card p-4 sm:p-5" aria-label="Statistik langsung">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {events.length > 1 ? (
+            <label className="min-w-0 flex-1 basis-60 text-sm font-medium">Proyek
+              <select className="field mt-1.5" value={eventId} onChange={(e) => setEventId(e.target.value)}>{events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}</select>
+            </label>
+          ) : <p className="min-w-0 flex-1 truncate font-semibold">{events[0]?.title || "Belum ada proyek"}</p>}
+          <div className="flex items-center gap-2">
+            <span className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-xs font-semibold ${online ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`} role="status">
+              <span className={`h-2 w-2 rounded-full ${online ? "animate-pulse bg-emerald-500" : "bg-rose-500"}`} />{online ? "Langsung" : "Terputus, mencoba lagi"}
+            </span>
+            <button type="button" onClick={() => setSound((v) => !v)} aria-pressed={sound} aria-label={sound ? "Matikan suara" : "Nyalakan suara"} className="grid h-11 w-11 place-items-center rounded-xl border bg-white text-slate-600">{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
+          </div>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <Big label="Sudah check-in" value={live?.checkedIn} of={live?.attending} />
+          <Big label="Orang masuk" value={live?.paxIn} of={live?.paxExpected} />
+          <Big label="Belum datang" value={live ? Math.max(0, live.attending - live.checkedIn) : undefined} />
+          <Big label="Belum menjawab" value={live?.pending} muted />
+        </div>
+        <div className="mt-5 h-3 overflow-hidden rounded-full bg-pearl-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Kehadiran"><div className="h-full rounded-full bg-gradient-to-r from-gold-deep to-gold transition-[width] duration-500" style={{ width: `${pct}%` }} /></div>
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+        <div className="grid content-start gap-5">
+          <Scanner active={Boolean(eventId)} onCode={(code) => submit({ token: code })} />
+          <ResultCard result={result} busy={busy} onConfirm={(payload) => submit({ ...payload, force: true })} onClear={() => setResult(null)} />
+        </div>
+        <div className="grid content-start gap-5">
+          <ManualSearch eventId={eventId} onPick={(id) => submit({ guestId: id })} />
+          <WalkIn onAdd={(name, pax) => submit({ walkIn: { name, pax } })} disabled={busy} />
+          <Recent items={live?.recent ?? []} />
+        </div>
+      </div>
     </div>
-    <CameraScanner eventId={eventId} onDetected={value => { setToken(value); checkin(value); }} />
-  </div>;
+  );
 }
 
-function CameraScanner({ eventId, onDetected }: { eventId: string; onDetected: (value: string) => void }) {
+function Big({ label, value, of, muted }: { label: string; value?: number; of?: number; muted?: boolean }) {
+  return (
+    <div>
+      <p className="text-xs text-slate-500 sm:text-sm">{label}</p>
+      <p className={`mt-1 text-3xl font-bold leading-none tabular-nums sm:text-4xl ${muted ? "text-slate-400" : ""}`}>{value ?? "-"}{of !== undefined && <span className="ml-1 text-lg font-medium text-slate-400">/ {of}</span>}</p>
+    </div>
+  );
+}
+
+function ResultCard({ result, busy, onConfirm, onClear }: { result: Result | null; busy: boolean; onConfirm: (payload: Payload) => void; onClear: () => void }) {
+  if (busy) return <div className="card grid min-h-44 place-items-center p-6 text-slate-500" role="status"><Loader2 className="animate-spin" /> <span className="sr-only">Memeriksa</span></div>;
+  if (!result) return <div className="card grid min-h-44 place-items-center border-dashed p-6 text-center text-slate-400"><p>Hasil scan tampil di sini.<br /><span className="text-sm">Arahkan QR tamu ke kamera atau cari namanya.</span></p></div>;
+  const tones = {
+    ok: "border-emerald-300 bg-emerald-50 text-emerald-900", dup: "border-amber-300 bg-amber-50 text-amber-900",
+    error: "border-rose-300 bg-rose-50 text-rose-900", confirm: "border-amber-300 bg-amber-50 text-amber-900",
+  } as const;
+  const Icon = result.kind === "ok" ? CheckCircle2 : result.kind === "error" ? XCircle : AlertTriangle;
+  return (
+    <div className={`card border-2 p-5 sm:p-6 ${tones[result.kind]}`} role="alert">
+      <div className="flex items-start gap-4">
+        <Icon size={44} className="shrink-0" aria-hidden />
+        <div className="min-w-0 flex-1">
+          {result.kind === "error" ? <p className="text-xl font-bold">{result.message}</p> : (
+            <>
+              <p className="text-sm font-semibold">{result.kind === "ok" ? "Check-in berhasil" : result.kind === "dup" ? "Sudah check-in sebelumnya" : result.message}</p>
+              <p className="mt-1 break-words text-2xl font-bold leading-tight sm:text-3xl">{result.detail.name}</p>
+              <p className="mt-1 text-lg">{result.detail.pax} orang{result.detail.category ? ` · ${result.detail.category}` : ""}{result.kind !== "confirm" ? ` · ${time(result.at)}` : ""}</p>
+            </>
+          )}
+        </div>
+      </div>
+      {result.kind === "confirm" && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button type="button" onClick={() => onConfirm(result.payload)} className="btn-primary !min-h-12 flex-1">Tetap check-in, ubah jadi hadir</button>
+          <button type="button" onClick={onClear} className="btn-secondary !min-h-12">Batal</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Scanner({ active, onCode }: { active: boolean; onCode: (code: string) => void }) {
   const scanner = useRef<import("html5-qrcode").Html5Qrcode | null>(null);
-  const locked = useRef(false);
+  const last = useRef({ code: "", at: 0 });
+  const handler = useRef(onCode);
+  handler.current = onCode;
   const [state, setState] = useState<"idle" | "starting" | "scanning">("idle");
-  const [hint, setHint] = useState("Arahkan kamera laptop ke QR dari jarak 15–25 cm.");
-  async function stop() {
-    const active = scanner.current;
+  const [hint, setHint] = useState("Kamera belum aktif.");
+
+  const stop = useCallback(async () => {
+    const current = scanner.current;
     scanner.current = null;
-    locked.current = false;
-    if (active?.isScanning) await active.stop().catch(() => undefined);
+    if (current?.isScanning) await current.stop().catch(() => undefined);
     setState("idle");
-  }
-  async function start() {
-    if (!eventId) return toast.error("Pilih event terlebih dahulu.");
-    setState("starting"); setHint("Meminta izin kamera...");
+  }, []);
+
+  const start = useCallback(async () => {
+    setState("starting");
+    setHint("Meminta izin kamera...");
     try {
       const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
       const cameras = await Html5Qrcode.getCameras();
       if (!cameras.length) throw new Error("Kamera tidak ditemukan");
-      const preferred = cameras.find(c => /back|rear|environment/i.test(c.label)) || cameras[0];
+      const preferred = cameras.find((c) => /back|rear|environment/i.test(c.label)) || cameras[0];
       const instance = new Html5Qrcode("reader", { formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE], verbose: false });
       scanner.current = instance;
-      await instance.start(preferred.id, { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1 }, async decodedText => {
-        if (locked.current) return;
-        locked.current = true;
-        setHint("QR terbaca. Memvalidasi ke server...");
-        await stop();
-        onDetected(decodedText);
+      // Scanner tetap menyala. Kode yang sama diabaikan 4 detik agar satu QR tidak terkirim berulang.
+      await instance.start(preferred.id, { fps: 10, qrbox: { width: 240, height: 240 } }, (text) => {
+        const now = Date.now();
+        if (text === last.current.code && now - last.current.at < 4000) return;
+        last.current = { code: text, at: now };
+        handler.current(text);
       }, () => undefined);
-      setState("scanning"); setHint("Kamera aktif — posisikan QR di dalam kotak.");
+      setState("scanning");
+      setHint("Kamera aktif. Arahkan QR ke dalam kotak.");
     } catch (error) {
       await stop();
-      const message = error instanceof Error ? error.message : "Kamera tidak dapat diakses";
-      setHint("Kamera gagal diakses. Izinkan permission kamera pada browser, lalu coba lagi.");
+      const message = error instanceof Error ? error.message : "";
+      setHint("Kamera gagal diakses. Izinkan kamera di browser, atau cari nama tamu secara manual.");
       toast.error(message.includes("NotAllowed") ? "Izin kamera ditolak oleh browser." : "Kamera tidak dapat diakses.");
     }
-  }
-  useEffect(() => () => { void stop(); }, []);
-  return <div className="card p-4 sm:p-6"><div className="flex items-center justify-between gap-3"><div className="min-w-0"><h3 className="font-bold">Scan kamera</h3><p className="mt-1 text-sm text-slate-500">Pilih event yang sesuai dengan QR tamu.</p></div>{state === "scanning" && <button onClick={() => void stop()} className="btn-secondary shrink-0 !p-2" title="Matikan kamera"><X size={17}/></button>}</div><div id="reader" className="mt-5 max-w-full overflow-hidden rounded-xl bg-slate-100 [&_video]:w-full"/><p className="mt-3 text-xs text-slate-500">{hint}</p>{state !== "scanning" && <button disabled={state === "starting" || !eventId} onClick={() => void start()} className="btn-secondary mt-4 w-full"><Camera size={17}/>{state === "starting" ? "Menyalakan kamera..." : "Aktifkan kamera"}</button>}</div>;
+  }, [stop]);
+
+  useEffect(() => () => { void stop(); }, [stop]);
+
+  return (
+    <section className="card p-4 sm:p-5" aria-label="Scanner QR">
+      <div className="flex items-center justify-between gap-3">
+        <div><h3 className="font-bold">Scan QR tamu</h3><p className="text-sm text-slate-500">{hint}</p></div>
+        {state === "scanning"
+          ? <button type="button" onClick={() => void stop()} className="btn-secondary shrink-0"><CameraOff size={17} /> Matikan</button>
+          : <button type="button" onClick={() => void start()} disabled={!active || state === "starting"} className="btn-primary shrink-0"><Camera size={17} /> {state === "starting" ? "Membuka..." : "Nyalakan kamera"}</button>}
+      </div>
+      <div id="reader" className={`mx-auto mt-4 aspect-square w-full max-w-sm overflow-hidden rounded-2xl bg-ink ${state === "idle" ? "grid place-items-center" : ""}`}>
+        {state === "idle" && <Camera size={42} className="text-gold/60" aria-hidden />}
+      </div>
+    </section>
+  );
+}
+
+function ManualSearch({ eventId, onPick }: { eventId: string; onPick: (guestId: string) => void }) {
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    if (q.trim().length < 2 || !eventId) { setHits([]); return; }
+    const controller = new AbortController();
+    setSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/events/${eventId}/guests/search?q=${encodeURIComponent(q.trim())}`, { signal: controller.signal });
+        const data = await res.json();
+        setHits(data.results ?? []);
+      } catch { /* dibatalkan */ } finally { setSearching(false); }
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [q, eventId]);
+
+  return (
+    <section className="card p-4 sm:p-5" aria-label="Cari nama tamu">
+      <h3 className="font-bold">Cari nama tamu</h3>
+      <p className="text-sm text-slate-500">Bila QR tidak terbaca atau tamu lupa membawanya.</p>
+      <div className="relative mt-3">
+        <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden />
+        <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder="Ketik nama atau nomor WhatsApp" aria-label="Cari nama tamu" />
+        {searching && <Loader2 size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 animate-spin text-slate-400" />}
+      </div>
+      {q.trim().length >= 2 && !searching && hits.length === 0 && <p className="mt-3 text-sm text-slate-500">Tidak ada tamu bernama itu. Gunakan Tamu langsung di bawah bila ia tidak terdaftar.</p>}
+      {hits.length > 0 && (
+        <ul className="mt-3 divide-y rounded-xl border">
+          {hits.map((hit) => (
+            <li key={hit.id} className="flex items-center gap-3 p-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{hit.name}</p>
+                <p className="text-xs text-slate-500">{hit.pax} orang{hit.category ? ` · ${hit.category}` : ""} · {hit.rsvp === "ATTENDING" ? "Hadir" : hit.rsvp === "DECLINED" ? "Tidak hadir" : "Belum menjawab"}</p>
+              </div>
+              {hit.checkedInAt ? <span className="shrink-0 text-xs font-semibold text-emerald-700">Masuk {time(hit.checkedInAt)}</span>
+                : <button type="button" onClick={() => { onPick(hit.id); setQ(""); setHits([]); }} className="btn-primary !min-h-11 shrink-0 !px-4 text-sm">Check-in</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function WalkIn({ onAdd, disabled }: { onAdd: (name: string, pax: number) => void; disabled: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="card p-4 sm:p-5">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-3 text-left font-bold"><UserPlus size={19} className="text-gold-deep" aria-hidden /> Tamu langsung (belum terdaftar)</button>
+      {open && (
+        <form className="mt-3 grid gap-3" onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          const name = String(form.get("name") || "").trim();
+          if (name) { onAdd(name, Number(form.get("pax")) || 1); e.currentTarget.reset(); setOpen(false); }
+        }}>
+          <div className="grid grid-cols-[1fr_6rem] gap-3">
+            <label className="text-sm font-medium">Nama<input name="name" required maxLength={100} className="field mt-1.5" /></label>
+            <label className="text-sm font-medium">Orang<input name="pax" type="number" min={1} max={20} defaultValue={1} className="field mt-1.5" /></label>
+          </div>
+          <button disabled={disabled} className="btn-primary">Daftarkan dan check-in</button>
+        </form>
+      )}
+    </section>
+  );
+}
+
+function Recent({ items }: { items: Live["recent"] }) {
+  return (
+    <section className="card p-4 sm:p-5" aria-label="Check-in terbaru">
+      <h3 className="font-bold">Baru masuk</h3>
+      {items.length === 0 ? <p className="mt-3 text-sm text-slate-500">Belum ada tamu yang check-in.</p> : (
+        <ul className="mt-3 divide-y" aria-live="polite">
+          {items.map((item) => (
+            <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
+              <span className="min-w-0"><span className="block truncate font-medium">{item.name}</span><span className="block text-xs text-slate-500">{item.pax} orang{item.category ? ` · ${item.category}` : ""}</span></span>
+              <span className="shrink-0 text-xs tabular-nums text-slate-500">{time(item.at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }

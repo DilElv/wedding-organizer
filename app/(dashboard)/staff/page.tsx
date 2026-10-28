@@ -3,6 +3,7 @@ import { KeyRound, UserMinus } from "lucide-react";
 import { requireSession } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { assignEvent, createStaff, deleteStaff, resetStaffPassword, unassignEvent } from "./actions";
+import { PageHeader } from "@/components/ui/kit";
 import { ActionForm } from "@/components/action-form";
 
 export const dynamic = "force-dynamic";
@@ -16,10 +17,7 @@ export default async function StaffPage() {
   ]);
   return (
     <>
-      <div className="mb-6">
-        <h2 className="text-xl font-bold sm:text-2xl">Akun Petugas</h2>
-        <p className="text-sm text-slate-500">Buat petugas, atur penugasan per event, reset kata sandi, atau hapus akun.</p>
-      </div>
+      <PageHeader title="Akun petugas" description="Buat petugas, atur penugasan per proyek, reset kata sandi, atau hapus akun." />
       <div className="grid gap-5 lg:grid-cols-3">
         <ActionForm action={createStaff} submitLabel="Buat akun" className="card h-fit p-4 sm:p-5" successMessage="Akun petugas dibuat.">
           <h3 className="mb-4 font-bold">Tambah petugas</h3>

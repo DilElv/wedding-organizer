@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
@@ -24,6 +24,7 @@ export function ActionForm({
   confirm,
   submitClassName,
   successMessage = "Perubahan tersimpan.",
+  resetOnSuccess = false,
 }: {
   action: (formData: FormData) => Promise<void>;
   children: React.ReactNode;
@@ -44,8 +45,14 @@ export function ActionForm({
     }
   }, { ok: false, message: "" });
 
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (resetOnSuccess && state.ok) formRef.current?.reset();
+  }, [resetOnSuccess, state]);
+
   return (
     <form
+      ref={formRef}
       action={formAction}
       className={className}
       onSubmit={(event) => {
