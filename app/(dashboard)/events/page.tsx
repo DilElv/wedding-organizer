@@ -22,9 +22,9 @@ export default async function EventsPage() {
           <p className="text-sm text-slate-500">Setiap event memiliki tamu, undangan, dan check-in terpisah.</p>
         </div>
         {user.role === "ADMIN" && (
-          <details className="relative">
-            <summary className="btn-primary list-none"><Plus size={17} /> Event baru</summary>
-            <form action={createEvent} className="card fixed inset-x-4 top-20 z-50 mt-2 grid max-h-[calc(100dvh-6rem)] gap-3 overflow-y-auto p-4 shadow-lg sm:inset-x-auto sm:right-0 sm:top-auto sm:w-96">
+          <details className="w-full sm:relative sm:w-auto">
+            <summary className="btn-primary list-none sm:w-auto"><Plus size={17} /> Event baru</summary>
+            <form action={createEvent} className="card fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] top-16 z-50 mt-2 grid gap-3 overflow-y-auto p-4 shadow-xl sm:inset-x-auto sm:right-0 sm:top-auto sm:bottom-auto sm:w-96">
               <input className="field" name="title" placeholder="Judul event" required />
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><input className="field" name="groom" placeholder="Mempelai pria" required /><input className="field" name="bride" placeholder="Mempelai wanita" required /></div>
               <input className="field" name="date" type="datetime-local" required />

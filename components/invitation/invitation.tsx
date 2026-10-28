@@ -138,7 +138,7 @@ export function Invitation({ event, guest }: { event: InvitationEvent; guest?: I
             {theme.key === "MINANG" && <MinangFrame className="opacity-30" />}
             <Reveal className="relative mx-auto max-w-2xl text-center">
               <p className={`text-[10px] font-semibold uppercase tracking-[0.45em] ${theme.accent}`}>Assalamualaikum Wr. Wb.</p>
-              <h2 className={`${theme.script} mt-5 text-4xl sm:text-5xl ${theme.ink}`}>Halo, {guest?.name || "Tamu Undangan"}</h2>
+              <h2 className={`${theme.script} mt-5 text-balance text-[clamp(2rem,8.5vw,3rem)] leading-tight sm:text-5xl ${theme.ink}`}>Halo, {guest?.name || "Tamu Undangan"}</h2>
               <p className={`mx-auto mt-6 max-w-xl whitespace-pre-line text-sm leading-8 ${theme.muted}`}>
                 {event.coverNote?.replaceAll("{nama}", guest?.name || "Tamu Undangan") || "Dengan penuh kebahagiaan dan rasa syukur, kami mengundang Anda untuk hadir di hari istimewa kami."}
               </p>
@@ -164,7 +164,7 @@ export function Invitation({ event, guest }: { event: InvitationEvent; guest?: I
                   <h3 className={`${theme.serif} mt-4 text-2xl`}>{event.groomName}</h3>
                   {event.groomParents && <p className={`mt-2 text-xs leading-6 ${theme.key === "MINANG" ? "text-[#e3c48f]" : theme.muted}`}>{event.groomParents}</p>}
                 </div>
-                <span className={`${theme.script} hidden text-4xl sm:block ${theme.key === "MINANG" ? "text-[#d9b56a]" : theme.accent}`}>&</span>
+                <span className={`${theme.script} text-center text-3xl sm:text-4xl ${theme.key === "MINANG" ? "text-[#d9b56a]" : theme.accent}`}>&</span>
                 <div className="text-center">
                   <Monogram name={event.brideName} photo={event.bridePhoto} event={event} />
                   <h3 className={`${theme.serif} mt-4 text-2xl`}>{event.brideName}</h3>
@@ -348,7 +348,7 @@ export function Invitation({ event, guest }: { event: InvitationEvent; guest?: I
           </footer>
 
           {/* Floating controls */}
-          <nav aria-label="Navigasi undangan" className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 print:hidden">
+          <nav aria-label="Navigasi undangan" className="fixed inset-x-0 bottom-[calc(0.9rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-3 print:hidden">
             <div className={`flex items-center gap-1 rounded-full border px-2 py-1.5 shadow-xl backdrop-blur-md ${theme.key === "NOIR" ? "border-[#3a352b] bg-[#0c0c0c]/90 text-[#e6dcc7]" : theme.key === "MINANG" ? "border-[#c9a24a]/50 bg-[#fdf6e7]/95 text-[#5c1013]" : "border-[#d7ddcb] bg-white/95 text-[#2f4036]"}`}>
               {[
                 { href: "#undangan", label: "Awal", icon: Home },

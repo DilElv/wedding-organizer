@@ -87,7 +87,7 @@ export default async function EventInvitationPage({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-600">Kelola undangan</p>
-          <h2 className="mt-1 text-2xl font-bold">{event.title}</h2>
+          <h2 className="mt-1 break-words text-2xl font-bold sm:text-3xl">{event.title}</h2>
           <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
             <span className="inline-flex items-center gap-1.5"><CalendarDays size={14} /> {new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: event.timezone }).format(event.eventDate)}</span>
             <span className="inline-flex items-center gap-1.5"><MapPin size={14} /> {event.venue}</span>
@@ -96,16 +96,16 @@ export default async function EventInvitationPage({
             </span>
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <Link href={`/events/${event.id}/checkin`} className="btn-secondary"><QrCode size={16} /> QR Check-in</Link>
           <Link href={`/invite/${event.slug}`} target="_blank" className="btn-secondary"><Send size={16} /> Lihat publik</Link>
-          <CopyButton value={publicUrl} label="Salin link publik" />
+          <CopyButton value={publicUrl} label="Salin link publik" className="btn-secondary col-span-2 sm:col-auto" />
         </div>
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        {stats.map((stat) => (
-          <div key={stat.label} className="card p-4">
+        {stats.map((stat, index) => (
+          <div key={stat.label} className={`card p-4 ${index === stats.length - 1 ? "col-span-2 lg:col-span-1" : ""}`}>
             <div className="flex items-center justify-between gap-2"><p className="text-xs text-slate-500">{stat.label}</p><stat.icon size={16} className="text-emerald-600" /></div>
             <p className="mt-2 text-2xl font-bold">{stat.value}</p>
           </div>
@@ -220,7 +220,7 @@ export default async function EventInvitationPage({
                       {event.galleryImages.map((image, index) => (
                         <div key={image + index} className="group relative">
                           <img src={image} alt={`Galeri ${index + 1}`} className="aspect-square w-full rounded-lg object-cover" />
-                          <div className="absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-md bg-black/50 p-1 opacity-0 transition group-hover:opacity-100">
+                          <div className="absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-md bg-black/50 p-1.5 transition sm:opacity-0 sm:group-hover:opacity-100">
                             <form action={moveGalleryImage}><input type="hidden" name="eventId" value={event.id} /><input type="hidden" name="index" value={index} /><input type="hidden" name="direction" value="up" /><button aria-label="Naikkan" className="text-white disabled:opacity-30" disabled={index === 0}><ArrowUp size={13} /></button></form>
                             <form action={moveGalleryImage}><input type="hidden" name="eventId" value={event.id} /><input type="hidden" name="index" value={index} /><input type="hidden" name="direction" value="down" /><button aria-label="Turunkan" className="text-white disabled:opacity-30" disabled={index === event.galleryImages.length - 1}><ArrowDown size={13} /></button></form>
                             <form action={deleteGalleryImage}><input type="hidden" name="eventId" value={event.id} /><input type="hidden" name="index" value={index} /><button aria-label="Hapus foto" className="text-white"><Trash2 size={13} /></button></form>
@@ -371,7 +371,40 @@ export default async function EventInvitationPage({
               </ActionForm>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="space-y-3 sm:hidden">
+              {guests.map((guest) => (
+                <article key={guest.id} className="rounded-xl border p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{guest.name}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{guest.phone || "Tanpa WhatsApp"} · {guest.pax} orang{guest.category ? ` · ${guest.category}` : ""}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-400">{guest.checkin ? `Check-in ${new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeStyle: "short" }).format(guest.checkin.checkedInAt)}` : "Belum check-in"}</p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${rsvpBadge[guest.rsvp]}`}>{guest.rsvp}</span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Link className="text-xs font-semibold text-emerald-700" href={`/invite/${event.slug}/guest/${guest.qrToken}`} target="_blank">Buka undangan</Link>
+                    <CopyButton value={`${base}/invite/${event.slug}/guest/${guest.qrToken}`} label="Salin link" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500" />
+                  </div>
+                  <details className="mt-2 rounded-lg bg-slate-50 p-3">
+                    <summary className="cursor-pointer text-xs font-semibold text-slate-500">Edit data tamu</summary>
+                    <ActionForm action={updateGuest} submitLabel="Simpan" submitClassName="btn-primary !px-3 !py-1.5 text-xs" className="mt-3 grid gap-2" successMessage="Tamu diperbarui.">
+                      <input type="hidden" name="guestId" value={guest.id} />
+                      <input className="field" name="name" defaultValue={guest.name} required />
+                      <input className="field" name="phone" defaultValue={guest.phone || ""} placeholder="WhatsApp" />
+                      <div className="grid grid-cols-2 gap-2"><input className="field" name="pax" type="number" min={1} max={20} defaultValue={guest.pax} /><input className="field" name="category" defaultValue={guest.category || ""} /></div>
+                    </ActionForm>
+                    <form action={deleteGuest} className="mt-3 border-t pt-3">
+                      <input type="hidden" name="guestId" value={guest.id} />
+                      <button disabled={Boolean(guest.checkin)} className="text-xs font-semibold text-rose-600 disabled:text-slate-300">Hapus tamu</button>
+                    </form>
+                  </details>
+                </article>
+              ))}
+              {guests.length === 0 && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-400">Tidak ada tamu yang cocok.</p>}
+            </div>
+
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Nama</th><th>WhatsApp</th><th>Pax</th><th>Keterangan</th><th>RSVP</th><th>Check-in</th><th>Link personal</th><th>Aksi</th></tr></thead>
                 <tbody>
@@ -383,7 +416,7 @@ export default async function EventInvitationPage({
                       <td className="py-3 text-slate-500">{guest.category || "-"}</td>
                       <td className="py-3"><span className={`rounded-full px-2 py-1 text-xs font-semibold ${rsvpBadge[guest.rsvp]}`}>{guest.rsvp}</span></td>
                       <td className="py-3 text-xs">{guest.checkin ? new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeStyle: "short" }).format(guest.checkin.checkedInAt) : "-"}</td>
-                      <td className="py-3"><div className="flex flex-wrap items-center gap-1"><Link className="font-semibold text-emerald-700 hover:underline" href={`/invite/${event.slug}/guest/${guest.qrToken}`} target="_blank">Buka</Link><CopyButton value={`${base}/invite/${event.slug}/guest/${guest.qrToken}`} label="Salin" className="text-xs font-semibold text-slate-500 hover:text-emerald-700" /></div></td>
+                      <td className="py-3"><div className="flex flex-wrap items-center gap-1"><Link className="font-semibold text-emerald-700 hover:underline" href={`/invite/${event.slug}/guest/${guest.qrToken}`} target="_blank">Buka</Link><CopyButton value={`${base}/invite/${event.slug}/guest/${guest.qrToken}`} label="Salin" className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-emerald-700" /></div></td>
                       <td className="py-3">
                         <details>
                           <summary className="cursor-pointer text-xs font-semibold text-slate-500">Edit</summary>

@@ -24,7 +24,7 @@ export function Gallery({ images, template, names }: { images: string[]; templat
   const gap = template === "NOIR" ? "gap-2" : "gap-3";
   return (
     <>
-      <div className={`mx-auto mt-10 grid max-w-4xl auto-rows-[130px] grid-cols-2 sm:auto-rows-[170px] sm:grid-cols-4 ${gap}`}>
+      <div className={`mx-auto mt-8 grid max-w-4xl auto-rows-[104px] grid-cols-2 sm:mt-10 sm:auto-rows-[170px] sm:grid-cols-4 ${gap}`}>
         {images.map((image, index) => (
           <button
             key={image + index}
