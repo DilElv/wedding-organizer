@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { CalendarHeart, LayoutDashboard, LogOut, UserCog } from "lucide-react";
+import { CalendarHeart, LayoutDashboard, LayoutTemplate, LogOut, UserCog } from "lucide-react";
 import { requireSession } from "@/lib/access";
 import { logout } from "@/app/login/actions";
 
-const links = [["/dashboard", "Dashboard", LayoutDashboard], ["/events", "Proyek", CalendarHeart], ["/staff", "Petugas", UserCog]] as const;
+const links = [["/dashboard", "Dashboard", LayoutDashboard], ["/events", "Proyek", CalendarHeart], ["/website", "Website", LayoutTemplate], ["/staff", "Petugas", UserCog]] as const;
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireSession();

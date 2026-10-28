@@ -94,3 +94,59 @@ export const storyItemSchema = z.object({
   title: requiredText("Judul momen", 100),
   description: requiredText("Deskripsi", 800),
 });
+
+export const companyProfileSchema = z.object({
+  brandName: requiredText("Nama brand", 100),
+  logoUrl: optionalUrl,
+  heroImage: optionalUrl,
+  heroMobileImage: optionalUrl,
+  heroEyebrow: optionalText(100),
+  heroTitle: optionalText(220),
+  heroSubtitle: optionalText(600),
+  heroCtaLabel: optionalText(60),
+  heroSecondaryLabel: optionalText(60),
+  aboutTitle: optionalText(160),
+  aboutDescription: optionalText(2000),
+  aboutImage: optionalUrl,
+  whatsappNumber: z.string().trim().max(30).regex(/^[0-9+()\-\s]*$/, "Nomor WhatsApp tidak valid.").optional().transform((value) => value || undefined),
+  whatsappMessage: optionalText(700),
+  email: z.string().trim().email("Email tidak valid.").max(254).optional().or(z.literal("")).transform((value) => value || undefined),
+  officeName: optionalText(160),
+  officeAddress: optionalText(800),
+  officeHours: optionalText(400),
+  mapsUrl: optionalUrl,
+  mapsEmbedUrl: optionalUrl,
+  seoTitle: optionalText(160),
+  seoDescription: optionalText(300),
+  ogImage: optionalUrl,
+});
+
+export const companyValueSchema = z.object({
+  title: requiredText("Judul value", 100),
+  description: requiredText("Deskripsi value", 400),
+  icon: optionalText(40),
+});
+
+export const companyServiceSchema = z.object({
+  title: requiredText("Nama layanan", 100),
+  description: requiredText("Deskripsi layanan", 700),
+  imageUrl: optionalUrl,
+  ctaLabel: optionalText(80),
+  whatsappMessage: optionalText(700),
+});
+
+export const companyPackageSchema = z.object({
+  title: requiredText("Nama paket", 100),
+  price: optionalText(80),
+  priceLabel: optionalText(80),
+  description: optionalText(700),
+  benefits: z.string().max(3000).optional(),
+  badge: optionalText(60),
+  coverImage: optionalUrl,
+  whatsappMessage: optionalText(700),
+});
+
+export const companySocialSchema = z.object({
+  platform: requiredText("Platform", 40),
+  url: z.string().trim().url("URL sosial media tidak valid.").max(2000),
+});
