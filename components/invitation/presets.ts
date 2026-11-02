@@ -24,16 +24,16 @@ const surface: Partial<SectionStyle> = { bg: "surface" };
 
 export const PRESETS: Record<TemplateKey, Preset> = {
   MINANG: {
-    key: "MINANG", label: "Minang Marawa", mood: "Hangat dan megah, merah marun dengan emas songket.", tags: ["Serif klasik", "Bingkai songket", "Merah dan emas"],
+    key: "MINANG", label: "Minang Marawa Olive", mood: "Marun dominan dengan tipografi olive dan detail songket modern.", tags: ["Marun heritage", "Olive typography", "Songket modern"],
     design: {
-      palette: { bg: "#fdf6e7", surface: "#fffaf0", ink: "#3b0d0e", muted: "#7c5b4a", accent: "#a8781c", deep: "#4a0a0c", onDeep: "#fdf1d6", btn: "#4a0a0c", onBtn: "#f7e3b8" },
+      palette: { bg: "#4B0D12", surface: "#5A1218", ink: "#A7B579", muted: "#C0CA91", accent: "#A7B579", deep: "#270609", onDeep: "#E0E8BD", btn: "#78894C", onBtn: "#FFF9E8" },
       fonts: { display: "Cormorant Garamond", body: "Plus Jakarta Sans", script: "Great Vibes" },
-      radius: "soft", ornament: "songket", frame: true, motion: "slide", labels: "caps", button: "pill", bgImage: null, art: "songket", foil: true, effects: { parallax: true, particles: true },
+      radius: "soft", ornament: "songket", frame: true, motion: "fade", labels: "caps", button: "pill", bgImage: null, art: "songket", foil: true, effects: { parallax: false, particles: false },
     },
     sections: build([
       ["cover", "full", { bg: "deep" }], ["greeting", "center"], ["quote", "card"], ["couple", "side", deep], ["countdown", "boxes"],
-      ["event", "cards", { bg: "color", color: "#f7e8c8" }], ["rsvp", "card"], ["story", "timeline", deep], ["gallery", "grid"], ["video", "a", deep],
-      ["wishes", "a"], ["gift", "cards", deep], ["contact", "pills", { bg: "color", color: "#f7e8c8" }], ["closing", "center", { bg: "deep", pad: "lg" }],
+      ["event", "cards", surface], ["location", "banner", deep], ["rsvp", "card", surface], ["story", "timeline", deep], ["gallery", "grid"], ["video", "a", deep],
+      ["wishes", "a", surface], ["gift", "cards", deep], ["contact", "pills", surface], ["closing", "center", { bg: "deep", pad: "lg" }],
     ]),
   },
   BOTANICAL: {

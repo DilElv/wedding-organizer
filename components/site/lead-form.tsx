@@ -16,7 +16,7 @@ function Submit({ label }: { label: string }) {
   );
 }
 
-const control = "mt-1.5 min-h-12 w-full rounded-xl border bg-white/90 px-4 text-[16px] text-ink placeholder:text-ink/40 hairline focus:border-gold focus-visible:outline-gold";
+const control = "mt-1.5 block min-h-12 min-w-0 max-w-full w-full rounded-xl border bg-white/90 px-4 text-[16px] text-ink placeholder:text-ink/40 hairline focus:border-gold focus-visible:outline-gold";
 
 // compact = versi pendek (3 kolom) untuk ajakan di bagian bawah beranda.
 export function LeadForm({ packages = [], compact = false, source = "kontak", dark = false }: { packages?: string[]; compact?: boolean; source?: string; dark?: boolean }) {
@@ -37,7 +37,7 @@ export function LeadForm({ packages = [], compact = false, source = "kontak", da
     );
   }
 
-  const label = `block text-sm font-medium ${dark ? "text-pearl/85" : "text-ink/80"}`;
+  const label = `block min-w-0 text-sm font-medium ${dark ? "text-pearl/85" : "text-ink/80"}`;
   return (
     <form action={action} className="grid gap-4" noValidate={false}>
       <input type="hidden" name="source" value={source} />
@@ -49,7 +49,7 @@ export function LeadForm({ packages = [], compact = false, source = "kontak", da
         <label className={label}>Nomor WhatsApp<input name="phone" required type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="0812 3456 7890" className={control} /></label>
       </div>
       <div className={compact ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-2"}>
-        <label className={label}>Rencana tanggal acara<input name="eventDate" type="date" className={control} /></label>
+        <label className={label}>Rencana tanggal acara<input name="eventDate" type="date" className={`${control} [min-inline-size:0]`} style={{ minWidth: 0, maxWidth: "100%" }} /></label>
         {packages.length > 0 ? (
           <label className={label}>Paket yang diminati
             <select name="packageInterest" defaultValue="" className={control}>

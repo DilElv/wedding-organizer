@@ -290,16 +290,20 @@ export function SectionArt({ pack, type, dark }: { pack: ArtPack; type: string; 
   const layer = SECTION_LAYERS[type];
   if (!layer) return null;
   const tone = "text-[color:var(--inv-accent)]";
+  const songket = pack === "songket";
+  // Songket tetap menjadi identitas, tetapi dibuat seperti watermark editorial agar foto dan tipografi menjadi fokus utama.
+  const patternOpacity = songket ? "opacity-[0.035]" : "opacity-[0.07]";
+  const cornerOpacity = songket ? (type === "cover" || type === "closing" ? "opacity-55" : "opacity-40") : "opacity-70";
   const corner = (cls: string) => <CornerArt pack={pack} className={`absolute h-28 w-28 sm:h-44 sm:w-44 ${tone} ${cls}`} />;
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5] overflow-hidden">
-      {layer.pattern && pack !== "editorial" && <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: patternUrl(pack, dark ? "#ffffff" : "#000000"), backgroundSize: pack === "garden" ? "120px" : undefined }} />}
+      {layer.pattern && pack !== "editorial" && <div className={`absolute inset-0 ${patternOpacity}`} style={{ backgroundImage: patternUrl(pack, dark ? "#ffffff" : "#000000"), backgroundSize: pack === "garden" ? "120px" : undefined }} />}
       {pack === "editorial" && layer.pattern && type !== "cover" && <div className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: patternUrl(pack, dark ? "#ffffff" : "#000000") }} />}
       {layer.corners && pack !== "editorial" && (
         <>
-          {corner("left-0 top-0 opacity-70")}
-          {corner("right-0 top-0 -scale-x-100 opacity-70")}
-          {type === "cover" || type === "closing" ? <>{corner("bottom-0 left-0 -scale-y-100 opacity-70")}{corner("bottom-0 right-0 scale-[-1] opacity-70")}</> : null}
+          {corner(`left-0 top-0 ${cornerOpacity}`)}
+          {corner(`right-0 top-0 -scale-x-100 ${cornerOpacity}`)}
+          {type === "cover" || type === "closing" ? <>{corner(`bottom-0 left-0 -scale-y-100 ${cornerOpacity}`)}{corner(`bottom-0 right-0 scale-[-1] ${cornerOpacity}`)}</> : null}
         </>
       )}
       {layer.corners && pack === "editorial" && <CornerArt pack="editorial" className={`absolute left-4 top-4 h-10 w-10 ${tone}`} />}
@@ -313,8 +317,8 @@ export function SectionArt({ pack, type, dark }: { pack: ArtPack; type: string; 
       )}
       {BAND[pack] && (type === "cover" || type === "closing") && (
         <>
-          <SongketBand className={`absolute inset-x-0 top-0 h-5 w-full opacity-60 sm:h-6 ${tone}`} />
-          <SongketBand className={`absolute inset-x-0 bottom-0 h-5 w-full opacity-60 sm:h-6 ${tone}`} />
+          <SongketBand className={`absolute inset-x-0 top-0 h-5 w-full opacity-45 sm:h-6 ${tone}`} />
+          <SongketBand className={`absolute inset-x-0 bottom-0 h-5 w-full opacity-45 sm:h-6 ${tone}`} />
         </>
       )}
     </div>

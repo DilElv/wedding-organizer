@@ -36,7 +36,7 @@ export function SiteNav({ items, brandFirst, brandRest, logoUrl, whatsapp }: { i
   );
 
   return (
-    <header className="sticky top-0 z-50 border-b hairline bg-ink/90 text-pearl backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b hairline bg-ink/95 text-pearl xl:backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 lg:h-[72px] lg:px-8">
         {brand}
         <nav aria-label="Navigasi utama" className="hidden items-center gap-1 xl:flex">

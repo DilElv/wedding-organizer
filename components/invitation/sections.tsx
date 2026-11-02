@@ -36,9 +36,14 @@ function Reveal({ children, motion, instant, className = "" }: { children: React
     const node = ref.current;
     if (!node) return;
     if (instant || motion === "none") { node.classList.add("is-in"); return; }
-    const observer = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { node.classList.add("is-in"); observer.disconnect(); } }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+    let fallback = 0;
+    const reveal = () => { node.classList.add("is-in"); observer.disconnect(); if (fallback) window.clearTimeout(fallback); };
+    const observer = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) reveal(); }, { threshold: 0.04, rootMargin: "0px 0px 12% 0px" });
     observer.observe(node);
-    return () => observer.disconnect();
+    // Fallback penting untuk mobile browser yang kadang melewatkan IntersectionObserver saat scroll cepat.
+    // Konten tidak pernah boleh tertahan kosong hanya karena efek animasi.
+    fallback = window.setTimeout(reveal, 1000);
+    return () => { observer.disconnect(); if (fallback) window.clearTimeout(fallback); };
   }, [instant, motion]);
   return <div ref={ref} data-reveal={motion === "none" ? undefined : motion} className={className}>{children}</div>;
 }
@@ -132,7 +137,7 @@ function Cover({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   const kicker = <p className={`${design.labels === "caps" ? "text-[10px] uppercase tracking-[0.5em]" : "text-sm tracking-widest"} text-[color:var(--inv-accent)]`}>{str(section, "kicker")}</p>;
   const open = <button type="button" onClick={ctx.onOpen} className={`${btn()} mt-7 w-full max-w-xs`}>{str(section, "openLabel") || "Buka Undangan"}</button>;
   const guestCard = showGuest && (
-    <div className={`mx-auto mt-7 w-full max-w-sm px-5 py-4 ${card} backdrop-blur-sm`}>
+    <div className={`mx-auto mt-7 w-full max-w-sm border-y border-[color:var(--inv-line)] px-2 py-4`}>
       <p className={`text-[color:var(--inv-muted)] ${design.labels === "caps" ? "text-[10px] uppercase tracking-[0.3em]" : "text-xs"}`}>Kepada Yth.</p>
       <p className={`${tk.serif} mt-1.5 break-words text-2xl`}>{ctx.guest?.name || "Tamu Undangan"}</p>
       {ctx.guest?.name && <p className={`mt-1 text-xs ${tk.muted}`}>beserta keluarga</p>}
@@ -144,17 +149,25 @@ function Cover({ section, ctx }: { section: SectionData; ctx: Ctx }) {
     return (
       <Shell section={section} ctx={ctx} bare forceDark>
         {photo ? <div aria-hidden data-parallax="0.18" className="absolute -inset-x-2 -inset-y-[12%] -z-20"><div className="inv-kenburns h-full w-full bg-cover" style={{ backgroundImage: `url(${photo})`, backgroundPosition: event.coverFocus || "50% 30%" }} /></div> : <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_50%_25%,color-mix(in_srgb,var(--inv-accent)_30%,var(--inv-deep)),var(--inv-deep)_72%)]" />}
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-black/45 via-black/55 to-black/85" />
+        {/* Overlay maroon sinematik: foto tetap terlihat, tetapi suasana tema tetap dominan. */}
+        <div aria-hidden className="absolute inset-0 -z-10" style={{ background: "linear-gradient(180deg, color-mix(in srgb, var(--inv-deep) 40%, transparent) 0%, color-mix(in srgb, var(--inv-deep) 58%, transparent) 42%, var(--inv-deep) 100%)" }} />
         {effects && <FloatLayer petals={design.art === "garden"} />}
         {design.frame && <MinangFrame />}
-        <div className="relative flex min-h-[100svh] flex-col items-center justify-between px-6 pb-10 pt-14 text-center">
-          <div className="inv-seq flex w-full flex-col items-center">{kicker}</div>
+        <div className="relative flex min-h-[100svh] flex-col items-center justify-between px-6 pb-28 pt-14 text-center sm:pb-12">
+          <div className="inv-seq flex w-full flex-col items-center gap-3">
+            {kicker}
+            <span aria-hidden className="h-8 w-px bg-[color:var(--inv-accent)]/50" />
+          </div>
           <div className="inv-seq flex w-full flex-col items-center">
-            <MonogramSeal a={initialsOf(event.groomName)} b={initialsOf(event.brideName)} pack={design.art} className="mb-4 w-28 sm:w-32" />
-            <h1 className="text-balance text-[clamp(2.6rem,11vw,4.75rem)] leading-[1.05] drop-shadow-[0_2px_24px_rgba(0,0,0,.6)]"><Names ctx={ctx} /></h1>
-            <Ornament kind={design.ornament} className="mx-auto mt-3 h-5 w-44 text-[color:var(--inv-accent)]" />
-            <p className={`${tk.serif} mt-3 text-lg tracking-[0.18em] sm:text-xl`}>{short}</p>
-            <p className="mt-1.5 text-[11px] uppercase tracking-[0.25em] text-[color:var(--inv-accent)]">{event.venue}</p>
+            <MonogramSeal a={initialsOf(event.groomName)} b={initialsOf(event.brideName)} pack={design.art} className="mb-5 w-24 sm:w-28" />
+            <h1 className="text-balance text-[clamp(2.6rem,11vw,4.75rem)] leading-[1.02] drop-shadow-[0_2px_24px_rgba(0,0,0,.55)]"><Names ctx={ctx} /></h1>
+            <div className="mt-5 flex items-center gap-4 text-[11px] uppercase tracking-[0.3em] text-[color:var(--inv-accent)]">
+              <span aria-hidden className="h-px w-8 bg-[color:var(--inv-accent)]/50" />
+              <span>{parts({ day: "2-digit" })} . {parts({ month: "2-digit" })} . {parts({ year: "numeric" })}</span>
+              <span aria-hidden className="h-px w-8 bg-[color:var(--inv-accent)]/50" />
+            </div>
+            <p className={`${tk.serif} mt-3 text-base tracking-[0.14em] opacity-85 sm:text-lg`}>{short}</p>
+            <p className="mt-1.5 text-[10px] uppercase tracking-[0.28em] opacity-70">{event.venue}</p>
             {guestCard}
             {open}
           </div>
@@ -391,15 +404,18 @@ function EventSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
           ))}
         </ul>
       ) : (
-        <div className={`mt-10 grid gap-4 ${items.length > 1 ? "sm:grid-cols-2" : ""}`}>
+        <div className={`mt-10 grid gap-3 ${items.length > 1 ? "sm:grid-cols-2" : ""}`}>
           {items.map((item, i) => {
             const Icon = i === 0 ? Heart : i === 1 ? Sparkles : CalendarDays;
             return (
-              <article key={item.title} className={`p-6 ${card}`}>
-                <Icon className="mx-auto text-[color:var(--inv-accent)]" size={22} />
-                <h3 className={`${tk.serif} mt-3 text-2xl`}>{item.title}</h3>
-                {item.time && <p className={`mt-2 inline-flex items-center gap-2 text-sm ${tk.muted}`}><Clock size={14} /> {when(item.time)}</p>}
-                <p className={`mt-3 text-xs leading-6 ${tk.muted}`}>{ctx.fullDate}</p>
+              <article key={item.title} className={`relative overflow-hidden p-6 text-left ${card}`}>
+                <span aria-hidden className={`${tk.serif} pointer-events-none absolute -right-1 -top-3 select-none text-[5.5rem] leading-none text-[color:var(--inv-accent)] opacity-10`}>{String(i + 1).padStart(2, "0")}</span>
+                <div className="relative">
+                  <Icon className="text-[color:var(--inv-accent)]" size={20} />
+                  <h3 className={`${tk.serif} mt-4 text-2xl`}>{item.title}</h3>
+                  {item.time && <p className="mt-3 inline-flex items-center gap-2 text-sm font-medium tracking-wide text-[color:var(--inv-accent)]"><Clock size={14} /> {when(item.time)}</p>}
+                  <p className={`mt-2 text-xs leading-6 ${tk.muted}`}>{ctx.fullDate}</p>
+                </div>
               </article>
             );
           })}
@@ -516,17 +532,17 @@ function GallerySection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
           {images.map((src, i) => thumb(src, i, ""))}
         </div>
       ) : (
-        <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {images.map((src, i) => thumb(src, i, `aspect-square ${i === 0 ? "col-span-2 row-span-2 aspect-auto sm:aspect-square" : ""}`))}
+        <div className="mt-9 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+          {images.map((src, i) => thumb(src, i, `aspect-square ${i === 0 ? "col-span-2 aspect-[4/5] sm:col-span-2 sm:aspect-[16/11]" : ""}`))}
         </div>
       )}
       {active !== null && (
-        <div role="dialog" aria-modal="true" aria-label="Pratinjau foto" className="fixed inset-0 z-[90] flex flex-col bg-black/95 text-white" onClick={() => setActive(null)}>
-          <div className="flex items-center justify-between p-4"><span className="text-sm opacity-70">{active + 1} / {images.length}</span><button type="button" onClick={() => setActive(null)} aria-label="Tutup" className="grid h-11 w-11 place-items-center rounded-full border border-white/30"><X size={20} /></button></div>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-8" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-label="Pratinjau foto" className="fixed inset-0 z-[90] flex flex-col bg-[#160406]/95 text-white" onClick={() => setActive(null)}>
+          <div className="flex items-center justify-between p-4"><span className="text-xs tracking-[0.25em] uppercase opacity-70">{active + 1} / {images.length}</span><button type="button" onClick={() => setActive(null)} aria-label="Tutup" className="grid h-11 w-11 place-items-center rounded-full border border-white/25"><X size={20} /></button></div>
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-8 sm:px-4" onClick={(e) => e.stopPropagation()}>
             <img src={images[active]} alt="" className="max-h-full max-w-full object-contain" />
-            <button type="button" onClick={() => setActive((active - 1 + images.length) % images.length)} aria-label="Sebelumnya" className="absolute left-2 grid h-11 w-11 place-items-center rounded-full bg-black/60"><ChevronLeft /></button>
-            <button type="button" onClick={() => setActive((active + 1) % images.length)} aria-label="Berikutnya" className="absolute right-2 grid h-11 w-11 place-items-center rounded-full bg-black/60"><ChevronRight /></button>
+            <button type="button" onClick={() => setActive((active - 1 + images.length) % images.length)} aria-label="Sebelumnya" className="absolute left-2 grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/45"><ChevronLeft /></button>
+            <button type="button" onClick={() => setActive((active + 1) % images.length)} aria-label="Berikutnya" className="absolute right-2 grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/45"><ChevronRight /></button>
           </div>
         </div>
       )}
@@ -609,8 +625,10 @@ function GiftSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
             <article key={a.id} className={`p-5 text-left ${card}`}>
               <div className="flex items-center justify-between"><p className="text-[10px] font-semibold tracking-[0.22em] uppercase text-[color:var(--inv-accent)]">{a.kind === "EWALLET" ? "E-Wallet" : "Bank"}</p><Gift size={16} className="text-[color:var(--inv-accent)]" /></div>
               <p className={`${tk.serif} mt-2 text-xl`}>{a.provider}</p>
-              <p className="mt-2 font-mono text-lg tracking-wider">{a.accountNumber}</p>
-              <p className={`mt-1 text-xs ${tk.muted}`}>a.n. {a.holder}</p>
+              <div className="mt-3 rounded-[calc(var(--inv-radius)/1.6)] border border-dashed border-[color:var(--inv-line)] px-4 py-3">
+                <p className="font-mono text-base tracking-[0.14em] break-all sm:text-lg">{a.accountNumber}</p>
+                <p className={`mt-1 text-[11px] ${tk.muted}`}>a.n. {a.holder}</p>
+              </div>
               <div className="mt-4">{copyBtn(a)}</div>
             </article>
           ))}
@@ -662,7 +680,11 @@ function Closing({ section, ctx }: { section: SectionData; ctx: Ctx }) {
       <Shell section={{ ...section, style: { ...section.style, align: "left", width: "wide" } }} ctx={ctx}>
         {frame}
         <div className="grid items-end gap-8 pb-16 sm:grid-cols-[1.2fr_1fr] sm:gap-14">
-          <h2 className={`${tk.script} text-[clamp(2.8rem,10vw,5.5rem)] leading-[1.02]`}>{names}</h2>
+          <h2 className={`${tk.script} max-w-[9.5ch] break-words text-[clamp(2.15rem,8vw,4rem)] leading-[0.98] sm:max-w-none sm:text-[clamp(3rem,5.5vw,5.5rem)]`}>
+            <span className="block sm:inline">{event.groomName}</span>
+            <span className="mx-2 block text-[0.48em] text-[color:var(--inv-accent)] sm:inline" style={design.foil ? { WebkitTextFillColor: "var(--inv-accent)" } : undefined}>&amp;</span>
+            <span className="block sm:inline">{event.brideName}</span>
+          </h2>
           <div><Kicker text={str(section, "kicker")} ctx={ctx} /><p className="mt-3 whitespace-pre-line text-sm leading-7 opacity-90">{message}</p><p className="mt-5 text-xs tracking-[0.25em] uppercase opacity-60">{ctx.fullDate}</p></div>
         </div>
       </Shell>
