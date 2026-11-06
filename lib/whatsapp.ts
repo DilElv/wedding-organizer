@@ -12,7 +12,7 @@ export function normalizePhone(input: string | null | undefined): string | null 
 
 export const WA_VARIABLES: { key: string; label: string; sample: string }[] = [
   { key: "nama", label: "Nama tamu", sample: "Bapak Budi Santoso" },
-  { key: "link", label: "Link undangan", sample: "https://wedding.bikinsaas.com/invite/anisa-rizky/guest/abc123" },
+  { key: "link", label: "Link undangan", sample: "https://javierawedding.com/invite/anisa-rizky/guest/abc123" },
   { key: "pasangan", label: "Nama mempelai", sample: "Anisa & Rizky" },
   { key: "tanggal", label: "Tanggal acara", sample: "Senin, 9 November 2026" },
   { key: "jam", label: "Jam acara", sample: "08.00 - 10.00" },
