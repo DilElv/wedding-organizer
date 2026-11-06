@@ -1,6 +1,6 @@
 // llms.txt: ringkasan situs untuk crawler AI (ChatGPT, Perplexity, Google AI Overviews, Claude, dll).
 // Konvensi https://llmstxt.org — teks biasa, dibaca langsung tanpa JS.
-import { getSite, text, JAVIERA_DEFAULTS } from "@/lib/javiera";
+import { getSite, text, whatsappLink, JAVIERA_DEFAULTS } from "@/lib/javiera";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +36,7 @@ ${packages || "- (belum diisi)"}
 ${pages}
 
 ## Kontak
-WhatsApp: https://wa.me/${site.whatsappNumber}
+${whatsappLink(site.whatsappNumber) ? `WhatsApp: ${whatsappLink(site.whatsappNumber)}` : "(nomor WhatsApp belum diisi)"}
 `;
 
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
