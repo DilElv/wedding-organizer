@@ -187,36 +187,67 @@ function Scanner({ active, onCode }: { active: boolean; onCode: (code: string) =
   const stop = useCallback(async () => {
     const current = scanner.current;
     scanner.current = null;
-    if (current?.isScanning) await current.stop().catch(() => undefined);
+    if (current) {
+      if (current.isScanning) await current.stop().catch(() => undefined);
+      try { current.clear(); } catch { /* elemen sudah dibersihkan */ }
+    }
     setState("idle");
   }, []);
 
   const start = useCallback(async () => {
+    if (state !== "idle") return;
     setState("starting");
     setHint("Meminta izin kamera...");
-    try {
-      const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
-      const cameras = await Html5Qrcode.getCameras();
-      if (!cameras.length) throw new Error("Kamera tidak ditemukan");
-      const preferred = cameras.find((c) => /back|rear|environment/i.test(c.label)) || cameras[0];
+    const mod = await import("html5-qrcode").catch(() => null);
+    if (!mod) {
+      setState("idle");
+      setHint("Pemindai gagal dimuat. Muat ulang halaman lalu coba lagi.");
+      return;
+    }
+    const { Html5Qrcode, Html5QrcodeSupportedFormats } = mod;
+    // Jangan panggil Html5Qrcode.getCameras(): di sejumlah browser (terutama iOS/Chrome mobile) promise itu menggantung
+    // sehingga kamera tidak pernah menyala. Mulai langsung dengan facingMode agar izin diminta sekali dan kamera aktif.
+    const attempt = async (constraints: MediaTrackConstraints) => {
       const instance = new Html5Qrcode("reader", { formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE], verbose: false });
       scanner.current = instance;
-      // Scanner tetap menyala. Kode yang sama diabaikan 4 detik agar satu QR tidak terkirim berulang.
-      await instance.start(preferred.id, { fps: 10, qrbox: { width: 240, height: 240 } }, (text) => {
+      await instance.start(constraints, {
+        fps: 10,
+        qrbox: (width, height) => { const edge = Math.floor(Math.min(width, height) * 0.72); return { width: edge, height: edge }; },
+        aspectRatio: 1,
+      }, (text) => {
+        // Scanner tetap menyala. Kode yang sama diabaikan 4 detik agar satu QR tidak terkirim berulang.
         const now = Date.now();
         if (text === last.current.code && now - last.current.at < 4000) return;
         last.current = { code: text, at: now };
         handler.current(text);
       }, () => undefined);
+      return instance;
+    };
+    try {
+      try {
+        await attempt({ facingMode: "environment" });
+      } catch (first) {
+        const reason = first instanceof Error ? first.name + " " + first.message : "";
+        // Izin ditolak tidak perlu dicoba ulang; masalah constraint/kamera lain dicoba dengan kamera depan.
+        if (/NotAllowed|Permission|Security/i.test(reason)) throw first;
+        await stop();
+        setState("starting");
+        setHint("Kamera belakang tidak tersedia, mencoba kamera lain...");
+        await attempt({ facingMode: "user" });
+      }
       setState("scanning");
       setHint("Kamera aktif. Arahkan QR ke dalam kotak.");
     } catch (error) {
       await stop();
+      const name = error instanceof Error ? error.name : "";
       const message = error instanceof Error ? error.message : "";
       setHint("Kamera gagal diakses. Izinkan kamera di browser, atau cari nama tamu secara manual.");
-      toast.error(message.includes("NotAllowed") ? "Izin kamera ditolak oleh browser." : "Kamera tidak dapat diakses.");
+      if (/NotAllowed|Permission/i.test(name + message)) toast.error("Izin kamera ditolak. Buka pengaturan situs di browser lalu izinkan kamera.");
+      else if (/NotFound|DevicesNotFound/i.test(name + message)) toast.error("Kamera tidak ditemukan di perangkat ini.");
+      else if (/NotReadable|TrackStart/i.test(name + message)) toast.error("Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu lalu coba lagi.");
+      else toast.error("Kamera tidak dapat diakses.");
     }
-  }, [stop]);
+  }, [state, stop]);
 
   useEffect(() => () => { void stop(); }, [stop]);
 
