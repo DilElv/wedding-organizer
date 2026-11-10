@@ -19,7 +19,7 @@ const pages: Record<string, Block[]> = {
   layanan: [{ type: "entity", key: "services", intro: "Tampil di Beranda dan halaman Layanan. Urutan di sini adalah urutan di website." }],
   paket: [{ type: "entity", key: "packages", intro: "Paket yang ditandai unggulan tampil menonjol. Daftar manfaat otomatis menjadi tabel perbandingan." }],
   portofolio: [{ type: "entity", key: "portfolio", intro: "Tandai unggulan untuk menampilkan proyek di Beranda. Tiap proyek punya halaman cerita sendiri." }],
-  galeri: [{ type: "gallery-upload" }, { type: "entity", key: "gallery", intro: "Kategori dipakai sebagai tombol filter di halaman Galeri." }],
+  galeri: [{ type: "profile", key: "galeri" }, { type: "gallery-upload" }, { type: "entity", key: "gallery", intro: "Kategori dipakai sebagai tombol filter di halaman Galeri." }],
   testimoni: [{ type: "entity", key: "testimonials", intro: "Hanya masukkan testimoni asli dari klien. Tandai unggulan untuk dijadikan kutipan besar di Beranda." }],
   faq: [{ type: "entity", key: "faqs", intro: "Tampil di halaman Testimoni & FAQ dan Paket & Harga." }],
   kontak: [{ type: "profile", key: "kontak" }, { type: "entity", key: "socials", intro: "Tampil di footer dan halaman Kontak." }],

@@ -6,11 +6,15 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 export type GalleryItem = { id: string; src: string; alt: string; caption?: string | null; category?: string | null };
 
 // Galeri masonry dengan filter kategori dan lightbox yang bisa dioperasikan keyboard maupun geser jari.
-export function GalleryGrid({ items, filter = true }: { items: GalleryItem[]; filter?: boolean }) {
-  const categories = useMemo(() => Array.from(new Set(items.map((item) => item.category).filter((c): c is string => Boolean(c)))), [items]);
+export function GalleryGrid({ items, filter = true, order = [] }: { items: GalleryItem[]; filter?: boolean; order?: string[] }) {
+  // Urutan kategori mengikuti daftar dari dashboard; kategori lain yang dipakai foto menyusul di belakang.
+  const categories = useMemo(() => {
+    const used = new Set(items.map((item) => item.category?.trim()).filter((c): c is string => Boolean(c)));
+    return [...order.filter((c) => used.has(c)), ...[...used].filter((c) => !order.includes(c))];
+  }, [items, order]);
   const [active, setActive] = useState<string>("Semua");
   const [index, setIndex] = useState<number | null>(null);
-  const visible = useMemo(() => (active === "Semua" ? items : items.filter((item) => item.category === active)), [items, active]);
+  const visible = useMemo(() => (active === "Semua" ? items : items.filter((item) => item.category?.trim() === active)), [items, active]);
 
   const close = useCallback(() => setIndex(null), []);
   const step = useCallback((delta: number) => setIndex((current) => (current === null ? current : (current + delta + visible.length) % visible.length)), [visible.length]);

@@ -213,6 +213,7 @@ model CompanyProfile {
   processTitle String?
   processIntro String?
   processSteps String?
+  galleryCategories String?
   services CompanyService[]
   packages CompanyPackage[]
   gallery CompanyGalleryImage[]

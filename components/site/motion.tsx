@@ -52,6 +52,8 @@ export function SiteMotion() {
     const cleanups: (() => void)[] = [];
 
     const ctx = gsap.context(() => {
+      // Bagian pertama tiap halaman tanpa blur: teks yang terlihat saat halaman dibuka harus langsung tajam.
+      const firstSection = document.querySelector("main section");
       // Judul: baris naik dari balik masker.
       gsap.utils.toArray<HTMLElement>("main :is(h1, h2, h3)").forEach((el) => {
         if (el.closest(".reveal, form, [data-words], [data-nosplit]")) { gsap.set(el, { visibility: "visible" }); return; }
@@ -69,8 +71,6 @@ export function SiteMotion() {
       });
 
       // Blok: pudar, naik, dan fokus.
-      // Bagian pertama tiap halaman tanpa blur: teks yang terlihat saat halaman dibuka harus langsung tajam.
-      const firstSection = document.querySelector("main section");
       gsap.utils.toArray<HTMLElement>("main .reveal").forEach((el) => {
         const delay = parseFloat(getComputedStyle(el).getPropertyValue("--d")) / 1000 || 0;
         const inHero = Boolean(el.closest("[data-hero-copy]"));
@@ -83,8 +83,12 @@ export function SiteMotion() {
       });
 
       // Keluar: blok memudar, naik, dan blur saat meninggalkan layar. Berbalik saat digulir naik.
+      // Di bagian pertama tanpa blur dan baru mulai saat digulir, agar teks tajam saat halaman dibuka.
       gsap.utils.toArray<HTMLElement>("main [data-exit]").forEach((el) => {
-        gsap.to(el, { autoAlpha: 0.05, y: -70, scale: 0.97, filter: "blur(10px)", ease: "none", scrollTrigger: { trigger: el, start: "bottom 40%", end: "bottom top", scrub: true } });
+        const top = Boolean(firstSection?.contains(el));
+        gsap.to(el, top
+          ? { autoAlpha: 0.05, y: -60, ease: "none", scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: true } }
+          : { autoAlpha: 0.05, y: -70, scale: 0.97, filter: "blur(10px)", ease: "none", scrollTrigger: { trigger: el, start: "bottom 40%", end: "bottom top", scrub: true } });
       });
 
       // Kata terisi mengikuti gulir.
@@ -102,7 +106,7 @@ export function SiteMotion() {
         gsap.from(hero, { yPercent: 18, autoAlpha: 0, duration: 1.6, ease: EASE, delay: start + 0.25 });
       }
       const heroCopy = document.querySelector<HTMLElement>("[data-hero-copy]");
-      if (heroCopy) gsap.to(heroCopy, { y: -120, autoAlpha: 0, filter: "blur(12px)", ease: "none", scrollTrigger: { trigger: heroCopy, start: "top top+=60", end: "bottom top", scrub: true } });
+      if (heroCopy) gsap.to(heroCopy, { y: -120, autoAlpha: 0, ease: "none", scrollTrigger: { trigger: heroCopy, start: "top top", end: "bottom top", scrub: true } });
 
       // Foto terbuka dari bawah, lalu gambar di dalamnya bergeser pelan.
       gsap.utils.toArray<HTMLElement>("main [data-clip]").forEach((el) => {

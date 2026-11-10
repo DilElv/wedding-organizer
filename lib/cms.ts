@@ -80,7 +80,7 @@ export const entities: Record<EntityKey, EntityConfig> = {
     fields: [
       { key: "imageUrl", label: "Foto", type: "image", required: true, wide: true },
       { key: "caption", label: "Keterangan", type: "text", max: 200 },
-      { key: "category", label: "Kategori", type: "text", max: 60, placeholder: "Dekorasi, Akad, Resepsi", hint: "Dipakai sebagai filter di halaman Galeri." },
+      { key: "category", label: "Kategori", type: "text", max: 60, placeholder: "Dekorasi", hint: "Tulis sama persis dengan salah satu nama di Kategori galeri." },
       { key: "altText", label: "Teks alternatif (SEO)", type: "text", max: 200, wide: true },
     ],
   },
@@ -133,7 +133,7 @@ export const entities: Record<EntityKey, EntityConfig> = {
   },
 };
 
-export type ProfileSectionKey = "beranda" | "bagian" | "tentang" | "kontak" | "seo";
+export type ProfileSectionKey = "beranda" | "bagian" | "galeri" | "tentang" | "kontak" | "seo";
 
 export const profileSections: Record<ProfileSectionKey, { label: string; description: string; fields: Field[] }> = {
   beranda: {
@@ -166,6 +166,13 @@ export const profileSections: Record<ProfileSectionKey, { label: string; descrip
       { key: "processTitle", label: "Judul bagian Alur kerja", type: "text", max: 160, placeholder: "Dari obrolan pertama sampai hari-H", wide: true },
       { key: "processIntro", label: "Pengantar bagian Alur kerja", type: "textarea", max: 400, wide: true },
       { key: "processSteps", label: "Langkah alur kerja", type: "lines", max: 2000, hint: "Satu langkah per baris. Format: Judul | Penjelasan. Kosongkan untuk memakai 4 langkah bawaan.", wide: true },
+    ],
+  },
+  galeri: {
+    label: "Kategori galeri",
+    description: "Kategori tampil sebagai menu filter di halaman Galeri, sesuai urutan di sini. Kategori tanpa foto tidak ditampilkan.",
+    fields: [
+      { key: "galleryCategories", label: "Daftar kategori", type: "lines", max: 1000, placeholder: "Dekorasi\nAkad\nResepsi", hint: "Satu kategori per baris. Lalu isi kolom Kategori pada tiap foto dengan nama yang sama persis.", wide: true },
     ],
   },
   tentang: {

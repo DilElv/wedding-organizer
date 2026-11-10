@@ -46,7 +46,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   }
   const [first, ...rest] = site.brandName.split(" ");
   const wa = whatsappLink(site.whatsappNumber, site.whatsappMessage);
-  const items = site.menu.filter((item) => item.isVisible).map((item) => ({ label: item.label, path: item.path }));
+  // Portofolio tidak lagi tampil di menu; karya ditampilkan lewat Galeri.
+  const items = site.menu.filter((item) => item.isVisible && item.path !== "/portofolio").map((item) => ({ label: item.label, path: item.path }));
   return (
     <div className="site min-h-screen bg-pearl text-ink">
       {/* Dipasang sebelum konten tampil supaya animasi masuk tidak berkedip. Tirai pembuka hanya sekali per sesi. */}

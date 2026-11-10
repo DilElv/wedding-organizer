@@ -5,7 +5,7 @@ import { whatsappLink } from "@/lib/javiera";
 // Footer: nama merek besar sebagai penutup, lalu tiga kolom ringkas. Di HP menjadi dua kolom rapat.
 export function SiteFooter({ site }: { site: SiteData }) {
   const wa = whatsappLink(site.whatsappNumber, site.whatsappMessage);
-  const menu = site.menu.filter((item) => item.isVisible);
+  const menu = site.menu.filter((item) => item.isVisible && item.path !== "/portofolio");
   const [first, ...rest] = site.brandName.split(" ");
   return (
     <footer className="site-footer on-dark bg-ink text-pearl">

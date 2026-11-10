@@ -41,7 +41,7 @@ export default async function HomePage() {
             ) : (
               <Link href="/kontak" data-magnetic className="btn-solid w-full sm:w-auto">{text(site.heroCtaLabel, "Konsultasi gratis")}</Link>
             )}
-            <Link href="/portofolio" data-magnetic className="btn-ghost w-full sm:w-auto">{text(site.heroSecondaryLabel, "Lihat portofolio")}</Link>
+            <Link href="/galeri" data-magnetic className="btn-ghost w-full sm:w-auto">{text(site.heroSecondaryLabel, "Lihat galeri")}</Link>
           </div>
         </div>
         <div data-hero className="hero-arch relative h-[80svh] min-h-[26rem] overflow-hidden sm:h-[92svh]">

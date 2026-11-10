@@ -15,8 +15,8 @@ const STEPS = ["Kebutuhan", "Acara", "Kontak"];
 function Submit({ dark }: { dark: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button disabled={pending} className={`${dark ? "btn-light" : "btn-solid"} flex-1 disabled:opacity-60`}>
-      {pending ? <><Loader2 size={18} className="animate-spin" aria-hidden /> Mengirim</> : <><MessageCircle size={18} aria-hidden /> Kirim dan lanjut ke WhatsApp</>}
+    <button disabled={pending} className={`${dark ? "btn-light" : "btn-solid"} min-w-0 flex-1 !px-4 text-[15px] disabled:opacity-60`}>
+      {pending ? <><Loader2 size={18} className="animate-spin" aria-hidden /> Mengirim</> : <><MessageCircle size={18} className="shrink-0" aria-hidden /> <span className="sm:hidden">Kirim ke WhatsApp</span><span className="hidden sm:inline">Kirim dan lanjut ke WhatsApp</span></>}
     </button>
   );
 }

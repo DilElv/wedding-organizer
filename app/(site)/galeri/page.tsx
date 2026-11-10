@@ -14,7 +14,8 @@ export default async function GalleryPage() {
         {site.gallery.length === 0 ? (
           <p className="text-center text-ink/60">Galeri sedang diperbarui.</p>
         ) : (
-          <GalleryGrid items={site.gallery.map((g) => ({ id: g.id, src: g.imageUrl, alt: g.altText || g.caption || "Karya Javiera Wedding", caption: g.caption, category: g.category }))} />
+          <GalleryGrid items={site.gallery.map((g) => ({ id: g.id, src: g.imageUrl, alt: g.altText || g.caption || "Karya Javiera Wedding", caption: g.caption, category: g.category }))}
+            order={(site.galleryCategories ?? "").split(/\r?\n/).map((c) => c.trim()).filter(Boolean)} />
         )}
       </section>
       <CtaBand site={site} source="galeri" />
