@@ -34,8 +34,8 @@ export async function saveMedia(file: File, folder: string, allowed: MediaKind[]
     name = `${id}.webp`;
     await sharp(bytes, { failOn: "none" })
       .rotate()
-      .resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
+      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 76, effort: 5, smartSubsample: true })
       .toFile(path.join(dir, name));
   } else {
     const ext = kind === "audio" ? (file.name.toLowerCase().endsWith(".wav") ? "wav" : "mp3") : (file.name.toLowerCase().endsWith(".webm") ? "webm" : file.name.toLowerCase().endsWith(".mov") ? "mov" : "mp4");

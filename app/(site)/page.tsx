@@ -80,7 +80,9 @@ export default async function HomePage() {
 
       {/* Layanan: di layar lebar bagian dipin dan kartu berjalan horizontal; di HP digeser jari. */}
       {site.services.length > 0 && (
-        <section data-bg="soft" data-hpin className="surface-soft overflow-hidden py-[4.5rem] md:py-28 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-20">
+        <section data-bg="soft" className="surface-soft overflow-hidden">
+          {/* Pin di elemen dalam: pembungkus pin GSAP tidak boleh mengapit node yang dilepas React saat pindah halaman. */}
+          <div data-hpin className="py-[4.5rem] md:py-28 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-20">
           <div className="wrap flex flex-wrap items-end justify-between gap-6">
             <SectionHead title={text(site.servicesTitle, "Satu tim untuk seluruh persiapan")} intro={text(site.servicesIntro, "Pilih satu layanan, atau serahkan semuanya kepada kami.")} />
             <Link href="/layanan" className="link-line reveal">Semua layanan</Link>
@@ -100,6 +102,7 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
+          </div>
           </div>
         </section>
       )}

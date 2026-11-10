@@ -69,10 +69,13 @@ export function SiteMotion() {
       });
 
       // Blok: pudar, naik, dan fokus.
+      // Bagian pertama tiap halaman tanpa blur: teks yang terlihat saat halaman dibuka harus langsung tajam.
+      const firstSection = document.querySelector("main section");
       gsap.utils.toArray<HTMLElement>("main .reveal").forEach((el) => {
         const delay = parseFloat(getComputedStyle(el).getPropertyValue("--d")) / 1000 || 0;
         const inHero = Boolean(el.closest("[data-hero-copy]"));
-        gsap.fromTo(el, { autoAlpha: 0, y: 46, filter: "blur(8px)" }, {
+        const sharp = Boolean(firstSection?.contains(el));
+        gsap.fromTo(el, { autoAlpha: 0, y: sharp ? 24 : 46, filter: sharp ? "blur(0px)" : "blur(8px)" }, {
           autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.2, ease: EASE, delay: inHero ? start + 0.35 + delay : delay,
           scrollTrigger: inHero ? undefined : { trigger: el, start: "top 90%", once: true },
           clearProps: "filter",

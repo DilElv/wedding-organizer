@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth";
 import { JAVIERA_DEFAULTS, getSite, text, whatsappLink } from "@/lib/javiera";
 import { SiteNav } from "@/components/site/nav";
 import { SiteFooter } from "@/components/site/footer";
-import { WhatsAppFab, type WaTopic } from "@/components/site/sticky-cta";
+import { WhatsAppFab } from "@/components/site/sticky-cta";
 import { SiteMotion } from "@/components/site/motion";
 import { Track } from "@/components/track";
 
@@ -26,19 +26,6 @@ export async function generateMetadata(): Promise<Metadata> {
 // dan cadangan: bila mesin gerak belum siap dalam 5 detik, konten ditampilkan tanpa animasi.
 const MOTION_BOOT = `(function(){var d=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('js-motion');try{if(!sessionStorage.getItem('jw-intro')){d.classList.add('intro-play');sessionStorage.setItem('jw-intro','1');setTimeout(function(){d.classList.remove('intro-play')},2600)}}catch(e){}setTimeout(function(){if(!d.classList.contains('motion-ready'))d.classList.add('motion-failed')},5000)})()`;
 
-// Pertanyaan siap kirim untuk tombol chat melayang.
-function waTopics(number: string | null, brand: string): WaTopic[] {
-  const hello = `Halo ${brand},`;
-  return [
-    { label: "Tanya harga dan isi paket", text: `${hello} saya ingin tahu harga dan isi paket wedding yang tersedia.` },
-    { label: "Cek ketersediaan tanggal", text: `${hello} apakah tanggal [isi tanggal] masih tersedia untuk acara pernikahan kami?` },
-    { label: "Konsultasi konsep pernikahan", text: `${hello} saya ingin konsultasi konsep pernikahan. Kapan bisa dijadwalkan?` },
-    { label: "Pertanyaan lain", text: `${hello} saya ingin bertanya.` },
-  ].flatMap((topic) => {
-    const href = whatsappLink(number, topic.text);
-    return href ? [{ label: topic.label, href }] : [];
-  });
-}
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const site = await getSite();
@@ -69,7 +56,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteNav items={items} brandFirst={first} brandRest={rest.join(" ") || "Wedding Organizer"} logoUrl={logo} whatsapp={wa} />
       <main id="isi" className="site-main">{children}</main>
       <SiteFooter site={site} />
-      <WhatsAppFab topics={waTopics(site.whatsappNumber, site.brandName)} />
+      <WhatsAppFab href={wa} />
       <SiteMotion />
       <Track />
     </div>
