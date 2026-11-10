@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Clock, ExternalLink, Mail, MapPin, MessageCircle } from "lucide-react";
+import { ExternalLink, MessageCircle } from "lucide-react";
 import { JAVIERA_DEFAULTS, getSite, text } from "@/lib/javiera";
 import { PageHero, wa } from "@/components/site/blocks";
 import { LeadForm } from "@/components/site/lead-form";
@@ -10,48 +10,52 @@ export default async function ContactPage() {
   const site = await getSite();
   const link = wa(site);
   const embed = site.mapsEmbedUrl && /^https:\/\//.test(site.mapsEmbedUrl) ? site.mapsEmbedUrl : null;
+  const details = [
+    site.officeAddress && { label: site.officeName || "Kantor", value: site.officeAddress },
+    site.officeHours && { label: "Jam operasional", value: site.officeHours },
+    site.email && { label: "Email", value: site.email, href: `mailto:${site.email}` },
+  ].filter(Boolean) as { label: string; value: string; href?: string }[];
+
   return (
     <>
       <PageHero crumb="Kontak" title="Mari ngobrol tentang hari Anda" intro={text(site.contactIntro, JAVIERA_DEFAULTS.contactIntro)} />
 
-      <section className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:py-24 lg:grid-cols-[1fr_1.1fr] lg:gap-20 lg:px-8">
-        <div className="order-2 lg:order-1">
+      <section data-bg="pearl" className="wrap section grid gap-12 lg:grid-cols-[1.15fr_.85fr] lg:gap-20">
+        <div className="reveal">
+          <LeadForm source="kontak" packages={site.packages.map((p) => p.title)} />
+        </div>
+
+        <div className="reveal" style={{ ["--d" as string]: "120ms" }}>
           {link && (
-            <a href={link} target="_blank" rel="noopener noreferrer" data-track="whatsapp"
-              className="group flex items-center gap-5 rounded-3xl bg-ink p-6 text-pearl shadow-gold transition-transform hover:-translate-y-1 sm:p-8">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gold text-ink"><MessageCircle size={26} aria-hidden /></span>
-              <span>
-                <span className="block font-sdisplay text-2xl sm:text-3xl">Chat WhatsApp</span>
-                <span className="block text-pearl/70">Respon tercepat. {site.whatsappNumber}</span>
+            <a href={link} target="_blank" rel="noopener noreferrer" data-track="whatsapp" className="on-dark group flex items-center gap-5 rounded-[24px] bg-ink p-6 text-pearl transition-colors hover:bg-ink-3 sm:p-7">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pearl text-ink"><MessageCircle size={22} aria-hidden /></span>
+              <span className="min-w-0">
+                <span className="display block text-2xl">Chat WhatsApp</span>
+                <span className="block truncate text-pearl/65">Balasan tercepat, {site.whatsappNumber}</span>
               </span>
             </a>
           )}
-          <ul className="mt-10 space-y-6">
-            {site.officeAddress && (
-              <li className="flex gap-4"><MapPin className="mt-1 shrink-0 text-gold-deep" aria-hidden />
-                <div><p className="font-semibold">{site.officeName || "Kantor"}</p><p className="text-ink/70">{site.officeAddress}</p>
-                  {site.mapsUrl && <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-gold-deep underline underline-offset-4">Buka di Google Maps <ExternalLink size={14} aria-hidden /></a>}
+          {details.length > 0 && (
+            <dl className="mt-10 divide-y hairline border-y hairline">
+              {details.map((item) => (
+                <div key={item.label} className="grid gap-1 py-5 sm:grid-cols-[9rem_1fr] sm:gap-6">
+                  <dt className="text-sm text-ink/55">{item.label}</dt>
+                  <dd className="text-pretty">{item.href ? <a href={item.href} className="underline decoration-gold underline-offset-4">{item.value}</a> : item.value}</dd>
                 </div>
-              </li>
-            )}
-            {site.officeHours && <li className="flex gap-4"><Clock className="mt-1 shrink-0 text-gold-deep" aria-hidden /><div><p className="font-semibold">Jam operasional</p><p className="text-ink/70">{site.officeHours}</p></div></li>}
-            {site.email && <li className="flex gap-4"><Mail className="mt-1 shrink-0 text-gold-deep" aria-hidden /><div><p className="font-semibold">Email</p><a href={`mailto:${site.email}`} className="inline-flex min-h-10 items-center text-ink/70 underline underline-offset-4">{site.email}</a></div></li>}
-          </ul>
+              ))}
+            </dl>
+          )}
+          {site.mapsUrl && <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer" className="link-line mt-6">Buka di Google Maps <ExternalLink size={14} aria-hidden /></a>}
           {site.socials.length > 0 && (
             <ul className="mt-8 flex flex-wrap gap-2">
-              {site.socials.map((s) => <li key={s.id}><a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-gold px-5 text-sm hover:bg-gold">{s.platform}</a></li>)}
+              {site.socials.map((s) => <li key={s.id}><a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-ink/15 px-5 text-sm transition-colors hover:border-ink">{s.platform}</a></li>)}
             </ul>
           )}
           {embed && (
-            <div className="mt-10 overflow-hidden rounded-2xl border hairline">
-              <iframe src={embed} title={`Peta lokasi ${site.brandName}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-72 w-full border-0" />
+            <div className="mt-10 overflow-hidden rounded-[20px] border hairline">
+              <iframe src={embed} title={`Peta lokasi ${site.brandName}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-64 w-full border-0 sm:h-72" />
             </div>
           )}
-        </div>
-        <div className="order-1 rounded-3xl border hairline bg-white p-6 shadow-soft sm:p-10 lg:order-2">
-          <h2 className="text-3xl sm:text-4xl">Minta konsultasi gratis</h2>
-          <p className="mb-8 mt-3 text-ink/65">Kami membalas lewat WhatsApp pada jam kerja.</p>
-          <LeadForm source="kontak" packages={site.packages.map((p) => p.title)} />
         </div>
       </section>
     </>

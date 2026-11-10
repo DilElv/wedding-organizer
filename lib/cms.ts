@@ -66,6 +66,8 @@ export const entities: Record<EntityKey, EntityConfig> = {
       { key: "badge", label: "Lencana", type: "text", max: 60, placeholder: "Paling dipilih" },
       { key: "price", label: "Harga", type: "text", max: 80, placeholder: "Rp 35.000.000" },
       { key: "priceLabel", label: "Keterangan harga", type: "text", max: 80, placeholder: "mulai dari" },
+      { key: "priceMin", label: "Harga untuk saran paket (juta rupiah)", type: "number", placeholder: "45", hint: "Angka saja dalam juta, misalnya 45 untuk Rp 45 juta. Dipakai mencocokkan budget pengunjung. Kosongkan untuk membaca dari kolom Harga." },
+      { key: "capacity", label: "Kapasitas tamu maksimal", type: "number", placeholder: "500", hint: "Paket tidak disarankan bila tamu pengunjung melebihi angka ini. Kosongkan bila tidak dibatasi." },
       { key: "description", label: "Deskripsi singkat", type: "textarea", max: 700, wide: true },
       { key: "benefits", label: "Manfaat paket", type: "lines", max: 3000, hint: "Satu manfaat per baris. Daftar yang sama dipakai untuk tabel perbandingan paket.", wide: true },
       { key: "coverImage", label: "Foto paket", type: "image", wide: true },
@@ -131,7 +133,7 @@ export const entities: Record<EntityKey, EntityConfig> = {
   },
 };
 
-export type ProfileSectionKey = "beranda" | "tentang" | "kontak" | "seo";
+export type ProfileSectionKey = "beranda" | "bagian" | "tentang" | "kontak" | "seo";
 
 export const profileSections: Record<ProfileSectionKey, { label: string; description: string; fields: Field[] }> = {
   beranda: {
@@ -139,7 +141,8 @@ export const profileSections: Record<ProfileSectionKey, { label: string; descrip
     description: "Bagian pertama yang dilihat calon klien. Judul singkat dan satu tindakan jelas mengubah pengunjung menjadi percakapan WhatsApp.",
     fields: [
       { key: "brandName", label: "Nama brand", type: "text", required: true, max: 100 },
-      { key: "logoUrl", label: "Logo", type: "image", wide: true },
+      { key: "logoUrl", label: "Logo", type: "image", hint: "Kosongkan untuk memakai logo emas Javiera bawaan.", wide: true },
+      { key: "tagline", label: "Tagline singkat", type: "textarea", max: 300, hint: "Tampil di footer dan di bawah judul halaman Tentang Kami.", wide: true },
       { key: "heroTitle", label: "Judul utama", type: "textarea", max: 220, hint: "Maksimal 7 kata terbaca paling kuat.", wide: true },
       { key: "heroSubtitle", label: "Kalimat pendukung", type: "textarea", max: 600, wide: true },
       { key: "heroCtaLabel", label: "Teks tombol utama", type: "text", max: 60 },
@@ -149,6 +152,20 @@ export const profileSections: Record<ProfileSectionKey, { label: string; descrip
       { key: "ctaTitle", label: "Judul ajakan di bagian bawah", type: "text", max: 160, wide: true },
       { key: "ctaSubtitle", label: "Kalimat ajakan", type: "textarea", max: 400, wide: true },
       { key: "isPublished", label: "Tayangkan website ke publik", type: "bool", wide: true },
+    ],
+  },
+  bagian: {
+    label: "Judul bagian di Beranda",
+    description: "Judul dan kalimat pengantar tiap bagian di Beranda. Kosongkan untuk memakai teks bawaan.",
+    fields: [
+      { key: "servicesTitle", label: "Judul bagian Layanan", type: "text", max: 160, placeholder: "Satu tim untuk seluruh persiapan", wide: true },
+      { key: "servicesIntro", label: "Pengantar bagian Layanan", type: "textarea", max: 400, wide: true },
+      { key: "portfolioTitle", label: "Judul bagian Portofolio", type: "text", max: 160, placeholder: "Pernikahan yang kami rayakan", wide: true },
+      { key: "packagesTitle", label: "Judul bagian Paket", type: "text", max: 160, placeholder: "Paket dengan harga terbuka", wide: true },
+      { key: "packagesIntro", label: "Pengantar bagian Paket", type: "textarea", max: 400, wide: true },
+      { key: "processTitle", label: "Judul bagian Alur kerja", type: "text", max: 160, placeholder: "Dari obrolan pertama sampai hari-H", wide: true },
+      { key: "processIntro", label: "Pengantar bagian Alur kerja", type: "textarea", max: 400, wide: true },
+      { key: "processSteps", label: "Langkah alur kerja", type: "lines", max: 2000, hint: "Satu langkah per baris. Format: Judul | Penjelasan. Kosongkan untuk memakai 4 langkah bawaan.", wide: true },
     ],
   },
   tentang: {

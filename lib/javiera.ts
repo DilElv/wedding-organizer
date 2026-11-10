@@ -75,6 +75,22 @@ export function packageBenefits(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : [];
 }
 
+// Langkah alur kerja dari dashboard: satu baris "Judul | Penjelasan". Kosong berarti pakai langkah bawaan.
+export const DEFAULT_STEPS = [
+  { title: "Konsultasi", body: "Kami mendengar cerita, budget, dan bayangan Anda tentang hari itu. Gratis, tanpa komitmen." },
+  { title: "Konsep dan anggaran", body: "Moodboard, rincian biaya, dan jadwal kerja dirangkum jelas sebelum Anda memutuskan." },
+  { title: "Persiapan", body: "Vendor, dekorasi, rundown, dan geladi kami kelola. Anda cukup memberi persetujuan." },
+  { title: "Hari pernikahan", body: "Tim kami berjaga dari pagi, supaya Anda dan keluarga bisa menikmati setiap momen." },
+];
+
+export function parseSteps(value: string | null | undefined) {
+  const steps = (value ?? "").split(/\r?\n/).map((line) => {
+    const [title, ...rest] = line.split("|");
+    return { title: title.trim(), body: rest.join("|").trim() };
+  }).filter((step) => step.title);
+  return steps.length ? steps : DEFAULT_STEPS;
+}
+
 export type StatItem = { value: string; label: string };
 
 export function parseStats(value: unknown): StatItem[] {

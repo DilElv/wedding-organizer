@@ -30,45 +30,45 @@ export default async function PortfolioDetailPage({ params }: Props) {
 
   return (
     <>
-      <section className="relative isolate bg-ink text-pearl">
-        <div className="mx-auto grid max-w-7xl items-end gap-10 px-5 pb-16 pt-10 sm:pt-14 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:px-8 lg:pb-24">
+      <section className="border-b hairline">
+        <div className="wrap grid items-end gap-10 pb-12 pt-24 sm:pt-32 md:grid-cols-[1fr_1.1fr] md:gap-12 lg:gap-16 lg:pb-20 lg:pt-40">
           <div className="pb-2">
-            <Link href="/portofolio" className="inline-flex min-h-11 items-center gap-2 text-sm text-pearl/70 hover:text-gold-soft"><ArrowLeft size={16} aria-hidden /> Semua portofolio</Link>
+            <Link href="/portofolio" className="inline-flex min-h-11 items-center gap-2 text-sm text-ink/60 hover:text-ink"><ArrowLeft size={16} aria-hidden /> Semua portofolio</Link>
             <h1 className="rise mt-6 text-balance text-[clamp(2.4rem,6vw,4.8rem)] leading-[1.04]">{project.title}</h1>
-            {project.summary && <p className="rise-2 mt-6 max-w-lg text-pretty text-lg text-pearl/75">{project.summary}</p>}
-            <dl className="rise-3 mt-8 flex flex-wrap gap-x-8 gap-y-3 text-pearl/80">
-              {project.location && <div className="flex items-center gap-2"><dt className="sr-only">Lokasi</dt><MapPin size={17} className="text-gold" aria-hidden /><dd>{project.location}</dd></div>}
-              {project.dateLabel && <div className="flex items-center gap-2"><dt className="sr-only">Waktu</dt><CalendarDays size={17} className="text-gold" aria-hidden /><dd>{project.dateLabel}</dd></div>}
-              {project.category && <div><dt className="sr-only">Jenis acara</dt><dd className="rounded-full border border-gold px-4 py-1 text-sm text-gold-soft">{project.category}</dd></div>}
+            {project.summary && <p className="rise-2 mt-6 max-w-lg text-pretty text-lg text-ink/70">{project.summary}</p>}
+            <dl className="rise-3 mt-8 flex flex-wrap gap-x-8 gap-y-3 text-ink/75">
+              {project.location && <div className="flex items-center gap-2"><dt className="sr-only">Lokasi</dt><MapPin size={17} className="text-gold-deep" aria-hidden /><dd>{project.location}</dd></div>}
+              {project.dateLabel && <div className="flex items-center gap-2"><dt className="sr-only">Waktu</dt><CalendarDays size={17} className="text-gold-deep" aria-hidden /><dd>{project.dateLabel}</dd></div>}
+              {project.category && <div><dt className="sr-only">Jenis acara</dt><dd className="rounded-full border border-ink/15 px-4 py-1 text-sm">{project.category}</dd></div>}
             </dl>
           </div>
-          <Photo src={cover} alt={project.title} priority className="aspect-[4/3] w-full shadow-gold" />
+          <Photo src={cover} alt={project.title} priority parallax className="rise-2 aspect-[4/3] w-full rounded-[20px]" />
         </div>
       </section>
 
       {paragraphs.length > 0 && (
-        <section className="mx-auto max-w-3xl space-y-6 px-5 py-20 text-pretty text-lg leading-relaxed text-ink/80 sm:py-28">
-          {paragraphs.map((paragraph, i) => <p key={i} className={i === 0 ? "font-sdisplay text-[clamp(1.4rem,2.6vw,2rem)] leading-snug text-ink" : ""}>{paragraph}</p>)}
+        <section data-bg="pearl" className="wrap section max-w-3xl space-y-6 text-pretty text-lg leading-relaxed text-ink/75">
+          {paragraphs.map((paragraph, i) => <p key={i} className={i === 0 ? "display text-[clamp(1.5rem,2.8vw,2.1rem)] leading-snug text-ink" : ""}>{paragraph}</p>)}
         </section>
       )}
 
       {project.images.length > 0 && (
-        <section className="mx-auto max-w-7xl px-5 pb-20 sm:pb-28 lg:px-8">
+        <section className="wrap pb-16 sm:pb-24">
           <GalleryGrid filter={false} items={project.images.map((src, i) => ({ id: `${project.id}-${i}`, src, alt: `${project.title}, foto ${i + 1}` }))} />
         </section>
       )}
 
       {link && (
-        <section className="border-y hairline bg-pearl-2 py-14 text-center">
-          <p className="font-sdisplay text-2xl sm:text-3xl">Suka dengan cerita ini?</p>
-          <a href={link} target="_blank" rel="noopener noreferrer" data-track="whatsapp" className="btn-gold mt-6"><MessageCircle size={18} aria-hidden /> Rancang hari Anda bersama kami</a>
+        <section data-bg="blush" className="surface-blush px-5 py-20 text-center">
+          <p className="display text-2xl sm:text-3xl">Suka dengan cerita ini?</p>
+          <a href={link} target="_blank" rel="noopener noreferrer" data-track="whatsapp" className="btn-solid mt-6"><MessageCircle size={18} aria-hidden /> Rancang hari Anda bersama kami</a>
         </section>
       )}
 
       {next && next.id !== project.id && (
-        <Link href={`/portofolio/${next.slug}`} className="group block bg-ink py-14 text-center text-pearl">
-          <span className="text-sm text-pearl/60">Proyek berikutnya</span>
-          <span className="mt-2 flex items-center justify-center gap-3 font-sdisplay text-3xl transition-colors group-hover:text-gold-soft sm:text-5xl">{next.title} <ArrowRight aria-hidden /></span>
+        <Link href={`/portofolio/${next.slug}`} className="group block border-t hairline px-5 py-16 text-center">
+          <span className="text-sm text-ink/55">Proyek berikutnya</span>
+          <span className="display mt-2 flex items-center justify-center gap-3 text-3xl transition-colors group-hover:text-gold-deep sm:text-5xl">{next.title} <ArrowRight aria-hidden /></span>
         </Link>
       )}
       <CtaBand site={site} source={`portofolio-${project.slug}`} />

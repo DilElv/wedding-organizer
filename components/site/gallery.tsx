@@ -36,7 +36,7 @@ export function GalleryGrid({ items, filter = true }: { items: GalleryItem[]; fi
         <div role="group" aria-label="Filter kategori" className="no-scrollbar -mx-5 mb-10 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
           {["Semua", ...categories].map((category) => (
             <button key={category} type="button" onClick={() => setActive(category)} aria-pressed={active === category}
-              className={`min-h-11 shrink-0 rounded-full border px-5 text-sm transition-colors ${active === category ? "border-gold bg-gold text-ink" : "hairline text-ink/75 hover:border-gold"}`}>
+              className={`min-h-11 shrink-0 rounded-full border px-5 text-sm transition-colors ${active === category ? "border-ink bg-ink text-pearl" : "border-ink/15 text-ink/75 hover:border-ink/50"}`}>
               {category}
             </button>
           ))}
@@ -45,7 +45,7 @@ export function GalleryGrid({ items, filter = true }: { items: GalleryItem[]; fi
       <ul className="columns-2 gap-3 sm:gap-4 lg:columns-3">
         {visible.map((item, i) => (
           <li key={item.id} className="mb-3 break-inside-avoid sm:mb-4">
-            <button type="button" onClick={() => setIndex(i)} aria-label={`Perbesar foto: ${item.caption || item.alt}`} className="group relative block w-full overflow-hidden rounded-sm bg-ink-2">
+            <button type="button" onClick={() => setIndex(i)} aria-label={`Perbesar foto: ${item.caption || item.alt}`} className="group relative block w-full overflow-hidden rounded-[14px] bg-ink-2">
               <img src={item.src} alt={item.alt} loading="lazy" decoding="async" className="w-full transition-transform duration-700 group-hover:scale-[1.04]" />
               {item.caption && (
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 to-transparent p-4 pt-12 text-left text-sm text-pearl opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 max-sm:opacity-100">{item.caption}</span>
@@ -56,7 +56,7 @@ export function GalleryGrid({ items, filter = true }: { items: GalleryItem[]; fi
       </ul>
 
       {current && (
-        <div role="dialog" aria-modal="true" aria-label="Pratinjau foto" className="fixed inset-0 z-[70] flex flex-col bg-ink/95 text-pearl backdrop-blur"
+        <div role="dialog" aria-modal="true" aria-label="Pratinjau foto" className="on-dark fixed inset-0 z-[70] flex flex-col bg-ink/95 text-pearl backdrop-blur"
           onClick={close} onTouchStart={(e) => setTouch(e.touches[0].clientX)}
           onTouchEnd={(e) => { if (touch !== null) { const dx = e.changedTouches[0].clientX - touch; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); } setTouch(null); }}>
           <div className="flex items-center justify-between p-4">

@@ -14,24 +14,24 @@ export default async function AboutPage() {
     <>
       <PageHero crumb="Tentang Kami" title={text(site.aboutTitle, JAVIERA_DEFAULTS.aboutTitle)} intro={site.tagline} />
 
-      <section className="mx-auto grid max-w-7xl gap-14 px-5 py-20 sm:py-28 lg:grid-cols-[.9fr_1.1fr] lg:gap-24 lg:px-8">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <Photo src={site.aboutImage} alt={`Tim ${site.brandName}`} shape="arch" className="mx-auto aspect-[4/5] max-w-md" />
+      <section data-bg="pearl" className="wrap section grid gap-12 md:grid-cols-[.9fr_1.1fr] md:gap-16 lg:gap-24">
+        <div className="md:sticky md:top-28 md:self-start">
+          <Photo src={site.aboutImage} alt={`Tim ${site.brandName}`} shape="arch" clip parallax className="mx-auto aspect-[4/5] w-full max-w-md" />
         </div>
-        <div className="space-y-6 text-pretty text-lg leading-relaxed text-ink/80">
+        <div className="reveal space-y-6 text-pretty text-lg leading-relaxed text-ink/75" style={{ ["--d" as string]: "120ms" }}>
           {paragraphs.map((paragraph, i) => (
-            <p key={i} className={i === 0 ? "font-sdisplay text-[clamp(1.4rem,2.6vw,2rem)] leading-snug text-ink" : ""}>{paragraph}</p>
+            <p key={i} data-words={i === 0 || undefined} className={i === 0 ? "display text-[clamp(1.5rem,2.8vw,2.1rem)] leading-snug text-ink" : ""}>{paragraph}</p>
           ))}
         </div>
       </section>
 
       {stats.length > 0 && (
-        <section className="bg-ink py-16 text-pearl sm:py-20">
-          <dl className="mx-auto grid max-w-7xl grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-10 px-5 lg:px-8">
+        <section data-bg="soft" className="surface-soft py-16 sm:py-24">
+          <dl className="wrap grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
             {stats.map((stat) => (
-              <div key={stat.label} className="flex flex-col-reverse border-l-2 border-gold pl-6">
-                <dt className="mt-2 text-pearl/70">{stat.label}</dt>
-                <dd className="gold-text font-sdisplay text-5xl leading-none sm:text-6xl">{stat.value}</dd>
+              <div key={stat.label} className="reveal flex flex-col-reverse border-l border-gold pl-5">
+                <dt className="mt-2 text-sm text-ink/60 sm:text-base">{stat.label}</dt>
+                <dd className="display text-[clamp(2.4rem,7vw,4rem)] leading-none" data-count={stat.value}>{stat.value}</dd>
               </div>
             ))}
           </dl>
@@ -39,17 +39,16 @@ export default async function AboutPage() {
       )}
 
       {site.values.length > 0 && (
-        <section className="mx-auto max-w-7xl px-5 py-20 sm:py-28 lg:px-8">
+        <section data-bg="pearl" className="wrap section">
           <SectionHead title="Cara kami bekerja" intro="Nilai yang kami pegang di setiap pernikahan, sebesar apa pun acaranya." />
-          <ol className="mt-16 grid gap-x-16 gap-y-2 md:grid-cols-2">
+          <ul className="mt-10 grid gap-x-16 sm:mt-14 md:grid-cols-2">
             {site.values.map((value, i) => (
-              <li key={value.id} className={`reveal border-t hairline py-8 ${i % 2 ? "md:mt-14" : ""}`}>
-                <span className="font-sdisplay text-5xl text-gold/70">{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="mt-3 text-2xl sm:text-3xl">{value.title}</h3>
+              <li key={value.id} className="reveal border-t hairline py-7" style={{ ["--d" as string]: `${(i % 2) * 90}ms` }}>
+                <h3 className="text-2xl sm:text-3xl">{value.title}</h3>
                 <p className="mt-3 max-w-md text-pretty text-ink/70">{value.description}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
       )}
 

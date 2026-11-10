@@ -10,7 +10,7 @@ export default async function PortfolioPage() {
   return (
     <>
       <PageHero crumb="Portofolio" title="Cerita dari hari-hari yang kami rayakan" intro="Setiap pernikahan punya karakter sendiri. Berikut beberapa yang pernah kami tangani." />
-      <section className="mx-auto max-w-7xl px-5 py-20 sm:py-28 lg:px-8">
+      <section data-bg="pearl" className="wrap section">
         {site.portfolio.length === 0 ? (
           <p className="text-center text-ink/60">Portofolio sedang kami susun. Hubungi kami untuk melihat contoh karya.</p>
         ) : (

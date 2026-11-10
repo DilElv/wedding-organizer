@@ -52,8 +52,11 @@ async function readField(form: FormData, field: Field, folder: string, existing?
     case "bool":
       return raw === "on";
     case "number": {
+      // Kosong berarti "tidak diisi" (null), bukan nol.
+      if (raw === null || String(raw).trim() === "") return null;
       const n = Number(raw);
-      return Number.isFinite(n) ? Math.trunc(n) : 0;
+      if (!Number.isFinite(n) || n < 0) throw new Error(`${label} harus angka positif.`);
+      return Math.min(Math.trunc(n), 2_000_000_000);
     }
     case "image": {
       const file = form.get(`${field.key}__file`);

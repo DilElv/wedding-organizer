@@ -205,6 +205,14 @@ model CompanyProfile {
   ctaSubtitle String?
   contactIntro String?
   stats Json @default("[]")
+  servicesTitle String?
+  servicesIntro String?
+  portfolioTitle String?
+  packagesTitle String?
+  packagesIntro String?
+  processTitle String?
+  processIntro String?
+  processSteps String?
   services CompanyService[]
   packages CompanyPackage[]
   gallery CompanyGalleryImage[]
@@ -255,6 +263,8 @@ model CompanyPackage {
   badge String?
   coverImage String?
   whatsappMessage String?
+  priceMin Int?
+  capacity Int?
   sortOrder Int @default(0)
   isHighlighted Boolean @default(false)
   isPublished Boolean @default(true)
@@ -336,6 +346,9 @@ model LeadInquiry {
   eventDate String?
   budget String?
   packageInterest String?
+  guestCount Int?
+  needs String[] @default([])
+  suggested String?
   message String?
   source String?
   status LeadStatus @default(NEW)

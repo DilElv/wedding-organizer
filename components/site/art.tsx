@@ -52,23 +52,20 @@ export function ArchOutline({ className = "", style }: { className?: string; sty
   );
 }
 
-// Bingkai foto: memakai foto dari CMS bila ada, bila belum ada tampil karya ornamen agar halaman tetap utuh.
+// Bingkai foto: memakai foto dari CMS bila ada. Bila belum ada, tampil bidang gradien lembut agar tata letak tetap utuh.
 export function Photo({
-  src, alt, className = "", imgClassName = "", shape = "rect", priority = false, sizes = "(min-width: 1024px) 50vw, 100vw", position,
+  src, alt, className = "", imgClassName = "", shape = "rect", priority = false, sizes = "(min-width: 1024px) 50vw, 100vw", position, clip = false, parallax = false,
 }: {
   src?: string | null; alt: string; className?: string; imgClassName?: string; shape?: "rect" | "arch"; priority?: boolean; sizes?: string; position?: string;
+  clip?: boolean; parallax?: boolean; // clip: terbuka dari bawah saat terlihat. parallax: gambar bergeser pelan di dalam bingkai.
 }) {
-  const radius = shape === "arch" ? "rounded-t-[999px] rounded-b-[2px]" : "rounded-[2px]";
+  const radius = shape === "arch" ? "rounded-t-[999px]" : "";
   return (
-    <div className={`relative isolate overflow-hidden bg-ink-2 ${radius} ${className}`}>
+    <div data-clip={clip || undefined} className={`relative isolate overflow-hidden bg-pearl-2 ${radius} ${className}`}>
       {src ? (
-        <img src={src} alt={alt} sizes={sizes} loading={priority ? "eager" : "lazy"} decoding="async" className={`h-full w-full object-cover ${imgClassName}`} style={position ? { objectPosition: position } : undefined} />
+        <img data-parallax={parallax || undefined} src={src} alt={alt} sizes={sizes} loading={priority ? "eager" : "lazy"} decoding="async" className={`h-full w-full object-cover ${imgClassName}`} style={position ? { objectPosition: position } : undefined} />
       ) : (
-        <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(120%_90%_at_50%_0%,var(--j-ink-3),var(--j-ink)_70%)] text-gold" role="img" aria-label={alt}>
-          <Sprig className="absolute bottom-0 left-[8%] h-[78%] w-auto opacity-40" />
-          <Sprig className="absolute bottom-0 right-[8%] h-[64%] w-auto -scale-x-100 opacity-30" />
-          <Rings className="relative w-1/3 max-w-32 opacity-80" />
-        </div>
+        <div className="absolute inset-0 bg-[linear-gradient(150deg,var(--j-blush),var(--j-pearl-2)_55%,rgb(var(--j-gold-soft-rgb)/.6))]" role="img" aria-label={alt} />
       )}
     </div>
   );

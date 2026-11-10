@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 type Block = { type: "profile"; key: ProfileSectionKey } | { type: "entity"; key: EntityKey; intro?: string } | { type: "gallery-upload" } | { type: "leads" };
 
 const pages: Record<string, Block[]> = {
-  beranda: [{ type: "profile", key: "beranda" }],
+  beranda: [{ type: "profile", key: "beranda" }, { type: "profile", key: "bagian" }],
   tentang: [{ type: "profile", key: "tentang" }, { type: "entity", key: "values", intro: "Tampil di halaman Tentang Kami sebagai nilai kerja Javiera." }],
   layanan: [{ type: "entity", key: "services", intro: "Tampil di Beranda dan halaman Layanan. Urutan di sini adalah urutan di website." }],
   paket: [{ type: "entity", key: "packages", intro: "Paket yang ditandai unggulan tampil menonjol. Daftar manfaat otomatis menjadi tabel perbandingan." }],
@@ -26,6 +26,9 @@ const pages: Record<string, Block[]> = {
   pengaturan: [{ type: "entity", key: "menu", intro: "Ubah nama menu, urutan, atau sembunyikan halaman yang belum siap." }, { type: "profile", key: "seo" }],
   "pesan-masuk": [{ type: "leads" }],
 };
+
+// Nama halaman asal formulir, sesuai nilai source dari situs publik.
+const SOURCE_LABEL: Record<string, string> = { beranda: "Beranda", kontak: "halaman Kontak", paket: "halaman Paket", paket_custom: "Cari paket sesuai budget", layanan: "halaman Layanan", tentang: "halaman Tentang", galeri: "halaman Galeri", testimoni: "halaman Testimoni", portofolio: "halaman Portofolio" };
 
 export default async function WebsiteSectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
@@ -111,7 +114,15 @@ async function Leads({ profileId, whatsappPrefix }: { profileId: string; whatsap
                     <span className="text-xs text-slate-400">{lead.createdAt.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</span>
                   </div>
                   <p className="mt-1 text-sm text-slate-600">{[lead.phone, lead.email, lead.eventDate && `Acara ${lead.eventDate}`, lead.packageInterest && `Paket ${lead.packageInterest}`, lead.budget].filter(Boolean).join(" · ")}</p>
-                  {lead.message && <p className="mt-2 text-sm text-slate-700">{lead.message}</p>}
+                  {(lead.guestCount || lead.needs.length > 0 || lead.suggested || lead.source) && (
+                    <dl className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                      {lead.source && <div className="rounded-full bg-slate-100 px-2.5 py-1"><dt className="sr-only">Sumber</dt><dd>Dari {SOURCE_LABEL[lead.source] ?? lead.source}</dd></div>}
+                      {lead.guestCount && <div className="rounded-full bg-slate-100 px-2.5 py-1"><dt className="sr-only">Tamu</dt><dd>{lead.guestCount.toLocaleString("id-ID")} tamu</dd></div>}
+                      {lead.needs.length > 0 && <div className="rounded-full bg-slate-100 px-2.5 py-1"><dt className="sr-only">Kebutuhan</dt><dd>{lead.needs.join(", ")}</dd></div>}
+                      {lead.suggested && <div className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-900"><dt className="inline">Saran paket: </dt><dd className="inline font-semibold">{lead.suggested}</dd></div>}
+                    </dl>
+                  )}
+                  {lead.message && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{lead.message}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {link && <a href={link} target="_blank" rel="noopener noreferrer" className="btn-primary !bg-emerald-600 !px-3 !py-2 text-sm"><MessageCircle size={16} /> Hubungi</a>}

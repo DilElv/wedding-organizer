@@ -10,7 +10,7 @@ export default async function GalleryPage() {
   return (
     <>
       <PageHero crumb="Galeri" title="Momen yang kami rangkai" intro="Dekorasi, suasana, dan detail kecil yang membuat hari pernikahan terasa utuh." />
-      <section className="mx-auto max-w-7xl px-5 py-16 sm:py-24 lg:px-8">
+      <section data-bg="pearl" className="wrap section">
         {site.gallery.length === 0 ? (
           <p className="text-center text-ink/60">Galeri sedang diperbarui.</p>
         ) : (
