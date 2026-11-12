@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Star, Trash2 } from "lucide-reac
 import { ActionForm } from "@/components/action-form";
 import { entities, type EntityKey } from "@/lib/cms";
 import { deleteEntity, moveEntity, saveEntity, toggleEntity } from "@/app/(dashboard)/website/actions";
+import { formatRupiah } from "@/lib/money";
 import { FieldInputs } from "./fields";
 import { RowAction } from "./row-action";
 
@@ -41,8 +42,11 @@ export function CollectionManager({ entity, items, intro }: { entity: EntityKey;
         <ul className="divide-y">
           {items.map((item, index) => {
             const title = String(item[config.titleKey] ?? "") || "Tanpa judul";
-            const subtitle = config.subtitleKey ? String(item[config.subtitleKey] ?? "") : "";
-            const image = config.imageKey ? (item[config.imageKey] as string | null) : null;
+            const rawSub = config.subtitleKey ? item[config.subtitleKey] : null;
+            const discount = typeof item.discountPercent === "number" && item.discountPercent > 0 ? ` · diskon ${item.discountPercent}%` : "";
+            const subtitle = typeof rawSub === "number" ? `${formatRupiah(rawSub)}${discount}` : String(rawSub ?? "");
+            // Video tidak bisa jadi <img>: pakai poster.
+            const image = item.kind === "VIDEO" ? (item.posterUrl as string | null) : config.imageKey ? (item[config.imageKey] as string | null) : null;
             const visible = config.published ? Boolean(item[config.published]) : true;
             const featured = config.featured ? Boolean(item[config.featured]) : false;
             return (

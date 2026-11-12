@@ -3,13 +3,15 @@ import { ExternalLink, MessageCircle } from "lucide-react";
 import { JAVIERA_DEFAULTS, getSite, text } from "@/lib/javiera";
 import { PageHero, wa } from "@/components/site/blocks";
 import { LeadForm } from "@/components/site/lead-form";
+import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
 
 export const metadata: Metadata = { title: "Kontak", description: "Hubungi Javiera Wedding untuk konsultasi gratis lewat WhatsApp atau formulir." };
 
 export default async function ContactPage() {
   const site = await getSite();
   const link = wa(site);
-  const embed = site.mapsEmbedUrl && /^https:\/\//.test(site.mapsEmbedUrl) ? site.mapsEmbedUrl : null;
+  const embed = mapsEmbedUrl({ embed: site.mapsEmbedUrl, link: site.mapsUrl, address: site.officeAddress });
+  const openMaps = mapsOpenUrl({ link: site.mapsUrl, address: site.officeAddress });
   const details = [
     site.officeAddress && { label: site.officeName || "Kantor", value: site.officeAddress },
     site.officeHours && { label: "Jam operasional", value: site.officeHours },
@@ -45,7 +47,7 @@ export default async function ContactPage() {
               ))}
             </dl>
           )}
-          {site.mapsUrl && <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer" className="link-line mt-6">Buka di Google Maps <ExternalLink size={14} aria-hidden /></a>}
+          {openMaps && <a href={openMaps} target="_blank" rel="noopener noreferrer" className="link-line mt-6">Buka di Google Maps <ExternalLink size={14} aria-hidden /></a>}
           {site.socials.length > 0 && (
             <ul className="mt-8 flex flex-wrap gap-2">
               {site.socials.map((s) => <li key={s.id}><a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-ink/15 px-5 text-sm transition-colors hover:border-ink">{s.platform}</a></li>)}
@@ -53,7 +55,7 @@ export default async function ContactPage() {
           )}
           {embed && (
             <div className="mt-10 overflow-hidden rounded-[20px] border hairline">
-              <iframe src={embed} title={`Peta lokasi ${site.brandName}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-64 w-full border-0 sm:h-72" />
+              <iframe src={embed} title={`Peta lokasi ${site.brandName}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen className="aspect-[4/3] w-full border-0 sm:aspect-[16/10]" />
             </div>
           )}
         </div>

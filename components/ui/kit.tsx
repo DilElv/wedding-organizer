@@ -21,7 +21,7 @@ export function StatCard({ label, value, hint, icon: Icon, tone = "gold", href, 
         <p className="text-sm text-slate-500">{label}</p>
         <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tones[tone]}`}><Icon size={18} aria-hidden /></span>
       </div>
-      <p className="mt-3 text-[1.9rem] font-bold leading-none tracking-tight tabular-nums">{value}</p>
+      <p className="mt-3 text-[1.9rem] font-bold leading-tight tracking-tight tabular-nums">{value}</p>
       {hint && <p className="mt-2 text-xs text-slate-500">{hint}</p>}
     </>
   );

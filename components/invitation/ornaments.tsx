@@ -1,7 +1,12 @@
 import type { Design } from "./design";
+import { PremiumDivider } from "./art-premium";
+
+const PREMIUM_ORNAMENT = { moon: "celestial", petal: "bloom", batik: "javanese", fan: "artdeco" } as const;
+export const isPremiumOrnament = (kind: string): kind is keyof typeof PREMIUM_ORNAMENT => kind in PREMIUM_ORNAMENT;
 
 export function Ornament({ kind, className = "" }: { kind: Design["ornament"]; className?: string }) {
   if (kind === "none") return null;
+  if (isPremiumOrnament(kind)) return <PremiumDivider pack={PREMIUM_ORNAMENT[kind]} className={className} />;
   if (kind === "songket") return <SongketDivider className={className} />;
   if (kind === "leaf") return <LeafDivider className={className} />;
   if (kind === "line") return <LineDivider className={className} />;

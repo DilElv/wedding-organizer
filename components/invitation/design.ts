@@ -3,7 +3,7 @@
 
 import type { ArtPack } from "./art";
 
-export type TemplateKey = "MINANG" | "BOTANICAL" | "NOIR" | "MINIMAL" | "ROYAL" | "GARDEN";
+export type TemplateKey = "MINANG" | "BOTANICAL" | "NOIR" | "MINIMAL" | "ROYAL" | "GARDEN" | "CELESTIAL" | "BLOOM" | "JAVANESE" | "ART_DECO";
 
 export type Palette = {
   bg: string; surface: string; ink: string; muted: string; accent: string; deep: string; onDeep: string; btn: string; onBtn: string;
@@ -13,7 +13,7 @@ export type Design = {
   palette: Palette;
   fonts: { display: string; body: string; script: string };
   radius: "none" | "soft" | "round";
-  ornament: "none" | "songket" | "leaf" | "noir" | "line";
+  ornament: "none" | "songket" | "leaf" | "noir" | "line" | "moon" | "petal" | "batik" | "fan";
   frame: boolean;
   motion: "fade" | "slide" | "zoom" | "none";
   labels: "caps" | "plain";
@@ -85,6 +85,11 @@ export const FONTS: FontOption[] = [
   { family: "Cinzel", kind: "display", note: "Prasasti, megah" },
   { family: "Montserrat", kind: "display", note: "Sans geometris" },
   { family: "Josefin Sans", kind: "display", note: "Sans tipis, art deco" },
+  { family: "Cinzel Decorative", kind: "display", note: "Prasasti berhias, langit malam" },
+  { family: "Poiret One", kind: "display", note: "Art deco 1920-an" },
+  { family: "Marcellus SC", kind: "display", note: "Kapital klasik, adat" },
+  { family: "Raleway", kind: "body", note: "Sans ramping, deco" },
+  { family: "Mulish", kind: "body", note: "Sans lembut, rapi" },
   { family: "Plus Jakarta Sans", kind: "body", note: "Sans modern, jelas" },
   { family: "Figtree", kind: "body", note: "Sans ramah" },
   { family: "Manrope", kind: "body", note: "Sans bersih" },
@@ -100,6 +105,8 @@ export const FONTS: FontOption[] = [
   { family: "Italianno", kind: "script", note: "Halus, ramping" },
   { family: "Alex Brush", kind: "script", note: "Kuas tegas" },
   { family: "Dancing Script", kind: "script", note: "Ceria" },
+  { family: "Tangerine", kind: "script", note: "Kaligrafi tipis" },
+  { family: "Monsieur La Doulaise", kind: "script", note: "Kaligrafi mewah" },
 ];
 
 export const fontKinds = (kind: FontOption["kind"]) => FONTS.filter((font) => font.kind === kind);

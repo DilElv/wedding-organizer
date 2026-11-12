@@ -64,6 +64,23 @@ function MultiImage({ field, value }: { field: Field; value: string[] }) {
   );
 }
 
+const idr = new Intl.NumberFormat("id-ID");
+
+// Ketik angka saja; tampilan langsung jadi "Rp 35.000.000". Nilai yang dikirim tetap angka polos.
+function RupiahInput({ field, value }: { field: Field; value: string }) {
+  const [digits, setDigits] = useState(value.replace(/[^0-9]/g, ""));
+  const shown = digits ? `Rp ${idr.format(Number(digits))}` : "";
+  return (
+    <label className={labelClass}>
+      {field.label}{field.required && " *"}
+      <input type="hidden" name={field.key} value={digits} />
+      <input type="text" inputMode="numeric" autoComplete="off" value={shown} placeholder={field.placeholder} required={field.required} className={`${control} tabular-nums`}
+        onChange={(event) => setDigits(event.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "").slice(0, 10))} />
+      <Hint>{field.hint}</Hint>
+    </label>
+  );
+}
+
 export function FieldInputs({ fields, values = {} }: { fields: Field[]; values?: Values }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -73,6 +90,19 @@ export function FieldInputs({ fields, values = {} }: { fields: Field[]; values?:
         const cell = wide ? "sm:col-span-2" : "";
         if (field.type === "image") return <div key={field.key} className={cell}><SingleImage field={field} value={typeof raw === "string" ? raw : ""} /></div>;
         if (field.type === "images") return <div key={field.key} className={cell}><MultiImage field={field} value={Array.isArray(raw) ? (raw as string[]) : []} /></div>;
+        if (field.type === "rupiah") return <div key={field.key} className={cell}><RupiahInput field={field} value={raw == null ? "" : String(raw)} /></div>;
+        if (field.type === "percent") {
+          return (
+            <label key={field.key} className={`${cell} ${labelClass}`}>
+              {field.label}
+              <span className="relative mt-1.5 block">
+                <input name={field.key} type="number" min={0} max={100} step={1} inputMode="numeric" defaultValue={raw == null ? "" : String(raw)} placeholder={field.placeholder} className="field pr-10 tabular-nums" />
+                <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-sm text-slate-500">%</span>
+              </span>
+              <Hint>{field.hint}</Hint>
+            </label>
+          );
+        }
         if (field.type === "bool") {
           return (
             <label key={field.key} className={`${cell} flex min-h-11 items-center gap-3 rounded-xl border bg-slate-50 px-4 py-2.5 text-sm font-medium`}>

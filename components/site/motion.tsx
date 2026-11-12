@@ -12,12 +12,12 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 // Semua gerak situs publik. Markup cukup memberi atribut:
 //   h1/h2/h3 (di luar .reveal dan form)  baris teks naik dari balik masker
 //   .reveal                               blok muncul halus (pudar, naik, fokus)
-//   [data-exit]                           blok memudar dan blur saat keluar layar ke atas (ikut gulir)
+//   [data-exit]                           blok bergeser naik pelan saat keluar layar (tanpa blur/pudar)
 //   [data-words]                          kata demi kata terisi mengikuti gulir
 //   [data-hero] / [data-hero-copy]        lengkung foto hero melebar, judul hero keluar
 //   [data-clip] / [data-parallax]         foto terbuka dari bawah / gambar bergeser di dalam bingkai
 //   [data-hpin] + [data-htrack]           bagian dipin, isi berjalan horizontal (layar lebar)
-//   [data-stack-card]                     kartu sticky yang menumpuk, kartu bawah mengecil
+//   [data-stack-card]                     kartu sticky yang menumpuk, kartu bawah mengecil lalu hilang
 //   [data-bg="pearl|soft|blush"]          warna latar halaman berganti halus
 //   [data-magnetic] / [data-cursor]       tombol magnetik dan label kursor (mouse saja)
 // Bila pengunjung memilih kurangi gerakan, tidak ada yang dijalankan dan konten tampil apa adanya.
@@ -62,6 +62,9 @@ export function SiteMotion() {
           type: "lines", mask: "lines", autoSplit: true,
           onSplit(self) {
             gsap.set(el, { visibility: "visible" });
+            // Masker baris memotong ekor huruf (g, j, y) dan diakritik: beri ruang di atas dan bawah.
+            const masks = (self as unknown as { masks?: HTMLElement[] }).masks ?? [];
+            if (masks.length) gsap.set(masks, { paddingBlock: "0.14em", marginBlock: "-0.14em" });
             return gsap.from(self.lines, {
               yPercent: 115, rotate: 2, duration: hero ? 1.4 : 1.15, ease: EASE, stagger: 0.09, delay: hero ? start : 0,
               scrollTrigger: hero ? undefined : { trigger: el, start: "top 88%", once: true },
@@ -75,26 +78,24 @@ export function SiteMotion() {
         const delay = parseFloat(getComputedStyle(el).getPropertyValue("--d")) / 1000 || 0;
         const inHero = Boolean(el.closest("[data-hero-copy]"));
         const sharp = Boolean(firstSection?.contains(el));
-        gsap.fromTo(el, { autoAlpha: 0, y: sharp ? 24 : 46, filter: sharp ? "blur(0px)" : "blur(8px)" }, {
-          autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 1.2, ease: EASE, delay: inHero ? start + 0.35 + delay : delay,
-          scrollTrigger: inHero ? undefined : { trigger: el, start: "top 90%", once: true },
+        // Blur masuk tipis (maks 4px) dan cepat jelas (<0.4s) agar teks langsung terbaca.
+        gsap.fromTo(el, { autoAlpha: 0, y: sharp ? 16 : 28, filter: sharp ? "blur(0px)" : "blur(4px)" }, {
+          autoAlpha: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "power2.out", delay: inHero ? start + 0.35 + delay : Math.min(delay, 0.24),
+          scrollTrigger: inHero ? undefined : { trigger: el, start: "top 94%", once: true },
           clearProps: "filter",
         });
       });
 
-      // Keluar: blok memudar, naik, dan blur saat meninggalkan layar. Berbalik saat digulir naik.
-      // Di bagian pertama tanpa blur dan baru mulai saat digulir, agar teks tajam saat halaman dibuka.
+      // Keluar: blok bergeser naik pelan saat meninggalkan layar. Tanpa blur dan tanpa pudar,
+      // agar isi tetap terbaca sampai benar-benar keluar layar.
       gsap.utils.toArray<HTMLElement>("main [data-exit]").forEach((el) => {
-        const top = Boolean(firstSection?.contains(el));
-        gsap.to(el, top
-          ? { autoAlpha: 0.05, y: -60, ease: "none", scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: true } }
-          : { autoAlpha: 0.05, y: -70, scale: 0.97, filter: "blur(10px)", ease: "none", scrollTrigger: { trigger: el, start: "bottom 40%", end: "bottom top", scrub: true } });
+        gsap.to(el, { y: -40, ease: "none", scrollTrigger: { trigger: el, start: "bottom 30%", end: "bottom top", scrub: true } });
       });
 
       // Kata terisi mengikuti gulir.
       gsap.utils.toArray<HTMLElement>("main [data-words]").forEach((el) => {
         const split = SplitText.create(el, { type: "words" });
-        gsap.fromTo(split.words, { opacity: 0.14 }, { opacity: 1, stagger: 0.1, ease: "none", scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 45%", scrub: true } });
+        gsap.fromTo(split.words, { opacity: 0.35 }, { opacity: 1, stagger: 0.1, ease: "none", scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 45%", scrub: true } });
       });
 
       // Hero: lengkung foto melebar, gambar mendekat, judul keluar.
@@ -116,12 +117,14 @@ export function SiteMotion() {
         gsap.fromTo(img, { yPercent: -9, scale: 1.18 }, { yPercent: 9, scale: 1.18, ease: "none", scrollTrigger: { trigger: img.parentElement ?? img, start: "top bottom", end: "bottom top", scrub: true } });
       });
 
-      // Kartu bertumpuk: kartu yang tertutup kartu berikutnya mengecil dan meredup.
+      // Kartu bertumpuk: kartu yang tertutup kartu berikutnya mengecil sedikit, lalu hilang penuh
+      // tepat saat tertutup. Tanpa blur dan tanpa setengah transparan, agar kartu di atas selalu terbaca.
       const cards = gsap.utils.toArray<HTMLElement>("main [data-stack-card]");
       cards.forEach((card, i) => {
         const next = cards[i + 1];
         if (!next || next.parentElement !== card.parentElement) return;
-        gsap.to(card, { scale: 0.9, autoAlpha: 0.35, filter: "blur(2px)", ease: "none", scrollTrigger: { trigger: next, start: "top bottom", end: "top 25%", scrub: true } });
+        gsap.to(card, { scale: 0.94, ease: "none", scrollTrigger: { trigger: next, start: "top bottom", end: "top 30%", scrub: true } });
+        gsap.to(card, { autoAlpha: 0, ease: "none", scrollTrigger: { trigger: next, start: "top 30%", end: "top 18%", scrub: true } });
       });
 
       // Latar halaman berganti warna halus mengikuti bagian yang sedang dibaca.
@@ -138,7 +141,7 @@ export function SiteMotion() {
 
       // Footer terungkap dari balik konten: isi footer naik pelan.
       const footer = document.querySelector<HTMLElement>("[data-footer-inner]");
-      if (footer) gsap.fromTo(footer, { yPercent: -28, autoAlpha: 0.2 }, { yPercent: 0, autoAlpha: 1, ease: "none", scrollTrigger: { trigger: footer.parentElement, start: "top bottom", end: "bottom bottom", scrub: true } });
+      if (footer) gsap.fromTo(footer, { yPercent: -16 }, { yPercent: 0, ease: "none", scrollTrigger: { trigger: footer.parentElement, start: "top bottom", end: "bottom bottom", scrub: true } });
 
       // Layar lebar: bagian dipin dan isinya berjalan horizontal.
       const mm = gsap.matchMedia();

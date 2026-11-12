@@ -101,6 +101,59 @@ export const PRESETS: Record<TemplateKey, Preset> = {
       ["contact", "pills", surface], ["closing", "center", { bg: "deep", pad: "lg" }],
     ]),
   },
+  // ---------- template premium: tiap template punya sampul, hiasan, pemisah, partikel, dan susunan sendiri ----------
+  CELESTIAL: {
+    key: "CELESTIAL", label: "Celestial Moonlight", mood: "Malam berbintang: biru tengah malam, perak, dan bulan sabit. Fase bulan, orbit, dan bintang berkelip.", tags: ["Premium", "Bulan & bintang", "Navy dan perak"],
+    design: {
+      palette: { bg: "#0b1230", surface: "#121b42", ink: "#eef0f8", muted: "#aab2cf", accent: "#d9dcef", deep: "#060a1f", onDeep: "#f2f3fa", btn: "#e6e8f5", onBtn: "#0b1230" },
+      fonts: { display: "Cinzel Decorative", body: "Jost", script: "Pinyon Script" },
+      radius: "round", ornament: "moon", frame: false, motion: "fade", labels: "caps", button: "pill", bgImage: null, art: "celestial", foil: true, effects: { parallax: true, particles: true },
+    },
+    sections: build([
+      ["cover", "celestial", deep], ["greeting", "center"], ["couple", "arch", surface], ["quote", "big", deep], ["countdown", "boxes"],
+      ["event", "timeline", surface], ["location", "card"], ["story", "timeline", deep], ["gallery", "slider"], ["rsvp", "card", surface],
+      ["wishes", "a", deep], ["gift", "cards"], ["contact", "pills", surface], ["closing", "center", { bg: "deep", pad: "lg" }],
+    ]),
+  },
+  BLOOM: {
+    key: "BLOOM", label: "Peony Bloom", mood: "Taman peony cat air: blush, krem, dan hijau sage. Rangkaian bunga berlapis dan kelopak yang jatuh pelan.", tags: ["Premium", "Peony & mawar", "Blush dan sage"],
+    design: {
+      palette: { bg: "#fbf4f0", surface: "#ffffff", ink: "#4a3237", muted: "#86686d", accent: "#b9767f", deep: "#6c7f69", onDeep: "#fbf6f1", btn: "#b9767f", onBtn: "#ffffff" },
+      fonts: { display: "Playfair Display", body: "Mulish", script: "Great Vibes" },
+      radius: "round", ornament: "petal", frame: false, motion: "slide", labels: "plain", button: "pill", bgImage: null, art: "bloom", foil: false, effects: { parallax: true, particles: true },
+    },
+    sections: build([
+      ["cover", "bloom"], ["quote", "card"], ["greeting", "center", { bg: "color", color: "#f6e9e4" }], ["couple", "stack"], ["countdown", "line", { bg: "color", color: "#f6e9e4" }],
+      ["event", "cards"], ["location", "card", { bg: "color", color: "#f6e9e4" }], ["gallery", "masonry"], ["story", "cards", { bg: "color", color: "#f6e9e4" }],
+      ["rsvp", "card"], ["wishes", "a", deep], ["gift", "compact"], ["contact", "list", { bg: "color", color: "#f6e9e4" }], ["closing", "center", { bg: "deep", pad: "lg" }],
+    ]),
+  },
+  JAVANESE: {
+    key: "JAVANESE", label: "Kraton Jawa", mood: "Adat Jawa klasik: sogan cokelat, emas, dan krem. Gunungan wayang, kawung, parang, dan melati.", tags: ["Premium", "Adat Jawa", "Sogan dan emas"],
+    design: {
+      palette: { bg: "#f5ecdc", surface: "#fbf5ea", ink: "#3b2414", muted: "#7a5c43", accent: "#a87a2c", deep: "#3a2213", onDeep: "#f6ead2", btn: "#7b4a22", onBtn: "#fbf2df" },
+      fonts: { display: "Marcellus SC", body: "Nunito Sans", script: "Alex Brush" },
+      radius: "soft", ornament: "batik", frame: true, motion: "fade", labels: "caps", button: "soft", bgImage: null, art: "javanese", foil: true, effects: { parallax: true, particles: true },
+    },
+    sections: build([
+      ["cover", "javanese", deep], ["greeting", "center"], ["quote", "card", surface], ["couple", "side"], ["event", "cards", deep],
+      ["countdown", "boxes"], ["location", "banner", deep], ["story", "timeline"], ["gallery", "grid", surface], ["rsvp", "card"],
+      ["wishes", "a", surface], ["gift", "cards", deep], ["contact", "pills"], ["closing", "center", { bg: "deep", pad: "lg" }],
+    ]),
+  },
+  ART_DECO: {
+    key: "ART_DECO", label: "Gatsby Art Deco", mood: "Glamor 1920-an: hitam pekat dan emas foil. Bingkai oktagon, kipas sinar, pilar chevron, dan kilau emas.", tags: ["Premium", "Art deco", "Hitam dan emas foil"],
+    design: {
+      palette: { bg: "#0d0d0f", surface: "#16161a", ink: "#f3e9d2", muted: "#b5a98c", accent: "#d4af5a", deep: "#070708", onDeep: "#f6edd6", btn: "#d4af5a", onBtn: "#0d0d0f" },
+      fonts: { display: "Poiret One", body: "Raleway", script: "Italianno" },
+      radius: "none", ornament: "fan", frame: false, motion: "zoom", labels: "caps", button: "square", bgImage: null, art: "artdeco", foil: true, effects: { parallax: true, particles: true },
+    },
+    sections: build([
+      ["cover", "deco", deep], ["greeting", "editorial"], ["couple", "side", surface], ["countdown", "line", deep], ["event", "list"],
+      ["quote", "big", surface], ["location", "banner", deep], ["gallery", "grid"], ["story", "cards", surface], ["rsvp", "plain", deep],
+      ["wishes", "a"], ["gift", "cards", surface], ["contact", "list", deep], ["closing", "split", { bg: "deep", pad: "lg" }],
+    ]),
+  },
 };
 
 export const TEMPLATE_KEYS = Object.keys(PRESETS) as TemplateKey[];

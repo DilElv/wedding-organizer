@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Circle, Clock, Eye, Heart, QrCode, UserCheck, Users } from "lucide-react";
+import { CheckCircle2, Circle, Eye, QrCode } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { canAccessEvent, requireSession } from "@/lib/access";
 import { trafficSeries, visitTotals } from "@/lib/analytics";
+import { getGuestStats } from "@/lib/guest-stats";
+import { GuestStatGrid } from "@/components/admin/guest-stat-grid";
 import { AreaChart, Donut, Progress } from "@/components/ui/charts";
-import { EmptyState, Panel, StatCard } from "@/components/ui/kit";
+import { EmptyState, Panel } from "@/components/ui/kit";
 
 export const dynamic = "force-dynamic";
 
@@ -24,18 +26,14 @@ export default async function EventOverview({ params }: { params: Promise<{ id: 
   if (!event) notFound();
 
   const scope = { kind: "INVITATION" as const, eventIds: [id] };
-  const [total, attending, declined, pending, checkedIn, series, visits, recentCheckins, recentRsvps] = await Promise.all([
-    prisma.guest.count({ where: { eventId: id } }),
-    prisma.guest.count({ where: { eventId: id, rsvp: "ATTENDING" } }),
-    prisma.guest.count({ where: { eventId: id, rsvp: "DECLINED" } }),
-    prisma.guest.count({ where: { eventId: id, rsvp: "PENDING" } }),
-    prisma.checkin.count({ where: { eventId: id } }),
+  const [stats, series, visits, recentCheckins, recentRsvps] = await Promise.all([
+    getGuestStats(id),
     trafficSeries(scope, 14),
     visitTotals(scope, 14),
     prisma.checkin.findMany({ where: { eventId: id }, orderBy: { checkedInAt: "desc" }, take: 6, include: { guest: { select: { name: true, pax: true } } } }),
     prisma.guest.findMany({ where: { eventId: id, respondedAt: { not: null } }, orderBy: { respondedAt: "desc" }, take: 6, select: { id: true, name: true, rsvp: true, respondedAt: true, pax: true } }),
   ]);
-  const paxAttending = await prisma.guest.aggregate({ where: { eventId: id, rsvp: "ATTENDING" }, _sum: { pax: true } });
+  const { total, attending, declined, pending, checkedIn } = stats;
 
   const checklist = [
     { done: Boolean(event.coverImage), label: "Foto cover undangan", hint: "Foto pertama yang dilihat tamu." },
@@ -51,13 +49,7 @@ export default async function EventOverview({ params }: { params: Promise<{ id: 
 
   return (
     <div className="grid gap-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <StatCard label="Total tamu" value={total} hint={`${paxAttending._sum.pax ?? 0} orang akan hadir`} icon={Users} tone="slate" href={`/events/${id}/guestbook`} />
-        <StatCard label="Konfirmasi hadir" value={attending} icon={CheckCircle2} tone="green" />
-        <StatCard label="Tidak hadir" value={declined} icon={Heart} tone="rose" />
-        <StatCard label="Belum menjawab" value={pending} icon={Clock} tone="slate" />
-        <StatCard label="Sudah check-in" value={checkedIn} hint={attending ? `${Math.round((checkedIn / attending) * 100)}% dari yang hadir` : undefined} icon={UserCheck} href={`/events/${id}/checkin`} className="col-span-2 lg:col-span-1" />
-      </div>
+      <GuestStatGrid stats={stats} base={`/events/${id}/guestbook`} />
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Panel title="Kunjungan undangan" description="14 hari terakhir. Kunjungan Anda sebagai admin tidak dihitung.">

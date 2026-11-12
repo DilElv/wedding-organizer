@@ -7,9 +7,11 @@ import {
 } from "lucide-react";
 import { SECTION_PAD, SECTION_WIDTH, toneVars, type Design, type SectionData } from "./design";
 import { safeHref, waHref } from "./resolve";
+import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
 import { tk } from "./tokens";
-import { MinangFrame, Ornament } from "./ornaments";
-import { Flourish, MonogramSeal, SectionArt, Sprig, patternUrl, type ArtPack } from "./art";
+import { MinangFrame, Ornament, isPremiumOrnament } from "./ornaments";
+import { CornerArt, Flourish, MonogramSeal, SectionArt, Sprig, patternUrl, type ArtPack } from "./art";
+import { particleKindFor, type ParticleKind } from "./art-premium";
 import { RsvpPanel } from "./rsvp-panel";
 import { WishesPanel } from "./wishes-panel";
 import type { InvitationEvent, InvitationGuest } from "./types";
@@ -82,7 +84,9 @@ function Heading({ section, ctx, titleKey = "title", kickerKey = "kicker", orn =
     <header className={`${left ? "" : "mx-auto"} max-w-2xl`}>
       <Kicker text={str(section, kickerKey)} ctx={ctx} />
       {title && <h2 className={`${tk.serif} mt-3 text-balance text-3xl leading-tight sm:text-4xl`}>{title}</h2>}
-      {orn && ctx.design.ornament !== "none" && <Flourish className={`mt-5 h-5 w-44 text-[color:var(--inv-accent)] ${left ? "" : "mx-auto"}`} />}
+      {orn && ctx.design.ornament !== "none" && (isPremiumOrnament(ctx.design.ornament)
+        ? <Ornament kind={ctx.design.ornament} className={`mt-5 h-6 w-48 text-[color:var(--inv-accent)] ${left ? "" : "mx-auto"}`} />
+        : <Flourish className={`mt-5 h-5 w-44 text-[color:var(--inv-accent)] ${left ? "" : "mx-auto"}`} />)}
       {description && <p className={`mt-4 text-sm leading-7 ${tk.muted}`}>{description}</p>}
     </header>
   );
@@ -114,12 +118,14 @@ function Names({ ctx, className = "", join = "&" }: { ctx: Ctx; className?: stri
   );
 }
 
-// Lapisan partikel emas (atau kelopak) di atas sampul.
-const FLOAT = Array.from({ length: 16 }, (_, i) => ({ x: `${(i * 37 + 8) % 96}%`, d: `${14 + ((i * 5) % 11)}s`, t: `${-((i * 3) % 13)}s`, dx: `${((i * 23) % 60) - 30}px`, w: `${2 + (i % 3)}px` }));
-function FloatLayer({ petals }: { petals: boolean }) {
+// Lapisan partikel di atas sampul, berbeda per paket hiasan: debu emas, kelopak, bintang berkelip, melati, atau kilau deco.
+// Posisi dihitung dari indeks (bukan acak) supaya sama di server dan klien.
+const FLOAT = Array.from({ length: 16 }, (_, i) => ({ x: `${(i * 37 + 8) % 96}%`, y: `${(i * 53 + 11) % 88}%`, d: `${14 + ((i * 5) % 11)}s`, t: `${-((i * 3) % 13)}s`, dx: `${((i * 23) % 60) - 30}px`, w: `${2 + (i % 3)}px` }));
+const FLOAT_COUNT: Record<ParticleKind, number> = { dust: 16, petals: 10, stars: 16, melati: 9, shimmer: 12 };
+function FloatLayer({ kind }: { kind: ParticleKind }) {
   return (
-    <div aria-hidden className={`inv-float pointer-events-none absolute inset-0 -z-[4] overflow-hidden ${petals ? "petals" : ""}`}>
-      {FLOAT.slice(0, petals ? 9 : 16).map((f, i) => <i key={i} style={{ "--x": f.x, "--d": f.d, "--t": f.t, "--dx": f.dx, "--w": f.w } as React.CSSProperties} />)}
+    <div aria-hidden className={`inv-float pointer-events-none absolute inset-0 -z-[4] overflow-hidden ${kind === "dust" ? "" : kind}`}>
+      {FLOAT.slice(0, FLOAT_COUNT[kind]).map((f, i) => <i key={i} style={{ "--x": f.x, "--y": f.y, "--d": f.d, "--t": f.t, "--dx": f.dx, "--w": f.w } as React.CSSProperties} />)}
     </div>
   );
 }
@@ -151,7 +157,7 @@ function Cover({ section, ctx }: { section: SectionData; ctx: Ctx }) {
         {photo ? <div aria-hidden data-parallax="0.18" className="absolute -inset-x-2 -inset-y-[12%] -z-20"><div className="inv-kenburns h-full w-full bg-cover" style={{ backgroundImage: `url(${photo})`, backgroundPosition: event.coverFocus || "50% 30%" }} /></div> : <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_50%_25%,color-mix(in_srgb,var(--inv-accent)_30%,var(--inv-deep)),var(--inv-deep)_72%)]" />}
         {/* Overlay maroon sinematik: foto tetap terlihat, tetapi suasana tema tetap dominan. */}
         <div aria-hidden className="absolute inset-0 -z-10" style={{ background: "linear-gradient(180deg, color-mix(in srgb, var(--inv-deep) 40%, transparent) 0%, color-mix(in srgb, var(--inv-deep) 58%, transparent) 42%, var(--inv-deep) 100%)" }} />
-        {effects && <FloatLayer petals={design.art === "garden"} />}
+        {effects && <FloatLayer kind={particleKindFor(design.art)} />}
         {design.frame && <MinangFrame />}
         <div className="relative flex min-h-[100svh] flex-col items-center justify-between px-6 pb-28 pt-14 text-center sm:pb-12">
           <div className="inv-seq flex w-full flex-col items-center gap-3">
@@ -179,7 +185,7 @@ function Cover({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   if (variant === "arch") {
     return (
       <Shell section={section} ctx={ctx} bare>
-        {effects && <FloatLayer petals={design.art === "garden"} />}
+        {effects && <FloatLayer kind={particleKindFor(design.art)} />}
         <Sprig pack={design.art} data-parallax="-0.08" className="absolute -left-3 bottom-0 hidden h-[60%] w-auto opacity-35 sm:block text-[color:var(--inv-accent)]" />
         <Sprig pack={design.art} data-parallax="-0.08" className="absolute -right-3 bottom-0 hidden h-[60%] w-auto -scale-x-100 opacity-35 sm:block text-[color:var(--inv-accent)]" />
         <div className="relative mx-auto flex min-h-[100svh] max-w-md flex-col items-center justify-center px-6 py-12 text-center">
@@ -224,10 +230,127 @@ function Cover({ section, ctx }: { section: SectionData; ctx: Ctx }) {
     );
   }
 
+
+  // ----- sampul khas template premium -----
+  const initials = `${initialsOf(event.groomName)}${initialsOf(event.brideName)}`;
+  const pic = (cls: string, arch = false) => <Photo src={photo} alt={`${event.groomName} dan ${event.brideName}`} arch={arch} pack={design.art} initial={initials} className={cls} />;
+
+  if (variant === "celestial") {
+    return (
+      <Shell section={section} ctx={ctx} bare forceDark>
+        <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(120%_80%_at_50%_0%,color-mix(in_srgb,var(--inv-accent)_22%,var(--inv-deep)),var(--inv-deep)_62%)]" />
+        {effects && <FloatLayer kind={particleKindFor(design.art)} />}
+        <div className="relative mx-auto flex min-h-[100svh] max-w-md flex-col items-center justify-center px-6 pb-16 pt-28 text-center">
+          <div className="inv-seq flex w-full flex-col items-center">
+            {kicker}
+            <div className="relative mt-7 aspect-square w-[68%] max-w-[17rem]">
+              <div aria-hidden className="inv-orbit absolute -inset-[14%] rounded-full border border-dashed border-[color:var(--inv-line)]"><span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--inv-accent)] shadow-[0_0_12px_var(--inv-accent)]" /></div>
+              <div aria-hidden className="absolute -inset-[5%] rounded-full border border-[color:var(--inv-accent)] opacity-60" />
+              <div aria-hidden className="absolute inset-0 rounded-full shadow-[0_0_80px_-10px_var(--inv-accent)] opacity-60" />
+              <div className="relative h-full w-full overflow-hidden rounded-full">{pic("h-full w-full !rounded-full")}</div>
+            </div>
+            <h1 className="mt-10 text-balance text-[clamp(2.5rem,11vw,4.2rem)] leading-[1.08]"><Names ctx={ctx} /></h1>
+            <div className="mt-4 flex items-center gap-3 text-[color:var(--inv-accent)]">
+              <span aria-hidden className="h-px w-10 bg-current opacity-60" /><Sparkles size={14} aria-hidden />
+              <span className={`${tk.serif} text-sm tracking-[0.32em] text-[color:var(--inv-ink)]`}>{parts({ day: "2-digit" })} · {parts({ month: "2-digit" })} · {parts({ year: "numeric" })}</span>
+              <Sparkles size={14} aria-hidden /><span aria-hidden className="h-px w-10 bg-current opacity-60" />
+            </div>
+            <p className={`mt-2 text-xs tracking-[0.22em] uppercase ${tk.muted}`}>{event.venue}</p>
+            {guestCard}
+            {open}
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (variant === "bloom") {
+    return (
+      <Shell section={section} ctx={ctx} bare>
+        <div aria-hidden className="absolute inset-0 -z-20 bg-[radial-gradient(90%_60%_at_50%_30%,var(--inv-surface),var(--inv-bg))]" />
+        {effects && <FloatLayer kind={particleKindFor(design.art)} />}
+        <div className="relative mx-auto flex min-h-[100svh] max-w-md flex-col items-center justify-center px-6 pb-14 pt-24 text-center">
+          <div className="inv-seq flex w-full flex-col items-center">
+            {kicker}
+            <div className="relative mt-8 w-[64%] max-w-[15.5rem]">
+              <div aria-hidden className="absolute -inset-2 rounded-t-full border border-[color:var(--inv-line)]" />
+              <div className="relative aspect-[3/4] overflow-hidden rounded-t-full shadow-[0_30px_60px_-30px_color-mix(in_srgb,var(--inv-ink)_45%,transparent)]">{pic("h-full w-full", true)}</div>
+              <CornerArt pack={design.art} className="inv-bloom absolute -left-[30%] -top-[12%] w-[72%] text-[color:var(--inv-accent)]" />
+              <CornerArt pack={design.art} className="inv-bloom absolute -bottom-[14%] -right-[30%] w-[72%] scale-[-1] text-[color:var(--inv-accent)] [animation-delay:.25s]" />
+            </div>
+            <p className={`${tk.serif} mt-12 text-xs uppercase tracking-[0.4em] ${tk.muted}`}>Bersama keluarga, kami</p>
+            <h1 className="mt-2 text-balance text-[clamp(2.6rem,12vw,4.4rem)] leading-[1.1]"><Names ctx={ctx} /></h1>
+            <Ornament kind={design.ornament} className="mx-auto mt-3 h-6 w-48 text-[color:var(--inv-accent)]" />
+            <p className={`${tk.serif} mt-3 text-lg italic`}>{short}</p>
+            {guestCard}
+            {open}
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (variant === "javanese") {
+    return (
+      <Shell section={section} ctx={ctx} bare forceDark>
+        <div aria-hidden className="absolute inset-0 -z-20 bg-[linear-gradient(180deg,var(--inv-deep),color-mix(in_srgb,var(--inv-deep)_82%,var(--inv-accent))_55%,var(--inv-deep))]" />
+        {effects && <FloatLayer kind={particleKindFor(design.art)} />}
+        <div className="relative mx-auto flex min-h-[100svh] max-w-md flex-col items-center justify-center px-6 pb-16 pt-16 text-center">
+          <div className="inv-seq flex w-full flex-col items-center">
+            <p className={`${tk.serif} text-[11px] uppercase tracking-[0.5em] text-[color:var(--inv-accent)]`}>{str(section, "kicker") || "Pawiwahan"}</p>
+            <div className="relative mt-7 w-[62%] max-w-[15rem]">
+              {/* Gebyok: lengkung bertingkat seperti pintu ukir Jawa. */}
+              <div aria-hidden className="absolute -inset-4 rounded-t-[48%] border-2 border-[color:var(--inv-accent)] opacity-80" />
+              <div aria-hidden className="absolute -inset-2 rounded-t-[48%] border border-[color:var(--inv-line)]" />
+              <span aria-hidden className="absolute -top-9 left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border border-[color:var(--inv-accent)] bg-[color:var(--inv-deep)]" />
+              <div className="relative aspect-[3/4] overflow-hidden rounded-t-[46%]">{pic("h-full w-full !rounded-none")}</div>
+            </div>
+            <h1 className={`${tk.serif} mt-10 text-balance text-[clamp(2.1rem,9vw,3.4rem)] uppercase leading-[1.12] tracking-[0.08em]`}>
+              {event.groomName}<span className={`${tk.script} mx-3 inline-block align-middle text-[0.9em] normal-case tracking-normal text-[color:var(--inv-accent)]`}>&amp;</span>{event.brideName}
+            </h1>
+            <Ornament kind={design.ornament} className="mx-auto mt-4 h-6 w-52 text-[color:var(--inv-accent)]" />
+            <p className={`${tk.serif} mt-3 tracking-[0.2em]`}>{parts({ weekday: "long" })}, {short}</p>
+            {guestCard}
+            {open}
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (variant === "deco") {
+    const octagon = "polygon(30% 0, 70% 0, 100% 22%, 100% 78%, 70% 100%, 30% 100%, 0 78%, 0 22%)";
+    return (
+      <Shell section={section} ctx={ctx} bare forceDark>
+        <div aria-hidden className="absolute inset-0 -z-20 bg-[color:var(--inv-deep)]" />
+        {effects && <FloatLayer kind={particleKindFor(design.art)} />}
+        <div className="relative mx-auto flex min-h-[100svh] max-w-md flex-col items-center justify-center px-8 pb-16 pt-28 text-center">
+          <div className="inv-seq flex w-full flex-col items-center">
+            <p className="text-[10px] uppercase tracking-[0.6em] text-[color:var(--inv-accent)]">{str(section, "kicker")}</p>
+            <div className="relative mt-8 aspect-[4/5] w-[62%] max-w-[15rem]">
+              <div aria-hidden className="absolute -inset-3 bg-[color:var(--inv-accent)] opacity-90" style={{ clipPath: octagon }} />
+              <div aria-hidden className="absolute -inset-[7px] bg-[color:var(--inv-deep)]" style={{ clipPath: octagon }} />
+              <div aria-hidden className="absolute -inset-[4px] bg-[color:var(--inv-accent)] opacity-60" style={{ clipPath: octagon }} />
+              <div className="absolute inset-0 overflow-hidden" style={{ clipPath: octagon }}>{pic("h-full w-full !rounded-none")}</div>
+            </div>
+            <h1 className={`${tk.serif} mt-10 text-balance text-[clamp(2rem,9vw,3.3rem)] uppercase leading-[1.15] tracking-[0.18em] ${design.foil ? "inv-foil" : ""}`}>{event.groomName}</h1>
+            <span className="my-1 flex items-center gap-3 text-[color:var(--inv-accent)]"><span aria-hidden className="h-px w-12 bg-current" /><span className={`${tk.script} text-3xl`}>&amp;</span><span aria-hidden className="h-px w-12 bg-current" /></span>
+            <h1 className={`${tk.serif} text-balance text-[clamp(2rem,9vw,3.3rem)] uppercase leading-[1.15] tracking-[0.18em] ${design.foil ? "inv-foil" : ""}`}>{event.brideName}</h1>
+            <div className="mt-6 flex items-center gap-3 border-y border-[color:var(--inv-accent)] px-4 py-2 text-[11px] uppercase tracking-[0.4em]">
+              <span aria-hidden className="h-1.5 w-1.5 rotate-45 bg-[color:var(--inv-accent)]" />{parts({ day: "2-digit" })}.{parts({ month: "2-digit" })}.{parts({ year: "numeric" })}<span aria-hidden className="h-1.5 w-1.5 rotate-45 bg-[color:var(--inv-accent)]" />
+            </div>
+            {guestCard}
+            {open}
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
   return (
     <Shell section={section} ctx={ctx} bare>
       {photo && <div aria-hidden data-parallax="0.1" className="absolute -inset-y-[8%] inset-x-0 -z-10 bg-cover opacity-[0.16]" style={{ backgroundImage: `url(${photo})`, backgroundPosition: event.coverFocus || "50% 30%" }} />}
-      {effects && <FloatLayer petals={design.art === "garden"} />}
+      {effects && <FloatLayer kind={particleKindFor(design.art)} />}
       {design.frame ? <MinangFrame /> : <div aria-hidden className="pointer-events-none absolute inset-4 border border-[color:var(--inv-line)] sm:inset-8" />}
       <div className="relative flex min-h-[100svh] flex-col items-center justify-center px-6 py-16 text-center">
         <div className="inv-seq flex w-full flex-col items-center">
@@ -426,24 +549,42 @@ function EventSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   );
 }
 
+function CopyAddress({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setDone(true); window.setTimeout(() => setDone(false), 2000); }); }} className={btn(true)}>
+      {done ? <Check size={14} /> : <Copy size={14} />} {done ? "Tersalin" : "Salin alamat"}
+    </button>
+  );
+}
+
 function Location({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   const { event } = ctx;
-  const embed = safeHref(section.content.embedUrl);
-  const maps = safeHref(event.mapsUrl);
+  const place = [event.venue, event.address].filter(Boolean).join(", ");
+  // Peta tampil dari tautan embed, tautan Google Maps biasa, atau alamat; admin tidak wajib mengisi kode embed.
+  const embed = section.content.showMap === false ? null : mapsEmbedUrl({ embed: String(section.content.embedUrl ?? ""), link: event.mapsUrl, address: place });
+  const maps = mapsOpenUrl({ link: safeHref(event.mapsUrl), address: place });
   const body = (
     <div className={section.variant === "banner" ? "text-center" : ""}>
       <MapPin className="mx-auto text-[color:var(--inv-accent)]" size={26} />
       <h3 className={`${tk.serif} mt-3 text-2xl sm:text-3xl`}>{event.venue}</h3>
       <p className={`mx-auto mt-2 max-w-md text-sm leading-7 ${tk.muted}`}>{event.address}</p>
       {str(section, "note") && <p className="mx-auto mt-3 max-w-md text-xs italic leading-6 opacity-80">{str(section, "note")}</p>}
-      {maps && <a href={maps} target="_blank" rel="noreferrer" className={`${btn()} mt-6`}><MapPin size={14} /> Buka Google Maps</a>}
+      <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+        {maps && <a href={maps} target="_blank" rel="noopener noreferrer" data-track="maps" className={btn()}><MapPin size={14} /> {str(section, "mapsLabel") || "Buka Google Maps"}</a>}
+        {place && <CopyAddress text={place} />}
+      </div>
     </div>
   );
   return (
     <Shell section={section} ctx={ctx}>
       <Heading section={section} ctx={ctx} />
       <div className={`mt-9 ${section.variant === "banner" ? "" : `p-6 sm:p-8 ${card}`}`}>{body}</div>
-      {embed && <div className="mt-6 overflow-hidden rounded-[var(--inv-radius)] border border-[color:var(--inv-line)]"><iframe src={embed} title="Peta lokasi" loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-64 w-full border-0 sm:h-80" /></div>}
+      {embed && (
+        <div className="mt-6 overflow-hidden rounded-[var(--inv-radius)] border border-[color:var(--inv-line)] bg-[color:var(--inv-surface)]">
+          <iframe src={embed} title={`Peta lokasi ${event.venue}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen className="block aspect-[4/3] w-full border-0 sm:aspect-[16/9]" />
+        </div>
+      )}
     </Shell>
   );
 }

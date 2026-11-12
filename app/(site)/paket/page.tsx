@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Check, Minus } from "lucide-react";
-import { getSite, packageBenefits } from "@/lib/javiera";
-import { CtaBand, PackageCard, PageHero, SectionHead } from "@/components/site/blocks";
+import { getSite, packageBenefits, toMatchPackage } from "@/lib/javiera";
+import { CtaBand, PackageCard, PackagePrice, PageHero, SectionHead } from "@/components/site/blocks";
+import { SearchList } from "@/components/site/search-list";
 import { Faq } from "@/components/site/faq";
 import { PackageFinder } from "@/components/site/package-finder";
 
@@ -25,13 +26,14 @@ export default async function PackagesPage() {
           {packages.length === 0 ? (
             <p className="text-center text-ink/60">Daftar paket sedang disiapkan. Hubungi kami untuk penawaran khusus.</p>
           ) : (
-            <div className="rail items-stretch lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:px-0">
-              {packages.map((item, i) => (
-                <div key={item.id} className="reveal w-[86%] sm:w-[60%] lg:w-auto" style={{ ["--d" as string]: `${(i % 3) * 90}ms` }}>
-                  <PackageCard site={site} item={item} featured={highlight >= 0 ? i === highlight : false} />
-                </div>
-              ))}
-            </div>
+            <SearchList label="Cari paket" placeholder="Cari paket, misalnya dekorasi, katering, atau intimate"
+              empty="Tidak ada paket yang cocok. Coba kata lain, atau gunakan pencari paket sesuai budget di bawah."
+              listClassName="mt-8 grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              entries={packages.map((item, i) => ({
+                key: item.id,
+                text: [item.title, item.badge, item.description, item.priceLabel, item.discountPercent ? `diskon promo ${item.discountPercent}%` : "", ...packageBenefits(item.benefits)].filter(Boolean).join(" "),
+                node: <PackageCard site={site} item={item} featured={highlight >= 0 ? i === highlight : false} />,
+              }))} />
           )}
         </div>
       </section>
@@ -41,7 +43,7 @@ export default async function PackagesPage() {
           <div className="wrap">
             <SectionHead title="Cari paket sesuai budget" intro="Isi budget, jumlah tamu, dan kebutuhan Anda. Kami sarankan paket yang paling pas, lalu admin melanjutkan lewat WhatsApp." />
             <div className="reveal mt-10 sm:mt-14">
-              <PackageFinder packages={packages.map((p) => ({ slug: p.slug, title: p.title, price: p.price, priceMin: p.priceMin, capacity: p.capacity, benefits: packageBenefits(p.benefits) }))} />
+              <PackageFinder packages={packages.map(toMatchPackage)} />
             </div>
           </div>
         </section>
@@ -58,6 +60,12 @@ export default async function PackagesPage() {
                   {packages.map((p) => <th scope="col" key={p.id} className="display p-4 text-xl font-normal sm:p-5">{p.title}</th>)}
                 </tr>
               </thead>
+              <tbody className="border-b hairline">
+                <tr>
+                  <th scope="row" className="sticky left-0 bg-white p-4 text-[15px] font-normal sm:p-5">Harga</th>
+                  {packages.map((p) => <td key={p.id} className="p-4 align-top sm:p-5"><PackagePrice item={p} size="sm" /></td>)}
+                </tr>
+              </tbody>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row} className="border-b hairline last:border-0">

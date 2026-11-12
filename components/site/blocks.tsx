@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Check, MessageCircle } from "lucide-react";
 import type { SiteData } from "@/lib/javiera";
 import { packageBenefits, whatsappLink } from "@/lib/javiera";
+import { formatRupiah, priceOf } from "@/lib/money";
 import { LeadForm } from "./lead-form";
 
 export type Site = SiteData;
@@ -12,7 +13,9 @@ export const wa = (site: Site, message?: string | null) => whatsappLink(site.wha
 // Pesan WhatsApp saat tamu bertanya tentang satu paket tertentu.
 export function packageMessage(site: Site, item: PackageItem) {
   if (item.whatsappMessage?.trim()) return item.whatsappMessage;
-  const price = item.price ? ` (${[item.priceLabel, item.price].filter(Boolean).join(" ")})` : "";
+  const view = priceOf(item);
+  const amount = view.final ? formatRupiah(view.final) + (view.percent ? ` setelah diskon ${view.percent}%` : "") : view.legacy;
+  const price = amount ? ` (${[item.priceLabel, amount].filter(Boolean).join(" ")})` : "";
   return `Halo ${site.brandName}, saya tertarik dengan paket ${item.title}${price}. Boleh minta penjelasan isi paket dan ketersediaan tanggalnya?`;
 }
 
@@ -26,7 +29,7 @@ export function PageHero({ title, intro, crumb, children }: { title: string; int
           <span aria-hidden className="mx-2">/</span>
           <span className="text-ink">{crumb}</span>
         </nav>
-        <h1 className="rise mt-4 max-w-5xl text-balance text-[clamp(2.6rem,7.5vw,6.25rem)] leading-[.98]">{title}</h1>
+        <h1 className="rise mt-4 max-w-5xl text-balance text-[clamp(2.6rem,7.5vw,6.25rem)] leading-[1.06]">{title}</h1>
         {intro && <p className="rise-2 reveal mt-6 max-w-2xl text-pretty text-lg text-ink/70" style={{ ["--d" as string]: "250ms" }}>{intro}</p>}
         {children && <div className="rise-3 reveal" style={{ ["--d" as string]: "400ms" }}>{children}</div>}
       </div>
@@ -66,6 +69,28 @@ export function CtaBand({ site, source }: { site: Site; source: string }) {
   );
 }
 
+// Harga paket: bila ada diskon, harga normal dicoret kecil di atas dan harga akhir tampil besar.
+export function PackagePrice({ item, dark = false, size = "lg" }: { item: PackageItem; dark?: boolean; size?: "lg" | "sm" }) {
+  const view = priceOf(item);
+  const muted = dark ? "text-pearl/55" : "text-ink/55";
+  const big = size === "lg" ? "text-[clamp(1.9rem,3.2vw,2.4rem)]" : "text-xl";
+  return (
+    <p>
+      {item.priceLabel && <span className={`block text-sm ${muted}`}>{item.priceLabel}</span>}
+      {view.percent > 0 && view.original != null && (
+        <span className="mt-1 flex flex-wrap items-center gap-2">
+          <s className={`text-base tabular-nums ${muted}`}><span className="sr-only">Harga normal </span>{formatRupiah(view.original)}</s>
+          <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${dark ? "bg-gold-soft text-ink" : "bg-[#8f2f2a] text-white"}`}>Hemat {view.percent}%</span>
+        </span>
+      )}
+      <span className={`display block ${big} leading-tight tabular-nums`}>
+        {view.percent > 0 && <span className="sr-only">Harga setelah diskon </span>}
+        {view.final != null ? formatRupiah(view.final) : view.legacy || "Sesuai kebutuhan"}
+      </span>
+    </p>
+  );
+}
+
 export function PackageCard({ site, item, featured }: { site: Site; item: PackageItem; featured: boolean }) {
   const benefits = packageBenefits(item.benefits);
   const ask = wa(site, packageMessage(site, item));
@@ -74,10 +99,9 @@ export function PackageCard({ site, item, featured }: { site: Site; item: Packag
       {(item.badge || featured) && <p className={`mb-6 self-start rounded-full px-3.5 py-1 text-sm ${featured ? "bg-gold-soft text-ink" : "bg-ink text-pearl"}`}>{item.badge || "Paling dipilih"}</p>}
       <h3 className="text-[2rem] leading-tight">{item.title}</h3>
       {item.description && <p className={`mt-3 text-pretty ${featured ? "text-pearl/65" : "text-ink/65"}`}>{item.description}</p>}
-      <p className={`mt-8 border-t pt-6 ${featured ? "border-white/15" : "border-ink/10"}`}>
-        {item.priceLabel && <span className={`block text-sm ${featured ? "text-pearl/55" : "text-ink/55"}`}>{item.priceLabel}</span>}
-        <span className="display text-[2.4rem] leading-tight">{item.price || "Sesuai kebutuhan"}</span>
-      </p>
+      <div className={`mt-8 border-t pt-6 ${featured ? "border-white/15" : "border-ink/10"}`}>
+        <PackagePrice item={item} dark={featured} />
+      </div>
       <ul className="mt-6 flex-1 space-y-3">
         {benefits.map((benefit) => (
           <li key={benefit} className={`flex gap-3 ${featured ? "text-pearl/80" : "text-ink/80"}`}><Check size={18} className={`mt-1 shrink-0 ${featured ? "text-gold" : "text-gold-deep"}`} aria-hidden />{benefit}</li>

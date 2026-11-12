@@ -1,5 +1,6 @@
 import { DEFAULT_STYLE, FONTS, HEX, isUrl, type Design, type Palette, type SectionData, type SectionStyle, type TemplateKey } from "./design";
 import { PRESETS } from "./presets";
+import { ART_PACKS } from "./art";
 import { SECTION_DEFS, isSectionType } from "./registry";
 
 const FONT_SET = new Set(FONTS.map((font) => font.family));
@@ -23,13 +24,13 @@ export function resolveDesign(template: string, raw: unknown): Design {
     palette: merged,
     fonts: { display: font(fonts.display, base.fonts.display), body: font(fonts.body, base.fonts.body), script: font(fonts.script, base.fonts.script) },
     radius: pick(input.radius, ["none", "soft", "round"], base.radius),
-    ornament: pick(input.ornament, ["none", "songket", "leaf", "noir", "line"], base.ornament),
+    ornament: pick(input.ornament, ["none", "songket", "leaf", "noir", "line", "moon", "petal", "batik", "fan"], base.ornament),
     frame: typeof input.frame === "boolean" ? input.frame : base.frame,
     motion: pick(input.motion, ["fade", "slide", "zoom", "none"], base.motion),
     labels: pick(input.labels, ["caps", "plain"], base.labels),
     button: pick(input.button, ["pill", "soft", "square"], base.button),
     bgImage: isUrl(input.bgImage) ? input.bgImage : null,
-    art: pick(input.art, ["songket", "botanical", "deco", "editorial", "royal", "garden"], base.art),
+    art: pick(input.art, ART_PACKS, base.art),
     foil: typeof input.foil === "boolean" ? input.foil : base.foil,
     effects: {
       parallax: typeof obj(input.effects).parallax === "boolean" ? (obj(input.effects).parallax as boolean) : base.effects.parallax,

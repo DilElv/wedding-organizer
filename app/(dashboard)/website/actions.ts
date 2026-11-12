@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/access";
 import { ensureJavieraProfile } from "@/lib/javiera";
 import { saveMedia } from "@/lib/media";
+import { isVideo, saveVideo } from "@/lib/video";
+import { applyDiscount, formatRupiah, parseRupiah } from "@/lib/money";
 import { URL_PATTERN, entities, profileSections, type EntityKey, type Field, type ProfileSectionKey } from "@/lib/cms";
 
 type Row = Record<string, unknown>;
@@ -58,6 +60,14 @@ async function readField(form: FormData, field: Field, folder: string, existing?
       if (!Number.isFinite(n) || n < 0) throw new Error(`${label} harus angka positif.`);
       return Math.min(Math.trunc(n), 2_000_000_000);
     }
+    case "rupiah":
+      return parseRupiah(raw);
+    case "percent": {
+      if (raw === null || String(raw).trim() === "") return null;
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0 || n > 100) throw new Error(`${label} harus antara 0 dan 100.`);
+      return Math.round(n) || null;
+    }
     case "image": {
       const file = form.get(`${field.key}__file`);
       if (file instanceof File && file.size > 0) return saveMedia(file, folder, ["image"]);
@@ -84,7 +94,11 @@ async function readField(form: FormData, field: Field, folder: string, existing?
         return null;
       }
       if (field.max && value.length > field.max) throw new Error(`${label} terlalu panjang (maks ${field.max} karakter).`);
-      if (field.type === "url") return checkUrl(value, label);
+      if (field.type === "url") {
+        // Admin sering menempel kode <iframe> utuh dari Google Maps: ambil nilai src-nya saja.
+        const src = value.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i)?.[1];
+        return checkUrl((src ?? value).replace(/&amp;/g, "&"), label);
+      }
       if (field.type === "select" && !field.options?.some((option) => option.value === value)) throw new Error(`${label} tidak valid.`);
       return value;
     }
@@ -136,6 +150,12 @@ export async function saveEntity(form: FormData) {
   const data = await readFields(form, config.fields, folder, existing ?? {});
   if (config.published) data[config.published] = id ? form.get(config.published) === "on" : true;
   if (config.featured) data[config.featured] = form.get(config.featured) === "on";
+  if (key === "packages") {
+    // Harga angka adalah sumber utama; teks harga dan harga-dalam-juta untuk saran paket diturunkan darinya.
+    const amount = typeof data.priceAmount === "number" ? data.priceAmount : null;
+    data.price = amount ? formatRupiah(amount) : null;
+    data.priceMin = amount ? Math.max(1, Math.round(applyDiscount(amount, data.discountPercent as number | null) / 1_000_000)) : null;
+  }
   if (id) {
     await db.update({ where: { id }, data });
   } else {
@@ -194,13 +214,33 @@ export async function moveEntity(form: FormData) {
 export async function uploadGallery(form: FormData) {
   const profile = await adminProfile();
   const files = form.getAll("files").filter((item): item is File => item instanceof File && item.size > 0);
-  if (!files.length) throw new Error("Pilih minimal satu foto.");
+  if (!files.length) throw new Error("Pilih minimal satu foto atau video.");
+  if (files.length > 30) throw new Error("Maksimal 30 file sekali unggah.");
   const category = String(form.get("category") || "").trim().slice(0, 60) || null;
+  const albumId = String(form.get("albumId") || "") || null;
+  const album = albumId ? await prisma.galleryAlbum.findFirst({ where: { id: albumId, profileId: profile.id } }) : null;
+  if (albumId && !album) throw new Error("Album tidak ditemukan.");
   const count = await prisma.companyGalleryImage.count({ where: { profileId: profile.id } });
-  const urls = await Promise.all(files.slice(0, 30).map((file) => saveMedia(file, "javiera/gallery", ["image"])));
+
+  // Foto diproses paralel (cepat); video satu per satu karena kompresi berat untuk CPU server.
+  const images = files.filter((file) => !isVideo(file));
+  const videos = files.filter(isVideo);
+  const saved: { kind: "IMAGE" | "VIDEO"; imageUrl: string; posterUrl?: string | null; duration?: number | null }[] = [];
+  for (const url of await Promise.all(images.map((file) => saveMedia(file, "javiera/gallery", ["image"])))) saved.push({ kind: "IMAGE", imageUrl: url });
+  for (const file of videos) {
+    const video = await saveVideo(file, "javiera/gallery");
+    saved.push({ kind: "VIDEO", imageUrl: video.url, posterUrl: video.posterUrl, duration: video.duration });
+  }
+
   await prisma.companyGalleryImage.createMany({
-    data: urls.map((imageUrl, index) => ({ profileId: profile.id, imageUrl, category, altText: "Karya Javiera Wedding", sortOrder: count + index })),
+    data: saved.map((item, index) => ({
+      profileId: profile.id, albumId: album?.id ?? null, category: category ?? album?.category ?? null,
+      altText: album ? `${album.title}, Javiera Wedding` : "Karya Javiera Wedding", sortOrder: count + index, ...item,
+    })),
   });
+  // Album tanpa sampul memakai foto pertama yang diunggah.
+  const firstImage = saved.find((item) => item.kind === "IMAGE")?.imageUrl ?? saved[0]?.posterUrl;
+  if (album && !album.coverUrl && firstImage) await prisma.galleryAlbum.update({ where: { id: album.id }, data: { coverUrl: firstImage } });
   refresh();
 }
 

@@ -19,7 +19,6 @@ export default async function WebsiteLayout({ children }: { children: React.Reac
     { slug: "tentang", label: "Tentang" },
     { slug: "layanan", label: "Layanan" },
     { slug: "paket", label: "Paket & Harga" },
-    { slug: "portofolio", label: "Portofolio" },
     { slug: "galeri", label: "Galeri" },
     { slug: "testimoni", label: "Testimoni" },
     { slug: "faq", label: "FAQ" },

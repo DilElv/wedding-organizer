@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Camera, CameraOff, CheckCircle2, Loader2, Search, UserPlus, Volume2, VolumeX, XCircle } from "lucide-react";
+import { AlertTriangle, Camera, UserCheck, Users, UsersRound, CameraOff, CheckCircle2, Loader2, Search, UserPlus, Volume2, VolumeX, XCircle } from "lucide-react";
 
 type EventOption = { id: string; title: string };
 type Live = {
-  attending: number; declined: number; pending: number; checkedIn: number; paxExpected: number; paxIn: number;
+  total: number; attending: number; declined: number; pending: number; checkedIn: number; paxExpected: number; paxIn: number; paxAll: number;
+  categories: { name: string; guests: number; checkedIn: number; paxIn: number }[];
   recent: { id: string; guestId: string; name: string; pax: number; category: string | null; at: string }[];
 };
 type Detail = { id: string; name: string; pax: number; category: string | null };
@@ -27,6 +28,9 @@ export function CheckinClient({ events }: { events: EventOption[] }) {
   const [online, setOnline] = useState(true);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
+  // Pop up di tengah layar setiap hasil scan; bertambah tiap hasil baru supaya hasil yang sama tetap muncul lagi.
+  const [popup, setPopup] = useState(0);
+  const closePopup = useCallback(() => setPopup(0), []);
   const [sound, setSound] = useState(true);
   const audio = useRef<AudioContext | null>(null);
 
@@ -89,11 +93,14 @@ export function CheckinClient({ events }: { events: EventOption[] }) {
       beep(false);
     } finally {
       setBusy(false);
+      setPopup((n) => n + 1);
       void refresh();
     }
   }, [eventId, beep, refresh]);
 
-  const pct = live && live.attending ? Math.min(100, Math.round((live.checkedIn / live.attending) * 100)) : 0;
+  // Target kedatangan: tamu yang konfirmasi hadir; bila belum ada RSVP, seluruh undangan.
+  const guestTarget = live ? live.attending || live.total : 0;
+  const paxTarget = live ? live.paxExpected || live.paxAll : 0;
 
   return (
     <div className="grid gap-5">
@@ -111,19 +118,39 @@ export function CheckinClient({ events }: { events: EventOption[] }) {
             <button type="button" onClick={() => setSound((v) => !v)} aria-pressed={sound} aria-label={sound ? "Matikan suara" : "Nyalakan suara"} className="grid h-11 w-11 place-items-center rounded-xl border bg-white text-slate-600">{sound ? <Volume2 size={19} /> : <VolumeX size={19} />}</button>
           </div>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Big label="Sudah check-in" value={live?.checkedIn} of={live?.attending} />
-          <Big label="Orang masuk" value={live?.paxIn} of={live?.paxExpected} />
-          <Big label="Belum datang" value={live ? Math.max(0, live.attending - live.checkedIn) : undefined} />
-          <Big label="Belum menjawab" value={live?.pending} muted />
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <Meter icon={UserCheck} label="Tamu sudah check-in" hint="Jumlah undangan (QR) yang sudah masuk" value={live?.checkedIn} target={guestTarget} targetLabel={live?.attending ? "konfirmasi hadir" : "undangan"} />
+          <Meter icon={UsersRound} label="Total pax masuk" hint="Jumlah orang yang masuk, termasuk yang dibawa tiap tamu" value={live?.paxIn} target={paxTarget} targetLabel="orang ditargetkan" />
         </div>
-        <div className="mt-5 h-3 overflow-hidden rounded-full bg-pearl-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Kehadiran"><div className="h-full rounded-full bg-gradient-to-r from-gold-deep to-gold transition-[width] duration-500" style={{ width: `${pct}%` }} /></div>
+        <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-slate-200 sm:grid-cols-3 lg:grid-cols-6">
+          <Small label="Total tamu" value={live?.total} />
+          <Small label="Hadir (RSVP)" value={live?.attending} tone="text-emerald-700" />
+          <Small label="Tidak hadir" value={live?.declined} tone="text-rose-700" />
+          <Small label="Menunggu" value={live?.pending} />
+          <Small label="Belum datang" value={live ? Math.max(0, guestTarget - live.checkedIn) : undefined} tone="text-amber-700" />
+          <Small label="Sisa pax" value={live ? Math.max(0, paxTarget - live.paxIn) : undefined} />
+        </dl>
+        {live && live.categories.length > 1 && (
+          <details className="group mt-4">
+            <summary className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600"><Users size={16} aria-hidden /> Rincian per kategori tamu</summary>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {live.categories.map((c) => (
+                <li key={c.name} className="rounded-xl border bg-white p-3">
+                  <div className="flex items-baseline justify-between gap-2"><span className="truncate font-semibold">{c.name}</span><span className="shrink-0 text-sm tabular-nums text-slate-500">{c.checkedIn}/{c.guests} tamu</span></div>
+                  <Bar value={c.checkedIn} target={c.guests} thin />
+                  <p className="mt-1.5 text-xs text-slate-500">{c.paxIn} orang sudah masuk</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
         <div className="grid content-start gap-5">
           <Scanner active={Boolean(eventId)} onCode={(code) => submit({ token: code })} />
           <ResultCard result={result} busy={busy} onConfirm={(payload) => submit({ ...payload, force: true })} onClear={() => setResult(null)} />
+          <ResultPopup key={popup} show={popup > 0} result={result} onConfirm={(payload) => submit({ ...payload, force: true })} onClose={closePopup} />
         </div>
         <div className="grid content-start gap-5">
           <ManualSearch eventId={eventId} onPick={(id) => submit({ guestId: id })} />
@@ -135,11 +162,83 @@ export function CheckinClient({ events }: { events: EventOption[] }) {
   );
 }
 
-function Big({ label, value, of, muted }: { label: string; value?: number; of?: number; muted?: boolean }) {
+const num = (v?: number) => (v === undefined ? "-" : v.toLocaleString("id-ID"));
+
+function Bar({ value = 0, target, thin }: { value?: number; target: number; thin?: boolean }) {
+  const pct = target > 0 ? Math.min(100, Math.round((value / target) * 100)) : 0;
   return (
-    <div>
-      <p className="text-xs text-slate-500 sm:text-sm">{label}</p>
-      <p className={`mt-1 text-3xl font-bold leading-none tabular-nums sm:text-4xl ${muted ? "text-slate-400" : ""}`}>{value ?? "-"}{of !== undefined && <span className="ml-1 text-lg font-medium text-slate-400">/ {of}</span>}</p>
+    <div className={`mt-2 overflow-hidden rounded-full bg-pearl-2 ${thin ? "h-1.5" : "h-3"}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full bg-gradient-to-r from-gold-deep to-gold transition-[width] duration-500" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+function Meter({ icon: Icon, label, hint, value, target, targetLabel }: { icon: typeof Users; label: string; hint: string; value?: number; target: number; targetLabel: string }) {
+  const pct = target > 0 && value !== undefined ? Math.round((value / target) * 100) : 0;
+  return (
+    <div className="rounded-2xl border bg-white p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><p className="font-semibold">{label}</p><p className="text-xs text-slate-500">{hint}</p></div>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold-deep"><Icon size={20} aria-hidden /></span>
+      </div>
+      <p className="mt-3 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        <span className="text-4xl font-bold leading-tight sm:text-5xl">{num(value)}</span>
+        <span className="text-base text-slate-500">dari {num(target)} {targetLabel}</span>
+        <span className="ml-auto text-lg font-semibold text-gold-deep">{pct}%</span>
+      </p>
+      <Bar value={value} target={target} />
+    </div>
+  );
+}
+
+function Small({ label, value, tone = "" }: { label: string; value?: number; tone?: string }) {
+  return (
+    <div className="bg-white p-3 sm:p-4">
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className={`mt-0.5 text-2xl font-bold leading-tight tabular-nums ${tone}`}>{num(value)}</dd>
+    </div>
+  );
+}
+
+// Pop up besar di tengah layar: hijau berhasil, kuning sudah masuk/perlu konfirmasi, merah gagal.
+// Berhasil menutup sendiri setelah 2,5 detik agar petugas bisa langsung scan tamu berikutnya.
+function ResultPopup({ show, result, onConfirm, onClose }: { show: boolean; result: Result | null; onConfirm: (payload: Payload) => void; onClose: () => void }) {
+  useEffect(() => {
+    if (!show || !result) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    const timer = result.kind === "ok" ? window.setTimeout(onClose, 2500) : result.kind === "dup" || result.kind === "error" ? window.setTimeout(onClose, 4000) : 0;
+    return () => { window.removeEventListener("keydown", onKey); if (timer) window.clearTimeout(timer); };
+  }, [show, result, onClose]);
+  if (!show || !result) return null;
+  const ok = result.kind === "ok";
+  const tone = ok ? { ring: "bg-emerald-500", text: "text-emerald-700", title: "Scan berhasil" }
+    : result.kind === "error" ? { ring: "bg-rose-500", text: "text-rose-700", title: "Scan gagal" }
+    : result.kind === "dup" ? { ring: "bg-amber-500", text: "text-amber-700", title: "Sudah check-in" }
+    : { ring: "bg-amber-500", text: "text-amber-700", title: "Perlu konfirmasi" };
+  const Icon = ok ? CheckCircle2 : result.kind === "error" ? XCircle : AlertTriangle;
+  return (
+    <div className="fixed inset-0 z-[80] grid place-items-center bg-ink/60 p-5" onClick={onClose} role="presentation">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="scan-title" onClick={(e) => e.stopPropagation()}
+        className="checkin-pop w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl sm:p-8">
+        <span className={`mx-auto grid h-20 w-20 place-items-center rounded-full text-white ${tone.ring}`}><Icon size={44} aria-hidden /></span>
+        <p id="scan-title" className={`mt-4 text-2xl font-bold ${tone.text}`}>{tone.title}</p>
+        {result.kind === "error" ? <p className="mt-2 text-slate-600">{result.message}</p> : (
+          <>
+            <p className="mt-3 break-words text-2xl font-bold leading-tight text-ink">{result.detail.name}</p>
+            <p className="mt-1 text-slate-600"><span className="font-semibold text-ink">{result.detail.pax} pax</span>{result.detail.category ? ` · ${result.detail.category}` : ""}{result.kind !== "confirm" ? ` · ${time(result.at)}` : ""}</p>
+            {result.kind === "confirm" && <p className="mt-2 text-sm text-slate-600">{result.message}</p>}
+          </>
+        )}
+        {result.kind === "confirm" ? (
+          <div className="mt-6 grid gap-2">
+            <button type="button" onClick={() => { onClose(); onConfirm(result.payload); }} className="btn-primary !min-h-12">Tetap check-in</button>
+            <button type="button" onClick={onClose} className="btn-secondary !min-h-12">Batal</button>
+          </div>
+        ) : (
+          <button type="button" onClick={onClose} autoFocus className="btn-secondary mt-6 !min-h-12 w-full">{ok ? "Scan berikutnya" : "Tutup"}</button>
+        )}
+      </div>
     </div>
   );
 }
@@ -259,7 +358,7 @@ function Scanner({ active, onCode }: { active: boolean; onCode: (code: string) =
           ? <button type="button" onClick={() => void stop()} className="btn-secondary shrink-0"><CameraOff size={17} /> Matikan</button>
           : <button type="button" onClick={() => void start()} disabled={!active || state === "starting"} className="btn-primary shrink-0"><Camera size={17} /> {state === "starting" ? "Membuka..." : "Nyalakan kamera"}</button>}
       </div>
-      <div id="reader" className={`mx-auto mt-4 aspect-square w-full max-w-sm overflow-hidden rounded-2xl bg-ink ${state === "idle" ? "grid place-items-center" : ""}`}>
+      <div id="reader" className={`checkin-reader mx-auto mt-4 aspect-square w-full max-w-[min(100%,24rem)] overflow-hidden rounded-2xl bg-ink ${state === "idle" ? "grid place-items-center" : ""}`}>
         {state === "idle" && <Camera size={42} className="text-gold/60" aria-hidden />}
       </div>
     </section>
@@ -344,7 +443,7 @@ function Recent({ items }: { items: Live["recent"] }) {
         <ul className="mt-3 divide-y" aria-live="polite">
           {items.map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
-              <span className="min-w-0"><span className="block truncate font-medium">{item.name}</span><span className="block text-xs text-slate-500">{item.pax} orang{item.category ? ` · ${item.category}` : ""}</span></span>
+              <span className="min-w-0"><span className="block truncate font-medium">{item.name}</span><span className="block text-xs text-slate-500"><span className="font-semibold text-slate-700">{item.pax} pax</span>{item.category ? ` · ${item.category}` : ""}</span></span>
               <span className="shrink-0 text-xs tabular-nums text-slate-500">{time(item.at)}</span>
             </li>
           ))}

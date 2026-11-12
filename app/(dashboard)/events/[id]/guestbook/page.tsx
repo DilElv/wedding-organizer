@@ -7,6 +7,8 @@ import { filterQuery, guestOrder, guestWhere, parseGuestFilters, type GuestFilte
 import { GuestTable, type GuestRow } from "@/components/admin/guestbook/guest-table";
 import { GuestTools } from "@/components/admin/guestbook/guest-tools";
 import { EmptyState } from "@/components/ui/kit";
+import { getGuestStats } from "@/lib/guest-stats";
+import { GuestStatGrid } from "@/components/admin/guest-stat-grid";
 import { DEFAULT_WA_TEMPLATE, type WaEventVars } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
@@ -23,15 +25,13 @@ export default async function GuestbookTab({ params, searchParams }: { params: P
   const f = parseGuestFilters(await searchParams);
   const where = guestWhere(id, f);
 
-  const [matching, guests, byRsvp, checkedIn, categories] = await Promise.all([
+  const [matching, guests, stats, categories] = await Promise.all([
     prisma.guest.count({ where }),
     prisma.guest.findMany({ where, orderBy: guestOrder(f), skip: (f.page - 1) * PER_PAGE, take: PER_PAGE, include: { checkin: { select: { checkedInAt: true } } } }),
-    prisma.guest.groupBy({ by: ["rsvp"], where: { eventId: id }, _count: { _all: true } }),
-    prisma.checkin.count({ where: { eventId: id } }),
+    getGuestStats(id),
     prisma.guest.groupBy({ by: ["category"], where: { eventId: id, category: { not: null } }, _count: { _all: true }, orderBy: { category: "asc" } }),
   ]);
-  const count = (status: string) => byRsvp.find((r) => r.rsvp === status)?._count._all ?? 0;
-  const total = count("ATTENDING") + count("DECLINED") + count("PENDING");
+  const total = stats.total;
   const pages = Math.max(1, Math.ceil(matching / PER_PAGE));
   const rows: GuestRow[] = guests.map((g) => ({
     id: g.id, name: g.name, phone: g.phone, category: g.category, pax: g.pax, rsvp: g.rsvp, source: g.source, token: g.qrToken,
@@ -49,13 +49,14 @@ export default async function GuestbookTab({ params, searchParams }: { params: P
   const activeFilters = [f.rsvp, f.source, f.checkin, f.wa, f.category, f.from, f.to].filter(Boolean).length;
   const exportQuery = filterQuery({ ...f, page: 1 }, {});
   const quick: [string, string, number, Partial<GuestFilters>][] = [
-    ["Semua", "", total, { rsvp: "", checkin: "" }], ["Hadir", "text-emerald-700", count("ATTENDING"), { rsvp: "ATTENDING", checkin: "" }],
-    ["Tidak hadir", "text-rose-700", count("DECLINED"), { rsvp: "DECLINED", checkin: "" }], ["Menunggu", "", count("PENDING"), { rsvp: "PENDING", checkin: "" }],
-    ["Sudah check-in", "text-gold-deep", checkedIn, { rsvp: "", checkin: "yes" }],
+    ["Semua", "", stats.total, { rsvp: "", checkin: "" }], ["Hadir", "text-emerald-700", stats.attending, { rsvp: "ATTENDING", checkin: "" }],
+    ["Tidak hadir", "text-rose-700", stats.declined, { rsvp: "DECLINED", checkin: "" }], ["Menunggu", "", stats.pending, { rsvp: "PENDING", checkin: "" }],
+    ["Sudah check-in", "text-gold-deep", stats.checkedIn, { rsvp: "", checkin: "yes" }], ["Belum check-in", "", stats.total - stats.checkedIn, { rsvp: "", checkin: "no" }],
   ];
 
   return (
     <div className="grid min-w-0 gap-5 [&>*]:min-w-0">
+      <GuestStatGrid stats={stats} base={base} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div role="group" aria-label="Filter cepat" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
           {quick.map(([label, tone, value, patch]) => {
@@ -63,7 +64,7 @@ export default async function GuestbookTab({ params, searchParams }: { params: P
             return (
               <Link key={label} href={`${base}?${filterQuery({ ...f, ...patch, page: 1 } as GuestFilters)}`} aria-current={on ? "true" : undefined}
                 className={`flex min-h-12 shrink-0 flex-col justify-center rounded-xl border px-4 transition-colors ${on ? "border-ink bg-ink text-pearl" : "bg-white hover:border-gold"}`}>
-                <span className={`text-lg font-bold leading-none tabular-nums ${on ? "" : tone}`}>{value}</span>
+                <span className={`text-lg font-bold leading-tight tabular-nums ${on ? "" : tone}`}>{value.toLocaleString("id-ID")}</span>
                 <span className={`mt-1 text-xs ${on ? "text-pearl/70" : "text-slate-500"}`}>{label}</span>
               </Link>
             );

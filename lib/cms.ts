@@ -1,7 +1,7 @@
 // Definisi field CMS company profile. Dipakai oleh form admin dan server action generik,
 // jadi menambah entitas baru cukup menambah satu konfigurasi di sini.
 
-export type FieldType = "text" | "textarea" | "url" | "image" | "images" | "bool" | "number" | "select" | "lines";
+export type FieldType = "text" | "textarea" | "url" | "image" | "images" | "bool" | "number" | "select" | "lines" | "rupiah" | "percent";
 
 export type Field = {
   key: string;
@@ -15,11 +15,11 @@ export type Field = {
   wide?: boolean;
 };
 
-export type EntityKey = "values" | "services" | "packages" | "gallery" | "portfolio" | "testimonials" | "faqs" | "socials" | "menu";
+export type EntityKey = "values" | "services" | "packages" | "albums" | "gallery" | "testimonials" | "faqs" | "socials" | "menu";
 
 export type EntityConfig = {
   key: EntityKey;
-  model: "companyValue" | "companyService" | "companyPackage" | "companyGalleryImage" | "portfolioProject" | "testimonial" | "faqItem" | "companySocial" | "siteMenuItem";
+  model: "companyValue" | "companyService" | "companyPackage" | "galleryAlbum" | "companyGalleryImage" | "testimonial" | "faqItem" | "companySocial" | "siteMenuItem";
   label: string;
   singular: string;
   titleKey: string;
@@ -46,15 +46,21 @@ export const entities: Record<EntityKey, EntityConfig> = {
     ],
   },
   services: {
-    key: "services", model: "companyService", label: "Layanan", singular: "layanan", titleKey: "title", imageKey: "imageUrl", published: "isPublished",
+    key: "services", model: "companyService", label: "Layanan", singular: "layanan", titleKey: "title", subtitleKey: "priceLabel", imageKey: "imageUrl", published: "isPublished", slug: true,
     empty: "Belum ada layanan. Mulai dari layanan utama, misalnya wedding planner, dekorasi, atau dokumentasi.",
     fields: [
       { key: "title", label: "Nama layanan", type: "text", required: true, max: 100 },
-      { key: "description", label: "Deskripsi", type: "textarea", required: true, max: 700, wide: true },
-      { key: "features", label: "Poin layanan", type: "lines", max: 600, hint: "Satu poin per baris. Tampil sebagai daftar di halaman Layanan.", wide: true },
-      { key: "imageUrl", label: "Foto layanan", type: "image", wide: true },
+      { key: "priceAmount", label: "Harga mulai dari", type: "rupiah", placeholder: "Rp 15.000.000", hint: "Ketik angka saja, otomatis jadi format Rupiah. Kosongkan bila harga sesuai konsultasi." },
+      { key: "priceLabel", label: "Keterangan harga", type: "text", max: 80, placeholder: "mulai dari" },
+      { key: "description", label: "Ringkasan singkat", type: "textarea", required: true, max: 700, hint: "Tampil di kartu layanan di Beranda dan daftar Layanan.", wide: true },
+      { key: "body", label: "Isi halaman lengkap", type: "textarea", max: 8000, hint: "Tampil di halaman detail layanan. Pisahkan paragraf dengan baris kosong. Baris diawali ## menjadi subjudul.", wide: true },
+      { key: "features", label: "Poin layanan", type: "lines", max: 1500, hint: "Satu poin per baris. Tampil sebagai daftar yang termasuk.", wide: true },
+      { key: "imageUrl", label: "Foto sampul", type: "image", wide: true },
+      { key: "images", label: "Galeri foto layanan", type: "images", wide: true, hint: "Bisa pilih banyak foto sekaligus. Tampil di halaman detail." },
       { key: "ctaLabel", label: "Teks tombol", type: "text", max: 80, placeholder: "Konsultasikan layanan" },
       { key: "whatsappMessage", label: "Pesan WhatsApp otomatis", type: "textarea", max: 700, wide: true },
+      { key: "seoTitle", label: "Judul SEO (opsional)", type: "text", max: 160, wide: true },
+      { key: "seoDescription", label: "Deskripsi SEO (opsional)", type: "textarea", max: 300, wide: true },
     ],
   },
   packages: {
@@ -64,9 +70,9 @@ export const entities: Record<EntityKey, EntityConfig> = {
     fields: [
       { key: "title", label: "Nama paket", type: "text", required: true, max: 100 },
       { key: "badge", label: "Lencana", type: "text", max: 60, placeholder: "Paling dipilih" },
-      { key: "price", label: "Harga", type: "text", max: 80, placeholder: "Rp 35.000.000" },
+      { key: "priceAmount", label: "Harga normal", type: "rupiah", placeholder: "Rp 35.000.000", hint: "Ketik angka saja, otomatis jadi format Rupiah. Kosongkan bila harga sesuai kebutuhan." },
+      { key: "discountPercent", label: "Diskon (%)", type: "percent", placeholder: "10", hint: "Isi 0 sampai 100. Harga normal tampil dicoret dan harga setelah diskon tampil besar." },
       { key: "priceLabel", label: "Keterangan harga", type: "text", max: 80, placeholder: "mulai dari" },
-      { key: "priceMin", label: "Harga untuk saran paket (juta rupiah)", type: "number", placeholder: "45", hint: "Angka saja dalam juta, misalnya 45 untuk Rp 45 juta. Dipakai mencocokkan budget pengunjung. Kosongkan untuk membaca dari kolom Harga." },
       { key: "capacity", label: "Kapasitas tamu maksimal", type: "number", placeholder: "500", hint: "Paket tidak disarankan bila tamu pengunjung melebihi angka ini. Kosongkan bila tidak dibatasi." },
       { key: "description", label: "Deskripsi singkat", type: "textarea", max: 700, wide: true },
       { key: "benefits", label: "Manfaat paket", type: "lines", max: 3000, hint: "Satu manfaat per baris. Daftar yang sama dipakai untuk tabel perbandingan paket.", wide: true },
@@ -74,29 +80,23 @@ export const entities: Record<EntityKey, EntityConfig> = {
       { key: "whatsappMessage", label: "Pesan WhatsApp otomatis", type: "textarea", max: 700, wide: true },
     ],
   },
-  gallery: {
-    key: "gallery", model: "companyGalleryImage", label: "Galeri foto", singular: "foto", titleKey: "caption", subtitleKey: "category", imageKey: "imageUrl", published: "isPublished",
-    empty: "Galeri masih kosong. Unggah beberapa foto sekaligus dari kotak di atas.", noCreate: true,
+  albums: {
+    key: "albums", model: "galleryAlbum", label: "Album galeri", singular: "album", titleKey: "title", subtitleKey: "_meta", imageKey: "coverUrl", published: "isPublished", slug: true,
+    empty: "Belum ada album. Buat album, lalu unggah banyak foto dan video ke dalamnya.",
     fields: [
-      { key: "imageUrl", label: "Foto", type: "image", required: true, wide: true },
+      { key: "title", label: "Judul album", type: "text", required: true, max: 120, placeholder: "Anisa & Rizky, Padang 2026" },
+      { key: "category", label: "Kategori", type: "text", max: 60, placeholder: "Resepsi", hint: "Tulis sama persis dengan salah satu nama di Kategori galeri." },
+      { key: "description", label: "Cerita singkat", type: "textarea", max: 1500, wide: true },
+      { key: "coverUrl", label: "Foto sampul", type: "image", hint: "Kosongkan untuk memakai foto pertama di album.", wide: true },
+    ],
+  },
+  gallery: {
+    key: "gallery", model: "companyGalleryImage", label: "Foto & video", singular: "media", titleKey: "_title", subtitleKey: "_meta", imageKey: "imageUrl", published: "isPublished",
+    empty: "Galeri masih kosong. Unggah beberapa foto atau video sekaligus dari kotak di atas.", noCreate: true,
+    fields: [
       { key: "caption", label: "Keterangan", type: "text", max: 200 },
       { key: "category", label: "Kategori", type: "text", max: 60, placeholder: "Dekorasi", hint: "Tulis sama persis dengan salah satu nama di Kategori galeri." },
       { key: "altText", label: "Teks alternatif (SEO)", type: "text", max: 200, wide: true },
-    ],
-  },
-  portfolio: {
-    key: "portfolio", model: "portfolioProject", label: "Portofolio", singular: "proyek", titleKey: "title", subtitleKey: "location", imageKey: "coverImage",
-    published: "isPublished", featured: "isFeatured", slug: true,
-    empty: "Belum ada proyek. Tambahkan pernikahan yang pernah Javiera kerjakan.",
-    fields: [
-      { key: "title", label: "Judul proyek", type: "text", required: true, max: 120, placeholder: "Anisa & Rizky" },
-      { key: "location", label: "Lokasi", type: "text", max: 120 },
-      { key: "dateLabel", label: "Waktu acara", type: "text", max: 60, placeholder: "Mei 2026" },
-      { key: "category", label: "Jenis acara", type: "text", max: 60, placeholder: "Adat Minang, Garden Party" },
-      { key: "summary", label: "Ringkasan", type: "textarea", max: 400, wide: true },
-      { key: "story", label: "Cerita proyek", type: "textarea", max: 4000, wide: true },
-      { key: "coverImage", label: "Foto sampul", type: "image", wide: true },
-      { key: "images", label: "Foto proyek", type: "images", wide: true, hint: "Bisa pilih banyak foto sekaligus." },
     ],
   },
   testimonials: {
@@ -155,17 +155,27 @@ export const profileSections: Record<ProfileSectionKey, { label: string; descrip
     ],
   },
   bagian: {
-    label: "Judul bagian di Beranda",
-    description: "Judul dan kalimat pengantar tiap bagian di Beranda. Kosongkan untuk memakai teks bawaan.",
+    label: "Bagian di Beranda",
+    description: "Judul, kalimat pengantar, dan tampil/sembunyi tiap bagian di Beranda. Kosongkan judul untuk memakai teks bawaan.",
     fields: [
       { key: "servicesTitle", label: "Judul bagian Layanan", type: "text", max: 160, placeholder: "Satu tim untuk seluruh persiapan", wide: true },
       { key: "servicesIntro", label: "Pengantar bagian Layanan", type: "textarea", max: 400, wide: true },
-      { key: "portfolioTitle", label: "Judul bagian Portofolio", type: "text", max: 160, placeholder: "Pernikahan yang kami rayakan", wide: true },
       { key: "packagesTitle", label: "Judul bagian Paket", type: "text", max: 160, placeholder: "Paket dengan harga terbuka", wide: true },
       { key: "packagesIntro", label: "Pengantar bagian Paket", type: "textarea", max: 400, wide: true },
       { key: "processTitle", label: "Judul bagian Alur kerja", type: "text", max: 160, placeholder: "Dari obrolan pertama sampai hari-H", wide: true },
       { key: "processIntro", label: "Pengantar bagian Alur kerja", type: "textarea", max: 400, wide: true },
       { key: "processSteps", label: "Langkah alur kerja", type: "lines", max: 2000, hint: "Satu langkah per baris. Format: Judul | Penjelasan. Kosongkan untuk memakai 4 langkah bawaan.", wide: true },
+      { key: "galleryTitle", label: "Judul bagian Galeri", type: "text", max: 160, placeholder: "Momen yang kami abadikan", wide: true },
+      { key: "galleryIntro", label: "Pengantar bagian Galeri", type: "textarea", max: 400, wide: true },
+      { key: "faqTitle", label: "Judul bagian FAQ", type: "text", max: 160, placeholder: "Pertanyaan yang sering diajukan", wide: true },
+      { key: "contactTitle", label: "Judul bagian Kontak & lokasi", type: "text", max: 160, placeholder: "Mampir ke studio kami", wide: true },
+      { key: "homeShowServices", label: "Tampilkan bagian Layanan", type: "bool" },
+      { key: "homeShowGallery", label: "Tampilkan bagian Galeri", type: "bool" },
+      { key: "homeShowPackages", label: "Tampilkan bagian Paket", type: "bool" },
+      { key: "homeShowProcess", label: "Tampilkan bagian Alur kerja", type: "bool" },
+      { key: "homeShowTestimonials", label: "Tampilkan bagian Testimoni", type: "bool" },
+      { key: "homeShowFaq", label: "Tampilkan bagian FAQ", type: "bool" },
+      { key: "homeShowContact", label: "Tampilkan bagian Kontak & peta", type: "bool" },
     ],
   },
   galeri: {
@@ -197,8 +207,8 @@ export const profileSections: Record<ProfileSectionKey, { label: string; descrip
       { key: "officeHours", label: "Jam operasional", type: "text", max: 400 },
       { key: "officeAddress", label: "Alamat", type: "textarea", max: 800, wide: true },
       { key: "contactIntro", label: "Kalimat pengantar halaman Kontak", type: "textarea", max: 400, wide: true },
-      { key: "mapsUrl", label: "Tautan Google Maps", type: "url", max: 2000, wide: true },
-      { key: "mapsEmbedUrl", label: "Tautan embed peta", type: "url", max: 2000, hint: "Google Maps, Bagikan, Sematkan peta, salin nilai src.", wide: true },
+      { key: "mapsUrl", label: "Tautan Google Maps", type: "url", max: 2000, hint: "Dipakai tombol Buka di Google Maps. Tempel tautan dari tombol Bagikan di Google Maps.", wide: true },
+      { key: "mapsEmbedUrl", label: "Tautan embed peta", type: "url", max: 2000, hint: "Opsional. Google Maps, Bagikan, Sematkan peta, salin nilai src (atau tempel kode iframe utuh). Kosongkan: peta dibuat otomatis dari alamat.", wide: true },
     ],
   },
   seo: {
@@ -216,7 +226,6 @@ export const DEFAULT_MENU = [
   { key: "beranda", label: "Beranda", path: "/" },
   { key: "tentang", label: "Tentang Kami", path: "/tentang" },
   { key: "layanan", label: "Layanan", path: "/layanan" },
-  { key: "portofolio", label: "Portofolio", path: "/portofolio" },
   { key: "galeri", label: "Galeri", path: "/galeri" },
   { key: "paket", label: "Paket & Harga", path: "/paket" },
   { key: "testimoni", label: "Testimoni & FAQ", path: "/testimoni" },

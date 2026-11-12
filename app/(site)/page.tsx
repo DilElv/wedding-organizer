@@ -1,15 +1,19 @@
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
-import { JAVIERA_DEFAULTS, getSite, parseStats, parseSteps, text } from "@/lib/javiera";
+import { ArrowUpRight, Clock, Images, MapPin, MessageCircle, Package, Quote, Sparkles } from "lucide-react";
+import { JAVIERA_DEFAULTS, albumCover, getSite, parseStats, parseSteps, text, toGalleryItem } from "@/lib/javiera";
+import { formatRupiah } from "@/lib/money";
+import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
 import { Photo } from "@/components/site/art";
 import { CtaBand, PackageCard, SectionHead, wa } from "@/components/site/blocks";
+import { Faq } from "@/components/site/faq";
 
+// Beranda merangkum seluruh isi situs: tiap bagian punya pratinjau singkat dan tautan langsung ke halamannya,
+// jadi pengunjung paham apa yang ditawarkan tanpa harus membuka menu. Tiap bagian bisa disembunyikan dari dashboard.
 export default async function HomePage() {
   const site = await getSite();
   const stats = parseStats(site.stats);
   const steps = parseSteps(site.processSteps);
   const link = wa(site);
-  const projects = site.portfolio.filter((p) => p.isFeatured).concat(site.portfolio.filter((p) => !p.isFeatured)).slice(0, 3);
   const packages = site.packages.slice(0, 3);
   const highlight = packages.findIndex((p) => p.isHighlighted);
   const quotes = site.testimonials;
@@ -17,6 +21,29 @@ export default async function HomePage() {
   const restQuotes = quotes.filter((q) => q.id !== lead?.id);
   // Marquee butuh cukup banyak kartu agar barisnya tidak terputus.
   const loop = restQuotes.length ? Array.from({ length: Math.max(2, Math.ceil(6 / restQuotes.length)) }, () => restQuotes).flat() : [];
+  const albums = site.albums.filter((a) => a._count.items > 0).slice(0, 3);
+  const media = site.gallery.slice(0, 7).map(toGalleryItem);
+  const embed = mapsEmbedUrl({ embed: site.mapsEmbedUrl, link: site.mapsUrl, address: site.officeAddress });
+  const openMaps = mapsOpenUrl({ link: site.mapsUrl, address: site.officeAddress });
+
+  const show = {
+    services: site.homeShowServices && site.services.length > 0,
+    gallery: site.homeShowGallery && (albums.length > 0 || media.length > 0),
+    packages: site.homeShowPackages && packages.length > 0,
+    process: site.homeShowProcess && steps.length > 0,
+    testimonials: site.homeShowTestimonials && Boolean(lead),
+    faq: site.homeShowFaq && site.faqs.length > 0,
+    contact: site.homeShowContact && Boolean(embed || site.officeAddress || link),
+  };
+
+  // Peta isi situs tepat di bawah hero: satu ketukan menuju bagian yang dicari.
+  const tour = [
+    show.services && { href: "#layanan", icon: Sparkles, label: "Layanan", note: `${site.services.length} layanan` },
+    show.gallery && { href: "#galeri", icon: Images, label: "Galeri", note: albums.length ? `${albums.length} album` : `${site.gallery.length} foto & video` },
+    show.packages && { href: "#paket", icon: Package, label: "Paket & harga", note: `${site.packages.length} paket` },
+    show.testimonials && { href: "#testimoni", icon: Quote, label: "Cerita klien", note: `${quotes.length} testimoni` },
+    show.contact && { href: "#kontak", icon: MapPin, label: "Kontak & lokasi", note: "Konsultasi gratis" },
+  ].filter(Boolean) as { href: string; icon: typeof Sparkles; label: string; note: string }[];
 
   const organization = {
     "@context": "https://schema.org", "@type": "ProfessionalService", name: site.brandName,
@@ -33,8 +60,8 @@ export default async function HomePage() {
       {/* Hero: judul masuk per baris, lalu foto lengkung yang melebar penuh saat digulir. */}
       <section data-bg="pearl">
         <div data-hero-copy className="wrap pb-10 pt-32 text-center sm:pb-14 sm:pt-40 lg:pt-44">
-          <h1 className="rise mx-auto max-w-5xl text-balance text-[clamp(2.7rem,8vw,7.2rem)] leading-[.95]">{text(site.heroTitle, JAVIERA_DEFAULTS.heroTitle)}</h1>
-          <p className="reveal mx-auto mt-7 max-w-xl text-pretty text-lg text-ink/60 sm:text-xl">{text(site.heroSubtitle, JAVIERA_DEFAULTS.heroSubtitle)}</p>
+          <h1 className="rise mx-auto max-w-5xl text-balance text-[clamp(2.6rem,8vw,7rem)] leading-[1.06]">{text(site.heroTitle, JAVIERA_DEFAULTS.heroTitle)}</h1>
+          <p className="reveal mx-auto mt-7 max-w-xl text-pretty text-lg text-ink/65 sm:text-xl">{text(site.heroSubtitle, JAVIERA_DEFAULTS.heroSubtitle)}</p>
           <div className="reveal mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row" style={{ ["--d" as string]: "120ms" }}>
             {link ? (
               <a href={link} target="_blank" rel="noopener noreferrer" data-track="whatsapp" data-magnetic className="btn-solid w-full sm:w-auto"><MessageCircle size={18} aria-hidden /> {text(site.heroCtaLabel, "Konsultasi gratis")}</a>
@@ -44,7 +71,7 @@ export default async function HomePage() {
             <Link href="/galeri" data-magnetic className="btn-ghost w-full sm:w-auto">{text(site.heroSecondaryLabel, "Lihat galeri")}</Link>
           </div>
         </div>
-        <div data-hero className="hero-arch relative h-[80svh] min-h-[26rem] overflow-hidden sm:h-[92svh]">
+        <div data-hero className="hero-arch relative h-[72svh] min-h-[24rem] overflow-hidden sm:h-[88svh]">
           {site.heroMobileImage && site.heroImage ? (
             <picture>
               <source media="(max-width: 767px)" srcSet={site.heroMobileImage} />
@@ -56,91 +83,128 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Peta isi situs: pengunjung langsung tahu apa saja yang ada. */}
+      {tour.length > 0 && (
+        <nav aria-label="Isi halaman" className="wrap relative z-10 -mt-10 sm:-mt-14">
+          <ul className="grid grid-cols-2 gap-2 rounded-[26px] bg-white p-2.5 shadow-[0_30px_70px_-40px_rgb(26_17_20/.45)] sm:p-3 md:grid-cols-5">
+            {tour.map(({ href, icon: Icon, label, note }, i) => (
+              <li key={href} className={i === tour.length - 1 && tour.length % 2 ? "col-span-2 md:col-span-1" : ""}>
+                <a href={href} className="group flex min-h-[4.5rem] items-center gap-3 rounded-[18px] px-3 py-3 transition-colors hover:bg-pearl-2 sm:px-4">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-pearl-2 text-gold-deep transition-colors group-hover:bg-ink group-hover:text-gold-soft"><Icon size={19} aria-hidden /></span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold leading-snug">{label}</span>
+                    <span className="block truncate text-sm text-ink/60">{note}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
       {/* Pernyataan besar yang terisi kata demi kata saat digulir. */}
       <section data-bg="pearl" className="wrap section">
-        <div data-exit>
-          <p className="max-w-5xl text-pretty text-[clamp(1.75rem,4.4vw,3.75rem)] font-bold leading-[1.12] tracking-[-.035em]" data-words>
-            {text(site.aboutDescription, JAVIERA_DEFAULTS.aboutDescription)}
-          </p>
-          <div className="mt-14 grid gap-10 sm:mt-20 lg:grid-cols-[1fr_auto] lg:items-end">
-            {stats.length > 0 && (
-              <dl className="grid grid-cols-3 gap-4 sm:gap-10">
-                {stats.slice(0, 3).map((stat, i) => (
-                  <div key={stat.label} className="reveal flex min-w-0 flex-col-reverse border-t border-gold/50 pt-5" style={{ ["--d" as string]: `${i * 100}ms` }}>
-                    <dt className="mt-2 text-sm leading-snug text-ink/55">{stat.label}</dt>
-                    <dd className="display text-[clamp(2.2rem,6.5vw,4.5rem)] leading-none">{stat.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            <Link href="/tentang" data-magnetic className="reveal btn-ghost self-start lg:self-end">Kenali tim kami</Link>
-          </div>
+        <p className="max-w-5xl text-pretty text-[clamp(1.6rem,4.2vw,3.5rem)] font-bold leading-[1.18] tracking-[-.03em]" data-words>
+          {text(site.aboutDescription, JAVIERA_DEFAULTS.aboutDescription)}
+        </p>
+        <div className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-[1fr_auto] lg:items-end">
+          {stats.length > 0 && (
+            <dl className="grid grid-cols-3 gap-4 sm:gap-10">
+              {stats.slice(0, 3).map((stat, i) => (
+                <div key={stat.label} className="reveal flex min-w-0 flex-col-reverse border-t border-gold/50 pt-5" style={{ ["--d" as string]: `${i * 90}ms` }}>
+                  <dt className="mt-2 text-sm leading-snug text-ink/60">{stat.label}</dt>
+                  <dd className="display text-[clamp(2rem,6vw,4.2rem)] leading-[1.08]">{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <Link href="/tentang" data-magnetic className="reveal btn-ghost self-start lg:self-end">Kenali tim kami</Link>
         </div>
       </section>
 
-      {/* Layanan: di layar lebar bagian dipin dan kartu berjalan horizontal; di HP digeser jari. */}
-      {site.services.length > 0 && (
-        <section data-bg="soft" className="surface-soft overflow-hidden">
+      {/* Layanan: tiap kartu membuka halaman detail layanan. Layar lebar: dipin dan berjalan horizontal. */}
+      {show.services && (
+        <section id="layanan" data-bg="soft" className="surface-soft scroll-mt-20 overflow-hidden">
           {/* Pin di elemen dalam: pembungkus pin GSAP tidak boleh mengapit node yang dilepas React saat pindah halaman. */}
           <div data-hpin className="py-[4.5rem] md:py-28 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-20">
-          <div className="wrap flex flex-wrap items-end justify-between gap-6">
-            <SectionHead title={text(site.servicesTitle, "Satu tim untuk seluruh persiapan")} intro={text(site.servicesIntro, "Pilih satu layanan, atau serahkan semuanya kepada kami.")} />
-            <Link href="/layanan" className="link-line reveal">Semua layanan</Link>
+            <div className="wrap flex flex-wrap items-end justify-between gap-6">
+              <SectionHead title={text(site.servicesTitle, "Satu tim untuk seluruh persiapan")} intro={text(site.servicesIntro, "Pilih satu layanan, atau serahkan semuanya kepada kami.")} />
+              <Link href="/layanan" className="link-line reveal">Semua layanan <ArrowUpRight size={16} aria-hidden /></Link>
+            </div>
+            <div className="wrap mt-10 sm:mt-14">
+              <ul data-htrack className="rail lg:mx-0 lg:gap-8 lg:overflow-visible lg:px-0">
+                {site.services.map((service, i) => (
+                  <li key={service.id} className="reveal w-[80%] sm:w-[46%] lg:w-[24rem]" style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
+                    <Link href={`/layanan/${service.slug}`} className="group block" data-cursor="Lihat">
+                      <Photo src={service.imageUrl} alt={service.title} className="aspect-[4/5] rounded-[24px]" imgClassName="transition-transform duration-[1200ms] ease-out group-hover:scale-[1.06]" sizes="(min-width: 1024px) 24rem, 80vw" />
+                      <div className="mt-5 flex items-baseline justify-between gap-4">
+                        <h3 className="text-2xl leading-snug">{service.title}</h3>
+                        <span className="shrink-0 text-sm tabular-nums text-ink/50">{String(i + 1).padStart(2, "0")} / {String(site.services.length).padStart(2, "0")}</span>
+                      </div>
+                      {service.description && <p className="mt-2 line-clamp-3 text-pretty leading-relaxed text-ink/65">{service.description}</p>}
+                      <p className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                        {service.priceAmount ? <span className="text-ink/70">Mulai <span className="font-semibold tabular-nums text-ink">{formatRupiah(service.priceAmount)}</span></span> : <span />}
+                        <span className="inline-flex items-center gap-1 font-semibold text-gold-deep">Lihat detail <ArrowUpRight size={15} aria-hidden /></span>
+                      </p>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div className="wrap mt-10 sm:mt-14">
-            <ul data-htrack className="rail lg:mx-0 lg:gap-8 lg:overflow-visible lg:px-0">
-              {site.services.map((service, i) => (
-                <li key={service.id} className="reveal w-[78%] sm:w-[46%] lg:w-[26rem]" style={{ ["--d" as string]: `${(i % 3) * 90}ms` }}>
-                  <Link href={`/layanan#${service.id}`} className="group block" data-cursor="Lihat">
-                    <Photo src={service.imageUrl} alt={service.title} className="aspect-[4/5] rounded-[24px]" imgClassName="transition-transform duration-[1200ms] ease-out group-hover:scale-[1.06]" sizes="(min-width: 1024px) 26rem, 80vw" />
-                    <div className="mt-5 flex items-baseline justify-between gap-4">
-                      <h3 className="text-2xl leading-tight">{service.title}</h3>
-                      <span className="shrink-0 text-sm text-ink/40">{String(i + 1).padStart(2, "0")} / {String(site.services.length).padStart(2, "0")}</span>
+        </section>
+      )}
+
+      {/* Galeri: album terbaru, atau kolase foto bila belum ada album. */}
+      {show.gallery && (
+        <section id="galeri" data-bg="pearl" className="wrap section scroll-mt-20">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <SectionHead title={text(site.galleryTitle, "Momen yang kami abadikan")} intro={text(site.galleryIntro, "Album lengkap dari pernikahan yang kami tangani, berisi foto dan video.")} />
+            <Link href="/galeri" className="link-line reveal">Buka galeri <ArrowUpRight size={16} aria-hidden /></Link>
+          </div>
+          {albums.length > 0 ? (
+            <ul className="rail mt-10 sm:mt-14 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
+              {albums.map((album, i) => (
+                <li key={album.id} className="reveal w-[80%] md:w-auto" style={{ ["--d" as string]: `${i * 80}ms` }}>
+                  <Link href={`/galeri/${album.slug}`} className="group block" data-cursor="Buka">
+                    <div className="relative">
+                      <Photo src={albumCover(album)} alt={album.title} className="aspect-[4/5] rounded-[24px]" imgClassName="transition-transform duration-700 group-hover:scale-[1.04]" sizes="(min-width: 768px) 33vw, 80vw" />
+                      <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-pearl/90 px-3 py-1 text-sm font-medium text-ink"><Images size={15} aria-hidden /> {album._count.items}</span>
                     </div>
-                    {service.description && <p className="mt-2 line-clamp-2 text-pretty text-ink/60">{service.description}</p>}
+                    <h3 className="mt-4 text-xl leading-snug sm:text-2xl">{album.title}</h3>
+                    {album.category && <p className="mt-1 text-sm text-ink/60">{album.category}</p>}
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
-          </div>
+          ) : (
+            <ul className="mt-10 grid grid-cols-2 gap-3 sm:mt-14 sm:gap-4 md:grid-cols-4">
+              {media.map((item, i) => (
+                <li key={item.id} className={`reveal ${i === 0 ? "col-span-2 row-span-2" : ""}`} style={{ ["--d" as string]: `${(i % 4) * 60}ms` }}>
+                  <Link href="/galeri" className="group block h-full" aria-label={`Buka galeri: ${item.caption || item.alt}`}>
+                    <Photo src={item.kind === "VIDEO" ? item.poster : item.src} alt={item.alt} className="aspect-square h-full rounded-[18px]" imgClassName="transition-transform duration-700 group-hover:scale-[1.05]" sizes="(min-width: 768px) 25vw, 50vw" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 
-      {/* Portofolio: komposisi tak simetris, foto terbuka dari bawah dan bergeser pelan. */}
-      {projects.length > 0 && (
-        <section data-bg="pearl" className="wrap section">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <SectionHead title={text(site.portfolioTitle, "Pernikahan yang kami rayakan")} />
-            <Link href="/portofolio" className="link-line reveal">Semua portofolio</Link>
-          </div>
-          <ul className="rail mt-10 sm:mt-16 md:mx-0 md:grid md:grid-cols-12 md:gap-6 md:overflow-visible md:px-0">
-            {projects.map((project, i) => (
-              <li key={project.id} className={`w-[85%] min-w-0 md:w-auto ${i === 0 ? "md:col-span-7 md:row-span-2" : i === 1 ? "md:col-span-5 md:mt-24" : "md:col-span-4 md:col-start-9 md:-mt-6"}`}>
-                <Link href={`/portofolio/${project.slug}`} className="group block" data-cursor="Lihat">
-                  <Photo src={project.coverImage || project.images[0]} alt={project.title} clip parallax className={`rounded-[24px] ${i === 0 ? "aspect-[4/5]" : "aspect-[4/5] md:aspect-[5/6]"}`} sizes="(min-width: 768px) 55vw, 85vw" />
-                  <div className="reveal mt-5">
-                    <h3 className="text-2xl leading-tight sm:text-[1.75rem]">{project.title}</h3>
-                    {(project.location || project.dateLabel) && <p className="mt-1 text-sm text-ink/55">{[project.location, project.dateLabel].filter(Boolean).join(", ")}</p>}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* Paket: satu paket unggulan gelap, lainnya terang. */}
-      {packages.length > 0 && (
-        <section data-bg="blush" className="section surface-blush">
-          <div className="wrap" data-exit>
+      {/* Paket: kartu tetap tajam dan terbaca selama di layar. */}
+      {show.packages && (
+        <section id="paket" data-bg="blush" className="section surface-blush scroll-mt-20">
+          <div className="wrap">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <SectionHead title={text(site.packagesTitle, "Paket dengan harga terbuka")} intro={text(site.packagesIntro, "Harga jelas sejak awal. Setiap paket bisa disesuaikan setelah konsultasi.")} />
-              <Link href="/paket#cari-paket" className="link-line reveal">Cari paket sesuai budget</Link>
+              <div className="reveal flex flex-wrap gap-x-6 gap-y-2">
+                <Link href="/paket" className="link-line">Semua paket <ArrowUpRight size={16} aria-hidden /></Link>
+                <Link href="/paket#cari-paket" className="link-line">Cari sesuai budget</Link>
+              </div>
             </div>
             <div className="rail mt-10 items-stretch sm:mt-14 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:px-0">
               {packages.map((item, i) => (
-                <div key={item.id} className={`reveal w-[86%] sm:w-[60%] lg:w-auto ${i === 1 ? "lg:-mt-8 lg:mb-8" : ""}`} style={{ ["--d" as string]: `${i * 110}ms` }}>
+                <div key={item.id} className="reveal w-[86%] sm:w-[58%] lg:w-auto" style={{ ["--d" as string]: `${i * 80}ms` }}>
                   <PackageCard site={site} item={item} featured={highlight >= 0 ? i === highlight : packages.length === 3 && i === 1} />
                 </div>
               ))}
@@ -149,45 +213,50 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Alur kerja: judul menempel di kiri, kartu langkah menumpuk saat digulir. */}
-      <section data-bg="pearl" className="wrap section grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
-        <div className="lg:sticky lg:top-32 lg:self-start">
-          <SectionHead title={text(site.processTitle, "Dari obrolan pertama sampai hari-H")} intro={text(site.processIntro, "Langkah yang membuat persiapan terasa ringan.")} />
-        </div>
-        <ol className="grid gap-5">
-          {steps.map((step, i) => (
-            <li key={step.title} data-stack-card style={{ top: `calc(7rem + ${i * 1.25}rem)` }}
-              className={`sticky flex min-h-[15rem] origin-top flex-col justify-between rounded-[28px] p-7 shadow-[0_30px_60px_-40px_rgb(26_17_20/.5)] sm:min-h-[17rem] sm:p-10 ${i === steps.length - 1 ? "on-dark bg-ink text-pearl" : "bg-white"}`}>
-              <span className={`display text-[clamp(3.5rem,8vw,6rem)] leading-none ${i === steps.length - 1 ? "text-gold-soft" : "text-gold-deep"}`}>{i + 1}</span>
-              <div className="mt-8">
-                <h3 className="text-[1.75rem] leading-tight sm:text-[2rem]">{step.title}</h3>
-                <p className={`mt-3 max-w-md text-pretty ${i === steps.length - 1 ? "text-pearl/70" : "text-ink/60"}`}>{step.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {/* Alur kerja: judul menempel di kiri, kartu langkah solid bertumpuk; kartu yang tertutup hilang penuh. */}
+      {show.process && (
+        <section data-bg="pearl" className="wrap section grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
+          <div className="lg:sticky lg:top-32 lg:self-start">
+            <SectionHead title={text(site.processTitle, "Dari obrolan pertama sampai hari-H")} intro={text(site.processIntro, "Langkah yang membuat persiapan terasa ringan.")} />
+          </div>
+          <ol className="grid gap-5">
+            {steps.map((step, i) => {
+              const last = i === steps.length - 1;
+              return (
+                <li key={step.title} data-stack-card style={{ top: `calc(6.5rem + ${i * 1.1}rem)`, zIndex: i + 1 }}
+                  className={`sticky flex min-h-[15rem] origin-top flex-col justify-between rounded-[28px] border p-7 shadow-[0_24px_50px_-30px_rgb(26_17_20/.45)] sm:min-h-[17rem] sm:p-10 ${last ? "on-dark border-ink bg-ink text-pearl" : "border-ink/10 bg-white text-ink"}`}>
+                  <span className={`display text-[clamp(3rem,7vw,5.5rem)] leading-[1.05] ${last ? "text-gold-soft" : "text-gold-deep"}`}>{String(i + 1).padStart(2, "0")}</span>
+                  <div className="mt-8">
+                    <h3 className="text-[1.65rem] leading-snug sm:text-[2rem]">{step.title}</h3>
+                    <p className={`mt-3 max-w-md text-pretty leading-relaxed ${last ? "text-pearl/80" : "text-ink/70"}`}>{step.body}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
-      {/* Testimoni: kutipan besar terisi kata demi kata, sisanya mengalir dalam dua baris. */}
-      {lead && (
-        <section data-bg="soft" className="section surface-soft overflow-hidden">
-          <figure className="wrap max-w-5xl" data-exit>
-            <blockquote className="text-pretty text-[clamp(1.6rem,3.8vw,3rem)] font-bold leading-[1.18] tracking-[-.03em]" data-words>“{lead.quote}”</blockquote>
+      {/* Testimoni: kutipan besar, sisanya mengalir dalam dua baris. */}
+      {show.testimonials && lead && (
+        <section id="testimoni" data-bg="soft" className="section surface-soft scroll-mt-20 overflow-hidden">
+          <figure className="wrap max-w-5xl">
+            <blockquote className="text-pretty text-[clamp(1.5rem,3.6vw,2.8rem)] font-bold leading-[1.22] tracking-[-.025em]" data-words>“{lead.quote}”</blockquote>
             <figcaption className="reveal mt-8 flex items-center gap-4">
               {lead.photoUrl && <img src={lead.photoUrl} alt="" className="h-12 w-12 rounded-full object-cover" />}
-              <span><span className="block font-semibold">{lead.name}</span>{lead.role && <span className="block text-sm text-ink/55">{lead.role}</span>}</span>
+              <span><span className="block font-semibold">{lead.name}</span>{lead.role && <span className="block text-sm text-ink/60">{lead.role}</span>}</span>
             </figcaption>
           </figure>
           {loop.length > 0 && (
-            <div className="mt-16 grid gap-4 sm:mt-20">
+            <div className="mt-14 grid gap-4 sm:mt-20">
               {[0, 1].map((row) => (
                 <div key={row} className="marquee-wrap overflow-hidden" aria-hidden={row === 1 || undefined}>
                   <ul className={`marquee ${row === 1 ? "reverse" : ""}`} style={{ ["--speed" as string]: `${loop.length * 9}s` }}>
                     {[...loop, ...loop].map((item, i) => (
-                      <li key={`${item.id}-${i}`} className="flex w-[18rem] shrink-0 flex-col rounded-[22px] bg-white/80 p-6 sm:w-[24rem]" aria-hidden={i >= loop.length || undefined}>
-                        <p className="flex-1 text-pretty text-ink/75">“{item.quote}”</p>
+                      <li key={`${item.id}-${i}`} className="flex w-[18rem] shrink-0 flex-col rounded-[22px] bg-white p-6 sm:w-[24rem]" aria-hidden={i >= loop.length || undefined}>
+                        <p className="flex-1 text-pretty leading-relaxed text-ink/80">“{item.quote}”</p>
                         <p className="mt-5 font-semibold">{item.name}</p>
-                        {item.role && <p className="text-sm text-ink/50">{item.role}</p>}
+                        {item.role && <p className="text-sm text-ink/60">{item.role}</p>}
                       </li>
                     ))}
                   </ul>
@@ -195,7 +264,46 @@ export default async function HomePage() {
               ))}
             </div>
           )}
-          <p className="mt-12 text-center"><Link href="/testimoni" className="link-line">Baca semua cerita</Link></p>
+          <p className="mt-12 text-center"><Link href="/testimoni" className="link-line">Baca semua cerita <ArrowUpRight size={16} aria-hidden /></Link></p>
+        </section>
+      )}
+
+      {/* FAQ ringkas: jawaban cepat sebelum pengunjung bertanya. */}
+      {show.faq && (
+        <section data-bg="pearl" className="wrap section grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:gap-20">
+          <div className="lg:sticky lg:top-32 lg:self-start">
+            <SectionHead title={text(site.faqTitle, "Pertanyaan yang sering diajukan")} />
+            <Link href="/testimoni" className="link-line reveal mt-6">Semua pertanyaan <ArrowUpRight size={16} aria-hidden /></Link>
+          </div>
+          <Faq items={site.faqs.slice(0, 5)} />
+        </section>
+      )}
+
+      {/* Kontak & lokasi: peta langsung, alamat, jam buka, dan tombol arah. */}
+      {show.contact && (
+        <section id="kontak" data-bg="soft" className="section surface-soft scroll-mt-20">
+          <div className="wrap grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-stretch lg:gap-14">
+            <div className="flex flex-col">
+              <SectionHead title={text(site.contactTitle, "Mampir ke studio kami")} intro={text(site.contactIntro, "Konsultasi bisa lewat WhatsApp, atau datang langsung ke studio untuk melihat contoh dekorasi.")} />
+              <dl className="reveal mt-8 space-y-5">
+                {site.officeAddress && (
+                  <div className="flex gap-4"><dt className="sr-only">Alamat</dt><MapPin size={20} aria-hidden className="mt-1 shrink-0 text-gold-deep" /><dd className="min-w-0 text-pretty text-ink/80">{site.officeName && <span className="block font-semibold text-ink">{site.officeName}</span>}{site.officeAddress}</dd></div>
+                )}
+                {site.officeHours && (
+                  <div className="flex gap-4"><dt className="sr-only">Jam buka</dt><Clock size={20} aria-hidden className="mt-1 shrink-0 text-gold-deep" /><dd className="text-ink/80">{site.officeHours}</dd></div>
+                )}
+              </dl>
+              <div className="reveal mt-8 flex flex-col gap-3 sm:flex-row lg:mt-auto lg:pt-8">
+                {link && <a href={link} target="_blank" rel="noopener noreferrer" data-track="whatsapp" className="btn-solid"><MessageCircle size={18} aria-hidden /> Chat WhatsApp</a>}
+                {openMaps && <a href={openMaps} target="_blank" rel="noopener noreferrer" data-track="maps" className="btn-ghost"><MapPin size={18} aria-hidden /> Buka di Google Maps</a>}
+              </div>
+            </div>
+            {embed && (
+              <div className="reveal overflow-hidden rounded-[26px] border border-ink/10 bg-pearl-2 shadow-[0_24px_60px_-40px_rgb(26_17_20/.45)]">
+                <iframe src={embed} title={`Peta lokasi ${site.officeName || site.brandName}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen className="block aspect-[4/3] h-full min-h-[18rem] w-full border-0 lg:aspect-auto" />
+              </div>
+            )}
+          </div>
         </section>
       )}
 

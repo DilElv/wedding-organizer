@@ -21,7 +21,7 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
   cover: {
     type: "cover", label: "Sampul", icon: "BookOpen", once: true,
     description: "Layar pertama dengan tombol Buka Undangan.",
-    variants: [{ value: "full", label: "Foto penuh", hint: "Foto memenuhi layar" }, { value: "arch", label: "Lengkung", hint: "Foto dalam bingkai lengkung" }, { value: "split", label: "Terbagi", hint: "Foto dan teks berdampingan" }, { value: "frame", label: "Bingkai", hint: "Teks di tengah bingkai hias" }],
+    variants: [{ value: "full", label: "Foto penuh", hint: "Foto memenuhi layar" }, { value: "arch", label: "Lengkung", hint: "Foto dalam bingkai lengkung" }, { value: "split", label: "Terbagi", hint: "Foto dan teks berdampingan" }, { value: "frame", label: "Bingkai", hint: "Teks di tengah bingkai hias" }, { value: "celestial", label: "Bulan purnama", hint: "Foto dalam lingkaran bulan berorbit" }, { value: "bloom", label: "Gapura bunga", hint: "Foto lengkung dikelilingi peony" }, { value: "javanese", label: "Gebyok Jawa", hint: "Bingkai gebyok dengan gunungan" }, { value: "deco", label: "Art deco", hint: "Bingkai oktagon dan kipas sinar" }],
     fields: [t("kicker", "Teks pembuka", { placeholder: "The Wedding Of" }), t("openLabel", "Tulisan tombol", { max: 40 }), { key: "showGuest", label: "Tampilkan nama tamu", type: "bool" }, img("image", "Foto sampul", "Kosongkan untuk memakai foto sampul dari Data acara.")],
     defaults: { kicker: "The Wedding Of", openLabel: "Buka Undangan", showGuest: true, image: null },
   },
@@ -64,8 +64,8 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
     type: "location", label: "Lokasi", icon: "MapPin",
     description: "Alamat, tombol Google Maps, dan peta.",
     variants: [{ value: "card", label: "Kartu", hint: "Alamat dalam kartu" }, { value: "banner", label: "Spanduk", hint: "Lebar penuh, gelap" }],
-    fields: [t("kicker", "Teks kecil"), t("title", "Judul"), ta("note", "Catatan lokasi", { max: 300, hint: "Misalnya petunjuk parkir." }), { key: "embedUrl", label: "Tautan embed peta", type: "url", max: 1500, hint: "Google Maps, Bagikan, Sematkan peta, salin nilai src.", wide: true }],
-    defaults: { kicker: "Lokasi acara", title: "Tempat & Waktu", note: "", embedUrl: "" },
+    fields: [t("kicker", "Teks kecil"), t("title", "Judul"), ta("note", "Catatan lokasi", { max: 300, hint: "Misalnya petunjuk parkir." }), t("mapsLabel", "Teks tombol peta", { max: 40 }), { key: "showMap", label: "Tampilkan peta Google Maps", type: "bool" }, { key: "embedUrl", label: "Tautan embed peta (opsional)", type: "url", max: 1500, hint: "Kosongkan: peta dibuat otomatis dari Tautan Google Maps atau alamat di Data acara. Bisa juga tempel src dari Google Maps, Bagikan, Sematkan peta.", wide: true }],
+    defaults: { kicker: "Lokasi acara", title: "Tempat & Waktu", note: "", mapsLabel: "Buka Google Maps", showMap: true, embedUrl: "" },
   },
   story: {
     type: "story", label: "Kisah cinta", icon: "Heart",

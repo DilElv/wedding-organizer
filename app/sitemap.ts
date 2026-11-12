@@ -8,6 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = await getSite();
   if (!site.isPublished) return [];
   const pages = site.menu.filter((item) => item.isVisible).map((item) => ({ url: `${base}${item.path === "/" ? "" : item.path}`, lastModified: site.updatedAt, priority: item.path === "/" ? 1 : 0.7 }));
-  const projects = site.portfolio.map((p) => ({ url: `${base}/portofolio/${p.slug}`, lastModified: site.updatedAt, priority: 0.5 }));
-  return [...pages, ...projects];
+  const services = site.services.map((s) => ({ url: `${base}/layanan/${s.slug}`, lastModified: site.updatedAt, priority: 0.6 }));
+  const albums = site.albums.map((a) => ({ url: `${base}/galeri/${a.slug}`, lastModified: site.updatedAt, priority: 0.5 }));
+  return [...pages, ...services, ...albums];
 }

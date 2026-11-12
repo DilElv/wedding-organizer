@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_MENU } from "@/lib/cms";
+import { applyDiscount, formatRupiah } from "@/lib/money";
 
 export const JAVIERA_SLUG = "javiera-wedding";
 
@@ -12,7 +13,7 @@ export const javieraInclude = {
   packages: published,
   gallery: published,
   socials: published,
-  portfolio: published,
+  albums: { ...published, include: { items: { where: { isPublished: true }, orderBy: { sortOrder: "asc" as const }, take: 1 }, _count: { select: { items: { where: { isPublished: true } } } } } },
   testimonials: published,
   faqs: published,
   menu: { orderBy: { sortOrder: "asc" as const } },
@@ -24,7 +25,7 @@ export const JAVIERA_DEFAULTS = {
   heroTitle: "Hari paling indah, dirancang sampai ke detail terkecil.",
   heroSubtitle: "Wedding organizer yang menemani Anda dari konsep sampai tamu terakhir pulang, tanpa Anda perlu repot memikirkan apa pun.",
   heroCtaLabel: "Konsultasi Gratis",
-  heroSecondaryLabel: "Lihat Portofolio",
+  heroSecondaryLabel: "Lihat Galeri",
   aboutTitle: "Tentang Javiera Wedding",
   aboutDescription: "Javiera Wedding membantu setiap pasangan merayakan cinta dengan pengalaman yang intim, terarah, dan berkesan.",
   ctaTitle: "Ceritakan hari impian Anda",
@@ -100,4 +101,32 @@ export function parseStats(value: unknown): StatItem[] {
 
 export function statsToLines(value: unknown) {
   return parseStats(value).map((item) => `${item.value} | ${item.label}`).join("\n");
+}
+
+type MediaRow = { id: string; imageUrl: string; altText: string | null; caption: string | null; category: string | null; kind: "IMAGE" | "VIDEO"; posterUrl: string | null; duration: number | null };
+
+// Baris galeri dari database -> item untuk komponen galeri publik.
+export function toGalleryItem(g: MediaRow) {
+  return { id: g.id, src: g.imageUrl, alt: g.altText || g.caption || "Karya Javiera Wedding", caption: g.caption, category: g.category, kind: g.kind, poster: g.posterUrl, duration: g.duration };
+}
+
+export function galleryOrder(value: string | null | undefined) {
+  return (value ?? "").split(/\r?\n/).map((c) => c.trim()).filter(Boolean);
+}
+
+// Sampul album: sampul pilihan admin, lalu foto pertama, lalu poster video pertama.
+export function albumCover(album: { coverUrl: string | null; items: { kind: "IMAGE" | "VIDEO"; imageUrl: string; posterUrl: string | null }[] }) {
+  const first = album.items[0];
+  return album.coverUrl || (first ? (first.kind === "VIDEO" ? first.posterUrl : first.imageUrl) : null);
+}
+
+// Paket -> data saran paket. Harga yang dipakai adalah harga akhir setelah diskon.
+export function toMatchPackage(p: { slug: string; title: string; price: string | null; priceAmount: number | null; discountPercent: number | null; priceMin: number | null; capacity: number | null; benefits: unknown }) {
+  const final = p.priceAmount ? applyDiscount(p.priceAmount, p.discountPercent) : null;
+  return {
+    slug: p.slug, title: p.title,
+    price: final ? formatRupiah(final) : p.price,
+    priceMin: final ? Math.max(1, Math.round(final / 1_000_000)) : p.priceMin,
+    capacity: p.capacity, benefits: packageBenefits(p.benefits),
+  };
 }

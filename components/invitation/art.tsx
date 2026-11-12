@@ -1,9 +1,11 @@
 import type { CSSProperties } from "react";
+import { PremiumCorner, PremiumHero, PremiumSide, isPremium, premiumPattern, type PremiumPack } from "./art-premium";
 
 // Pustaka ilustrasi garis untuk undangan. Semua berbasis path yang dihitung, memakai currentColor,
 // sehingga warna mengikuti token tema dan tidak ada aset gambar yang perlu diunduh.
 
-export type ArtPack = "songket" | "botanical" | "deco" | "editorial" | "royal" | "garden";
+export type ArtPack = "songket" | "botanical" | "deco" | "editorial" | "royal" | "garden" | PremiumPack;
+export const ART_PACKS: ArtPack[] = ["songket", "botanical", "deco", "editorial", "royal", "garden", "celestial", "bloom", "javanese", "artdeco"];
 
 const r = (n: number) => Math.round(n * 10) / 10;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -61,6 +63,7 @@ const svgBase = { fill: "none", stroke: "currentColor", strokeWidth: 1.1, stroke
 // ---------- sudut hias (digambar untuk pojok kiri atas, diputar oleh pemakai) ----------
 
 export function CornerArt({ pack, className = "", style }: { pack: ArtPack; className?: string; style?: CSSProperties }) {
+  if (isPremium(pack)) return <PremiumCorner pack={pack} className={className} style={style} />;
   const common = { viewBox: "0 0 260 260", "aria-hidden": true as const, className, style, ...svgBase };
   if (pack === "botanical") {
     return (
@@ -160,6 +163,7 @@ export function Wreath({ pack = "botanical", className = "", style }: { pack?: A
 // ---------- sprig vertikal ----------
 
 export function Sprig({ pack = "botanical", className = "", style, ...rest }: { pack?: ArtPack; className?: string; style?: CSSProperties; "data-parallax"?: string }) {
+  if (isPremium(pack)) return <PremiumSide pack={pack} className={className} style={style} parallax={rest["data-parallax"]} />;
   return (
     <svg viewBox="0 0 120 320" aria-hidden className={className} style={style} {...svgBase} {...rest}>
       <Branch a={{ x: 60, y: 316 }} c={{ x: 40, y: 170 }} b={{ x: 64, y: 8 }} leaves={pack === "garden" ? 8 : 12} size={pack === "garden" ? 34 : 30} berries={pack !== "garden"} />
@@ -250,8 +254,9 @@ export function MonogramSeal({ a, b, pack, className = "" }: { a: string; b: str
 // ---------- latar berpola (data URI, dipakai sebagai background-image) ----------
 
 export function patternUrl(pack: ArtPack, color: string): string {
+  if (isPremium(pack)) return premiumPattern(pack, color);
   const stroke = encodeURIComponent(color);
-  const svg: Record<ArtPack, string> = {
+  const svg: Record<Exclude<ArtPack, PremiumPack>, string> = {
     songket: `<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none' stroke='${color}' stroke-width='1'><path d='M28 6l22 22-22 22L6 28z'/><path d='M28 17l11 11-11 11-11-11z'/><path d='M0 0l6 6M56 0l-6 6M0 56l6-6M56 56l-6-6'/></svg>`,
     botanical: `<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90' fill='none' stroke='${color}' stroke-width='1'><path d='M45 80C45 60 40 40 45 10'/><path d='M45 62c-12-2-18-10-18-18 10 2 16 8 18 18zM45 50c12-2 18-10 18-18-10 2-16 8-18 18zM45 36c-9-2-14-8-14-15 8 2 13 7 14 15z'/></svg>`,
     deco: `<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60' fill='none' stroke='${color}' stroke-width='1'><path d='M0 30L30 0l30 30L30 60z'/><path d='M0 30h60M30 0v60' stroke-opacity='.5'/><path d='M15 15l30 30M45 15L15 45' stroke-opacity='.3'/></svg>`,
@@ -289,6 +294,7 @@ const BAND: Partial<Record<ArtPack, boolean>> = { songket: true };
 export function SectionArt({ pack, type, dark }: { pack: ArtPack; type: string; dark: boolean }) {
   const layer = SECTION_LAYERS[type];
   if (!layer) return null;
+  if (isPremium(pack)) return <PremiumLayer pack={pack} type={type} dark={dark} layer={layer} />;
   const tone = "text-[color:var(--inv-accent)]";
   const songket = pack === "songket";
   // Songket tetap menjadi identitas, tetapi dibuat seperti watermark editorial agar foto dan tipografi menjadi fokus utama.
@@ -319,6 +325,33 @@ export function SectionArt({ pack, type, dark }: { pack: ArtPack; type: string; 
         <>
           <SongketBand className={`absolute inset-x-0 top-0 h-5 w-full opacity-45 sm:h-6 ${tone}`} />
           <SongketBand className={`absolute inset-x-0 bottom-0 h-5 w-full opacity-45 sm:h-6 ${tone}`} />
+        </>
+      )}
+    </div>
+  );
+}
+
+// Lapisan hias paket premium: pola halus, sudut khas, hiasan samping, dan karya utama di sampul/penutup.
+function PremiumLayer({ pack, type, dark, layer }: { pack: PremiumPack; type: string; dark: boolean; layer: Layer }) {
+  const tone = "text-[color:var(--inv-accent)]";
+  const hero = type === "cover" || type === "closing";
+  const corner = (cls: string) => <PremiumCorner pack={pack} className={`absolute h-28 w-28 sm:h-48 sm:w-48 ${tone} ${cls}`} />;
+  const patternSize = pack === "javanese" ? "44px" : pack === "artdeco" ? "40px" : undefined;
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5] overflow-hidden">
+      {layer.pattern && <div className={`absolute inset-0 ${pack === "javanese" ? "opacity-[0.06]" : "opacity-[0.09]"}`} style={{ backgroundImage: premiumPattern(pack, dark ? "#ffffff" : "#000000"), backgroundSize: patternSize }} />}
+      {hero && <PremiumHero pack={pack} />}
+      {layer.corners && !(hero && pack === "artdeco") && (
+        <>
+          {corner("left-0 top-0 opacity-75")}
+          {corner("right-0 top-0 -scale-x-100 opacity-75")}
+          {hero && <>{corner("bottom-0 left-0 -scale-y-100 opacity-75")}{corner("bottom-0 right-0 scale-[-1] opacity-75")}</>}
+        </>
+      )}
+      {layer.sprigs && (
+        <>
+          <PremiumSide pack={pack} className={`absolute -left-2 bottom-0 hidden h-72 w-auto opacity-40 sm:block ${tone}`} />
+          <PremiumSide pack={pack} className={`absolute -right-2 bottom-0 hidden h-72 w-auto -scale-x-100 opacity-40 sm:block ${tone}`} />
         </>
       )}
     </div>

@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { getSite, packageBenefits, whatsappLink } from "@/lib/javiera";
+import { getSite, toMatchPackage, whatsappLink } from "@/lib/javiera";
 import { suggestPackages } from "@/lib/package-match";
 
 export type LeadState = { ok: boolean; message: string; waUrl?: string | null };
@@ -49,7 +49,7 @@ export async function submitLead(_previous: LeadState, form: FormData): Promise<
 
   // Saran paket dihitung ulang di server dari data paket terbaru, bukan dipercaya dari browser.
   const suggestions = budgetJuta
-    ? suggestPackages(site.packages.map((p) => ({ slug: p.slug, title: p.title, price: p.price, priceMin: p.priceMin, capacity: p.capacity, benefits: packageBenefits(p.benefits) })), { budget: budgetJuta, guests: guestCount, needs })
+    ? suggestPackages(site.packages.map(toMatchPackage), { budget: budgetJuta, guests: guestCount, needs })
     : [];
   const suggested = suggestions.map((s) => s.pkg.title).join(", ");
   const message = [guests && !guestCount ? `Perkiraan tamu: ${guests}` : "", note].filter(Boolean).join("\n");

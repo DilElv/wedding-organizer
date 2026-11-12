@@ -40,7 +40,7 @@ export function SiteNav({ items, brandFirst, brandRest, logoUrl, whatsapp }: { i
     <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5" aria-label={`${brandFirst} ${brandRest}, ke beranda`}>
       {logoUrl && <img src={logoUrl} alt="" className="h-7 w-auto sm:h-8" />}
       <span className="leading-none">
-        <span className="display block text-[1.15rem] leading-none">{brandFirst}</span>
+        <span className="display block text-[1.15rem] leading-[1.15]">{brandFirst}</span>
         <span className="mt-0.5 block text-[11px] font-medium tracking-[.12em] text-ink/55">{brandRest}</span>
       </span>
     </Link>

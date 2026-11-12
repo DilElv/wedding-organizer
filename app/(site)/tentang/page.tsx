@@ -31,7 +31,7 @@ export default async function AboutPage() {
             {stats.map((stat) => (
               <div key={stat.label} className="reveal flex flex-col-reverse border-l border-gold pl-5">
                 <dt className="mt-2 text-sm text-ink/60 sm:text-base">{stat.label}</dt>
-                <dd className="display text-[clamp(2.4rem,7vw,4rem)] leading-none" data-count={stat.value}>{stat.value}</dd>
+                <dd className="display text-[clamp(2.4rem,7vw,4rem)] leading-[1.05]" data-count={stat.value}>{stat.value}</dd>
               </div>
             ))}
           </dl>

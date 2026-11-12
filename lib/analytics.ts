@@ -72,6 +72,6 @@ export async function visitTotals(scope: Scope, days: number) {
 }
 
 export const pageLabel = (path: string) => {
-  const names: Record<string, string> = { "/": "Beranda", "/tentang": "Tentang Kami", "/layanan": "Layanan", "/portofolio": "Portofolio", "/galeri": "Galeri", "/paket": "Paket & Harga", "/testimoni": "Testimoni & FAQ", "/kontak": "Kontak" };
+  const names: Record<string, string> = { "/": "Beranda", "/tentang": "Tentang Kami", "/layanan": "Layanan", "/galeri": "Galeri", "/paket": "Paket & Harga", "/testimoni": "Testimoni & FAQ", "/kontak": "Kontak" };
   return names[path] || path;
 };
