@@ -33,6 +33,12 @@ export const QUICK_PALETTES: QuickPalette[] = [
   { name: "Lavender", mood: "Sejuk, dreamy", colors: { bg: "#f7f4fb", surface: "#ffffff", ink: "#3a3350", muted: "#7a7390", accent: "#8f78b8", deep: "#3a3350", onDeep: "#f1ecf8", btn: "#5b4b82", onBtn: "#ffffff" } },
   { name: "Putih dan hitam", mood: "Bersih, editorial", colors: { bg: "#ffffff", surface: "#f5f4f1", ink: "#111111", muted: "#666666", accent: "#b9421f", deep: "#111111", onDeep: "#ffffff", btn: "#111111", onBtn: "#ffffff" } },
   { name: "Hijau botol dan emas", mood: "Berkelas, tradisional", colors: { bg: "#f5f1e6", surface: "#fffdf7", ink: "#17301f", muted: "#586b5d", accent: "#b38b3f", deep: "#14301f", onDeep: "#f2ebd5", btn: "#14301f", onBtn: "#f2ebd5" } },
+  { name: "Minang warisan", mood: "Marun, emas antik", colors: { bg: "#3E0A0F", surface: "#521016", ink: "#F2E6C9", muted: "#CDBB9C", accent: "#C9A24B", deep: "#260609", onDeep: "#F5E8CE", btn: "#C9A24B", onBtn: "#2A080B" } },
+  { name: "Jawa jati", mood: "Jati dan champagne", colors: { bg: "#1B120D", surface: "#2A1B12", ink: "#F3E7CE", muted: "#C8B79A", accent: "#D6B36A", deep: "#120B07", onDeep: "#F6EBD4", btn: "#D6B36A", onBtn: "#1A1008" } },
+  { name: "Sunda sage", mood: "Sage dan melati", colors: { bg: "#F4F5EC", surface: "#FFFFFF", ink: "#2C3A2C", muted: "#6F7C67", accent: "#B08A4A", deep: "#3E513D", onDeep: "#F6F4E8", btn: "#778B62", onBtn: "#FFFDF4" } },
+  { name: "Betawi terracotta", mood: "Hangat dan ramai", colors: { bg: "#6E3524", surface: "#7E4230", ink: "#F7EAD6", muted: "#E0C9AE", accent: "#D6A653", deep: "#3E1C12", onDeep: "#F8ECDA", btn: "#D6A653", onBtn: "#3A1A10" } },
+  { name: "Bali batu pasir", mood: "Tenang dan natural", colors: { bg: "#EDE3D2", surface: "#F7F0E4", ink: "#2B2620", muted: "#6E6558", accent: "#A77B3F", deep: "#1E1C18", onDeep: "#F2E8D6", btn: "#2B2620", onBtn: "#F7F0E4" } },
+  { name: "Bugis zamrud", mood: "Zamrud dan emas", colors: { bg: "#0E3B2E", surface: "#14503E", ink: "#F4E9CC", muted: "#CDBF9E", accent: "#CBA95D", deep: "#08271E", onDeep: "#F6EDD4", btn: "#CBA95D", onBtn: "#0A2A20" } },
 ];
 
 export type FontPair = { name: string; mood: string; display: string; body: string; script: string };

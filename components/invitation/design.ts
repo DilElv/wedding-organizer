@@ -3,7 +3,13 @@
 
 import type { ArtPack } from "./art";
 
-export type TemplateKey = "MINANG" | "BOTANICAL" | "NOIR" | "MINIMAL" | "ROYAL" | "GARDEN" | "CELESTIAL" | "BLOOM" | "JAVANESE" | "ART_DECO";
+export type TemplateKey =
+  | "MINANGKABAU" | "JAVANESE" | "SUNDANESE" | "BETAWI" | "BALINESE" | "BUGIS"
+  | "MINANG" | "BOTANICAL" | "NOIR" | "MINIMAL" | "ROYAL" | "GARDEN"
+  | "CELESTIAL" | "BLOOM" | "ART_DECO";
+
+export type MotionIntensity = "subtle" | "normal" | "dynamic";
+export type OrnamentDensity = "minimal" | "balanced" | "rich";
 
 export type Palette = {
   bg: string; surface: string; ink: string; muted: string; accent: string; deep: string; onDeep: string; btn: string; onBtn: string;
@@ -22,6 +28,11 @@ export type Design = {
   art: ArtPack;
   foil: boolean;
   effects: { parallax: boolean; particles: boolean };
+  // Nilai desain lama dinormalisasi oleh resolveDesign.
+  motionIntensity: MotionIntensity;
+  motionSpeed: number;
+  openingDuration?: number;
+  ornamentDensity: OrnamentDensity;
 };
 
 export type SectionType =
@@ -125,6 +136,9 @@ const BUTTON = { pill: "999px", soft: "12px", square: "0px" } as const;
 // Variabel CSS yang dipasang pada pembungkus undangan. Warna turunan dihitung dari palet.
 export function designVars(design: Design): Record<string, string> {
   const p = design.palette;
+  const intensity = design.motionIntensity ?? "normal";
+  const speed = Math.min(1.6, Math.max(0.7, Number(design.motionSpeed) || 1));
+  const motion = intensity === "subtle" ? { shift: "16px", blur: "3px", scale: "0.985" } : intensity === "dynamic" ? { shift: "56px", blur: "10px", scale: "0.9" } : { shift: "38px", blur: "7px", scale: "0.93" };
   return {
     "--inv-bg": p.bg, "--inv-surface": p.surface, "--inv-ink": p.ink, "--inv-muted": p.muted, "--inv-accent": p.accent,
     "--inv-deep": p.deep, "--inv-on-deep": p.onDeep, "--inv-btn": p.btn, "--inv-on-btn": p.onBtn,
@@ -136,6 +150,15 @@ export function designVars(design: Design): Record<string, string> {
     "--inv-body": `"${design.fonts.body}", system-ui, sans-serif`,
     "--inv-script": `"${design.fonts.script}", cursive`,
     "--inv-radius": RADIUS[design.radius], "--inv-btn-radius": BUTTON[design.button],
+    // Irama gerak dipakai CSS untuk reveal, opening budaya, dan stagger teks.
+    "--inv-motion-speed": String(speed),
+    "--inv-opening-duration": `${(design.openingDuration ?? 1.15) / speed}s`,
+    "--inv-motion-shift": motion.shift,
+    "--inv-motion-blur": motion.blur,
+    "--inv-motion-scale": motion.scale,
+    "--inv-dur": `${(1 / speed).toFixed(2)}s`,
+    "--inv-dur-slow": `${(1.8 / speed).toFixed(2)}s`,
+    "--inv-stagger": `${Math.round(170 / speed)}ms`,
   };
 }
 

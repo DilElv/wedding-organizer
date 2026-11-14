@@ -8,7 +8,27 @@ const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback:
 const obj = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
 
 export function presetFor(template: string) {
-  return PRESETS[(template in PRESETS ? template : "BOTANICAL") as TemplateKey];
+  return PRESETS[(Object.hasOwn(PRESETS, template) ? template : "BOTANICAL") as TemplateKey];
+}
+
+// A template changes presentation, never a project's authored content.
+export function switchTemplate(template: TemplateKey, current: SectionData[]): SectionData[] {
+  const remaining = [...current];
+  const sections = PRESETS[template].sections.map((section) => {
+    const index = remaining.findIndex((old) => old.type === section.type);
+    const previous = index >= 0 ? remaining.splice(index, 1)[0] : null;
+    return { ...section, id: previous?.id ?? `s${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, content: previous?.content ?? section.content, visible: previous?.visible ?? section.visible };
+  });
+  const closing = sections.findIndex((section) => section.type === "closing");
+  sections.splice(closing < 0 ? sections.length : closing, 0, ...remaining);
+  return sections;
+}
+
+export function resolveDraft(raw: unknown) {
+  const draft = obj(raw);
+  if (typeof draft.template !== "string" || !Object.hasOwn(PRESETS, draft.template) || !Array.isArray(draft.sections)) return null;
+  const template = draft.template as TemplateKey;
+  return { template, design: resolveDesign(template, draft.design), sections: sanitizeSections(draft.sections) };
 }
 
 // Desain tersimpan digabung di atas preset template, jadi data lama atau kosong tetap tampil utuh.
@@ -36,6 +56,10 @@ export function resolveDesign(template: string, raw: unknown): Design {
       parallax: typeof obj(input.effects).parallax === "boolean" ? (obj(input.effects).parallax as boolean) : base.effects.parallax,
       particles: typeof obj(input.effects).particles === "boolean" ? (obj(input.effects).particles as boolean) : base.effects.particles,
     },
+    motionIntensity: pick(input.motionIntensity, ["subtle", "normal", "dynamic"], base.motionIntensity ?? "normal"),
+    motionSpeed: Math.min(1.6, Math.max(0.7, Number(input.motionSpeed) || base.motionSpeed || 1)),
+    openingDuration: Math.min(3, Math.max(0.3, Number(input.openingDuration) || base.openingDuration || 1.15)),
+    ornamentDensity: pick(input.ornamentDensity, ["minimal", "balanced", "rich"], base.ornamentDensity ?? "balanced"),
   };
 }
 

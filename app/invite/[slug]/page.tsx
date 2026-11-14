@@ -7,6 +7,7 @@ import { invitationInclude, toInvitationEvent } from "@/lib/invitation";
 import { Invitation } from "@/components/invitation/invitation";
 import { InvitationClosed } from "@/components/invitation/closed";
 import { Track } from "@/components/track";
+import { resolveDraft } from "@/components/invitation/resolve";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,10 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
   // Pratinjau editor: hanya untuk pengguna yang berhak atas proyek ini, dan boleh membuka undangan yang belum tayang.
   if ((await searchParams).preview === "1") {
     const session = await getSession();
-    if (session && (await canAccessEvent(session.id, session.role, event.id))) return <Invitation event={toInvitationEvent(event)} preview />;
+    if (session && (await canAccessEvent(session.id, session.role, event.id))) {
+      const draft = session.role === "ADMIN" ? resolveDraft(event.invitationDraft) : null;
+      return <Invitation event={{ ...toInvitationEvent(event), ...draft }} preview />;
+    }
   }
 
   if (event.archivedAt) notFound();

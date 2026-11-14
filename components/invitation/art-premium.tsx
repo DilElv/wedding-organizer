@@ -358,8 +358,8 @@ export type ParticleKind = "dust" | "petals" | "stars" | "melati" | "shimmer";
 
 export function particleKindFor(pack: string): ParticleKind {
   if (pack === "celestial") return "stars";
-  if (pack === "bloom" || pack === "garden") return "petals";
-  if (pack === "javanese") return "melati";
-  if (pack === "artdeco") return "shimmer";
+  if (pack === "bloom" || pack === "garden" || pack === "sunda" || pack === "bali") return "petals";
+  if (pack === "javanese" || pack === "jawa") return "melati";
+  if (pack === "artdeco" || pack === "betawi" || pack === "bugis") return "shimmer";
   return "dust";
 }

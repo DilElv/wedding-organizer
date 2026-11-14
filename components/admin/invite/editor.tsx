@@ -9,8 +9,10 @@ import { toast } from "sonner";
 import { Dialog } from "@/components/ui/dialog";
 import { DEFAULT_STYLE, type Design, type SectionData, type SectionType, type TemplateKey } from "@/components/invitation/design";
 import { PRESETS, TEMPLATE_KEYS } from "@/components/invitation/presets";
+import { CulturalEmblem, type Culture } from "@/components/invitation/cultural";
 import { SECTION_DEFS, SECTION_ORDER } from "@/components/invitation/registry";
-import { applyPreset, saveInvitation } from "@/app/(dashboard)/events/builder-actions";
+import { saveInvitation, setTemplateVisibility } from "@/app/(dashboard)/events/builder-actions";
+import { switchTemplate } from "@/components/invitation/resolve";
 import { SectionSettings, type FocusRequest } from "./section-settings";
 import { ThemePanel } from "./theme-panel";
 import { EventDataEditor, type EventData, type SaveState } from "./event-data";
@@ -21,10 +23,13 @@ const uid = () => `s${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 type Status = "saved" | "saving" | "error";
 type Device = "phone" | "tablet" | "desktop";
 const WIDTH: Record<Device, number> = { phone: 390, tablet: 768, desktop: 1180 };
+const CULTURE_MARK: Partial<Record<TemplateKey, Culture>> = {
+  MINANGKABAU: "minang", JAVANESE: "jawa", SUNDANESE: "sunda", BETAWI: "betawi", BALINESE: "bali", BUGIS: "bugis",
+};
 
-type Props = { eventId: string; slug: string; initialTemplate: TemplateKey; initialDesign: Design; initialSections: SectionData[]; eventData: EventData; envelopes: EnvelopeRow[]; story: StoryRow[] };
+type Props = { eventId: string; slug: string; initialTemplate: TemplateKey; initialDesign: Design; initialSections: SectionData[]; eventData: EventData; envelopes: EnvelopeRow[]; story: StoryRow[]; hiddenTemplates: string[] };
 
-export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, initialSections, eventData, envelopes, story }: Props) {
+export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, initialSections, eventData, envelopes, story, hiddenTemplates: initialHidden }: Props) {
   const [template, setTemplate] = useState<TemplateKey>(initialTemplate);
   const [design, setDesign] = useState(initialDesign);
   const [sections, setSections] = useState(initialSections);
@@ -34,7 +39,9 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
   const [device, setDevice] = useState<Device>("phone");
   const [status, setStatus] = useState<Status>("saved");
   const [dialog, setDialog] = useState<"template" | "add" | null>(null);
-  const [applying, setApplying] = useState<TemplateKey | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [hiddenTemplates, setHiddenTemplates] = useState<string[]>(initialHidden);
+  const [showHidden, setShowHidden] = useState(false);
   const [note, setNote] = useState("");
   const [focusReq, setFocusReq] = useState<FocusRequest | undefined>(undefined);
   const patches = useRef<Record<string, unknown>>({});
@@ -140,18 +147,41 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
 
   const choosePreset = async (key: TemplateKey) => {
     if (!window.confirm(`Ganti ke template "${PRESETS[key].label}"? Warna, huruf, dan susunan bagian akan diganti. Data acara (nama, foto, tanggal) tidak berubah.`)) return;
-    setApplying(key);
-    const result = await applyPreset(eventId, key);
-    setApplying(null);
-    if (!result.ok || !result.state) return toast.error(result.message || "Gagal mengganti template.");
-    snapshot.current = JSON.stringify({ design: result.state.design, sections: result.state.sections, template: key });
-    setTemplate(key); setDesign(result.state.design); setSections(result.state.sections); setSelected(null);
-    setStatus("saved"); setDialog(null);
-    toast.success(`Template ${PRESETS[key].label} diterapkan.`);
+    const next = switchTemplate(key, sections);
+    if (next.length > 40) return toast.error("Maksimal 40 bagian. Kurangi bagian terlebih dahulu.");
+    setTemplate(key); setDesign(PRESETS[key].design); setSections(next); setSelected(null);
+    setDialog(null);
+    post({ type: "replay" });
+    toast.success(`Template ${PRESETS[key].label} diterapkan ke draft.`);
+  };
+
+  const publishDesign = async () => {
+    setPublishing(true);
+    try {
+      const result = await saveInvitation(eventId, template, design, sections, true);
+      if (!result.ok) throw new Error(result.message);
+      toast.success("Desain diterbitkan. Status aktif/nonaktif undangan tetap mengikuti pengaturan proyek.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Gagal menerbitkan desain."); }
+    finally { setPublishing(false); }
+  };
+
+  const changeTemplateVisibility = async (key: TemplateKey, hidden: boolean) => {
+    if (hidden && key === template) {
+      toast.error("Ganti ke template lain dulu sebelum menghapus template yang sedang dipakai.");
+      return;
+    }
+    if (hidden && !window.confirm(`Hapus template "${PRESETS[key].label}" dari galeri? Proyek yang sudah memakainya tetap aman dan template bisa dipulihkan.`)) return;
+    const result = await setTemplateVisibility(key, hidden);
+    if (!result.ok || !result.hidden) return toast.error(result.message || "Gagal mengubah galeri template.");
+    setHiddenTemplates(result.hidden);
+    if (hidden) { setShowHidden(true); toast.success("Template dihapus dari galeri."); }
+    else toast.success("Template dipulihkan ke galeri.");
   };
 
   const cover = sections.find((s) => s.type === "cover");
   const used = useMemo(() => new Set(sections.map((s) => s.type)), [sections]);
+  const visibleTemplateKeys = TEMPLATE_KEYS.filter((key) => !hiddenTemplates.includes(key));
+  const templateKeys = showHidden ? TEMPLATE_KEYS.filter((key) => hiddenTemplates.includes(key)) : visibleTemplateKeys;
 
   const editor = (
     <div className="min-w-0">
@@ -200,7 +230,10 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
         </div>
       )}
 
-      {tab === "tema" && <ThemePanel design={design} onChange={setDesign} eventId={eventId} />}
+      {tab === "tema" && <>
+        <button type="button" className="btn-secondary mb-4" onClick={() => { if (window.confirm("Reset warna, huruf, ornamen, dan gerak ke bawaan template?")) setDesign(PRESETS[template].design); }}>Reset desain template</button>
+        <ThemePanel design={design} onChange={setDesign} eventId={eventId} onReplay={() => post({ type: "replay" })} />
+      </>}
       {tab === "data" && <EventDataEditor eventId={eventId} initial={eventData} envelopes={envelopes} story={story} onPatch={onPatch} onStatus={onDataStatus} />}
     </div>
   );
@@ -215,7 +248,7 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
         </div>
         <div className="flex items-center gap-2">
           {cover && <button type="button" onClick={() => post({ type: "close" })} className="btn-secondary !min-h-10 !px-3 text-sm">Lihat sampul</button>}
-          <a href={`/invite/${slug}`} target="_blank" rel="noreferrer" className="btn-secondary !min-h-10 !px-3 text-sm">Buka tab baru</a>
+          <a href={`/invite/${slug}?preview=1`} target="_blank" rel="noreferrer" className="btn-secondary !min-h-10 !px-3 text-sm">Preview layar penuh</a>
         </div>
       </div>
       <div className="grid min-h-0 flex-1 place-items-start justify-center overflow-auto rounded-3xl bg-slate-200/70 p-3 sm:p-5">
@@ -230,11 +263,13 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={() => setDialog("template")} className="btn-secondary"><LayoutTemplate size={17} aria-hidden /> Template: <b>{PRESETS[template].label}</b></button>
+        <button type="button" disabled={publishing || status !== "saved"} onClick={publishDesign} className="btn-primary">{publishing ? "Menerbitkan…" : "Terbitkan desain"}</button>
         <div role="status" aria-live="polite" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium ring-1 ring-slate-200">
           {status === "saving" ? <><Loader2 size={15} className="animate-spin text-gold-deep" /> Menyimpan...</> : status === "error" ? <span className="text-rose-600">{note || "Gagal menyimpan, coba ubah lagi"}</span> : note ? <span className="text-amber-700">{note}</span> : <><Check size={15} className="text-emerald-600" /> Tersimpan otomatis</>}
         </div>
       </div>
 
+      <p className="mb-4 text-sm text-slate-600">Tema dan susunan bagian tersimpan sebagai draft. Klik Terbitkan desain untuk memperbarui undangan. Data acara disimpan langsung ke proyek.</p>
       <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border bg-white p-1 xl:hidden" role="tablist" aria-label="Tampilan">
         {(["edit", "preview"] as const).map((value) => (
           <button key={value} type="button" role="tab" aria-selected={view === value} onClick={() => setView(value)} className={`min-h-11 rounded-xl text-sm font-semibold ${view === value ? "bg-ink text-pearl" : "text-slate-600"}`}>{value === "edit" ? "Edit" : "Pratinjau"}</button>
@@ -265,33 +300,58 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
       </Dialog>
 
       <Dialog open={dialog === "template"} onClose={() => setDialog(null)} title="Pilih template" description="Setiap template adalah titik awal. Semua warna, huruf, dan bagian tetap bisa Anda ubah." wide>
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {TEMPLATE_KEYS.map((key) => {
-            const p = PRESETS[key];
-            const c = p.design.palette;
-            return (
-              <li key={key} className={`overflow-hidden rounded-2xl border ${template === key ? "border-gold ring-2 ring-gold/40" : ""}`}>
-                <div className="grid grid-cols-[1fr_auto] gap-3 p-4" style={{ background: c.bg, color: c.ink }}>
-                  <div>
-                    <p className="text-2xl leading-tight" style={{ fontFamily: `"${p.design.fonts.display}", serif` }}>Anisa & Rizky</p>
-                    <p className="mt-1 text-xs" style={{ color: c.muted, fontFamily: `"${p.design.fonts.body}", sans-serif` }}>09 November 2026</p>
-                    <span className="mt-3 inline-block px-4 py-1.5 text-[10px] font-semibold uppercase tracking-widest" style={{ background: c.btn, color: c.onBtn, borderRadius: p.design.button === "pill" ? 999 : p.design.button === "soft" ? 8 : 0 }}>Buka</span>
+        {hiddenTemplates.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-pearl-2/60 px-3 py-2">
+            <p className="text-xs text-slate-600">{showHidden ? "Template yang dihapus dari galeri. Pulihkan untuk memakainya lagi." : `${hiddenTemplates.length} template dihapus dari galeri.`}</p>
+            <button type="button" onClick={() => setShowHidden((value) => !value)} className="btn-secondary !min-h-9 !px-3 text-xs">
+              {showHidden ? "Kembali ke galeri" : "Lihat template dihapus"}
+            </button>
+          </div>
+        )}
+        {templateKeys.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">Belum ada template di daftar ini.</p>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {templateKeys.map((key) => {
+              const p = PRESETS[key];
+              const c = p.design.palette;
+              const mark = CULTURE_MARK[key];
+              return (
+                <li key={key} className={`overflow-hidden rounded-2xl border ${template === key ? "border-gold ring-2 ring-gold/40" : ""}`}>
+                  <div className="grid grid-cols-[1fr_auto] gap-3 p-4" style={{ background: c.bg, color: c.ink }}>
+                    <div>
+                      {mark && <div className="mb-2 flex items-center gap-2"><CulturalEmblem culture={mark} className="h-11 w-11" style={{ color: c.accent }} /><span className="rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.18em]" style={{ borderColor: `${c.accent}66`, color: c.accent }}>Nusantara</span></div>}
+                      <p className="text-2xl leading-tight" style={{ fontFamily: `"${p.design.fonts.display}", serif` }}>{eventData.groomName} &amp; {eventData.brideName}</p>
+                      <p className="mt-1 text-xs" style={{ color: c.muted, fontFamily: `"${p.design.fonts.body}", sans-serif` }}>{eventData.venue}</p>
+                      <span className="mt-3 inline-block px-4 py-1.5 text-[10px] font-semibold uppercase tracking-widest" style={{ background: c.btn, color: c.onBtn, borderRadius: p.design.button === "pill" ? 999 : p.design.button === "soft" ? 8 : 0 }}>Buka</span>
+                    </div>
+                    <div className="flex flex-col overflow-hidden rounded-lg border" style={{ borderColor: `${c.accent}66` }} aria-hidden>{[c.bg, c.surface, c.accent, c.deep].map((color) => <span key={color} className="h-5 w-9" style={{ background: color }} />)}</div>
+                    <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${p.design.fonts.display.replace(/ /g, "+")}&family=${p.design.fonts.body.replace(/ /g, "+")}&display=swap`} />
                   </div>
-                  <div className="flex flex-col overflow-hidden rounded-lg border" style={{ borderColor: `${c.accent}66` }} aria-hidden>{[c.bg, c.surface, c.accent, c.deep].map((color) => <span key={color} className="h-5 w-9" style={{ background: color }} />)}</div>
-                  <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${p.design.fonts.display.replace(/ /g, "+")}&family=${p.design.fonts.body.replace(/ /g, "+")}&display=swap`} />
-                </div>
-                <div className="grid gap-2 p-4">
-                  <p className="font-bold">{p.label}</p>
-                  <p className="text-sm text-slate-600">{p.mood}</p>
-                  <ul className="flex flex-wrap gap-1.5">{p.tags.map((tag) => <li key={tag} className="rounded-full bg-pearl-2 px-2.5 py-0.5 text-xs text-slate-600">{tag}</li>)}</ul>
-                  <button type="button" disabled={applying !== null} onClick={() => choosePreset(key)} className={`mt-1 ${template === key ? "btn-secondary" : "btn-primary"}`}>
-                    {applying === key ? <><Loader2 size={16} className="animate-spin" /> Menerapkan...</> : template === key ? "Terapkan ulang" : "Gunakan template ini"}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                  <div className="grid gap-2 p-4">
+                    <p className="font-bold">{p.label}</p>
+                    <p className="text-sm text-slate-600">{p.mood}</p>
+                    <ul className="flex flex-wrap gap-1.5">{p.tags.map((tag) => <li key={tag} className="rounded-full bg-pearl-2 px-2.5 py-0.5 text-xs text-slate-600">{tag}</li>)}</ul>
+                    {showHidden ? (
+                      <button type="button" onClick={() => changeTemplateVisibility(key, false)} className="mt-1 btn-secondary">
+                        Pulihkan template
+                      </button>
+                    ) : (
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        <button type="button" disabled={publishing} onClick={() => choosePreset(key)} className={`min-w-[9rem] flex-1 ${template === key ? "btn-secondary" : "btn-primary"}`}>
+                          {template === key ? "Terapkan ulang" : "Gunakan template ini"}
+                        </button>
+                        <button type="button" disabled={publishing || template === key} onClick={() => changeTemplateVisibility(key, true)} title={template === key ? "Ganti template dulu untuk menghapus template ini" : "Hapus template dari galeri"} className="btn-secondary !px-3 text-sm">
+                          <Trash2 size={15} /> Hapus
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Dialog>
     </div>
   );

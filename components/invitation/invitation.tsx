@@ -12,6 +12,7 @@ type EditorMessage =
   | { source: "javiera-editor"; type: "update"; template: string; design: unknown; sections: unknown }
   | { source: "javiera-editor"; type: "event"; patch: Record<string, unknown> }
   | { source: "javiera-editor"; type: "focus"; id: string }
+  | { source: "javiera-editor"; type: "replay" }
   | { source: "javiera-editor"; type: "close" }
   | { source: "javiera-editor"; type: "ping" };
 
@@ -35,22 +36,41 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
   const [js, setJs] = useState(false);
   const hasCover = sections.some((s) => s.type === "cover" && s.visible);
   const [opened, setOpened] = useState(!hasCover);
+  const [replayKey, setReplayKey] = useState(0);
+  const openTarget = useRef<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const hasMusic = Boolean(event.musicUrl) && !preview;
 
   useEffect(() => setJs(true), []);
 
+  useEffect(() => {
+    const startMusic = () => {
+      if (!audio.current) return;
+      audio.current.volume = 0.55;
+      audio.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    };
+    window.addEventListener("javiera-open-interaction", startMusic);
+    return () => window.removeEventListener("javiera-open-interaction", startMusic);
+  }, []);
+
   const scrollTo = useCallback((id: string) => window.requestAnimationFrame(() => document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })), []);
   const visible = useMemo(() => sections.filter((s) => s.visible), [sections]);
   const coverIndex = visible.findIndex((s) => s.type === "cover");
 
   const open = useCallback(() => {
+    openTarget.current = visible[coverIndex + 1]?.id ?? null;
     setOpened(true);
     if (audio.current) { audio.current.volume = 0.55; audio.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); }
-    const next = visible[coverIndex + 1];
-    if (next) scrollTo(next.id);
-  }, [visible, coverIndex, scrollTo]);
+  }, [visible, coverIndex]);
+
+  useEffect(() => {
+    if (!opened || !openTarget.current) return;
+    const id = openTarget.current;
+    openTarget.current = null;
+    const frame = window.requestAnimationFrame(() => document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [opened]);
 
   // Pratinjau langsung: editor mengirim perubahan lewat postMessage, tanpa muat ulang halaman.
   useEffect(() => {
@@ -69,6 +89,7 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
         else { setOpened(true); scrollTo(data.id); }
       }
       if (data.type === "close") { setOpened(false); window.scrollTo({ top: 0 }); }
+      if (data.type === "replay") { setOpened(false); setReplayKey((key) => key + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }
       if (data.type === "ping") window.parent?.postMessage({ source: "javiera-preview", type: "ready" }, window.location.origin);
     };
     window.addEventListener("message", onMessage);
@@ -107,7 +128,7 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
     const node = root.current;
     if (!node) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const parallax = design.effects.parallax && !reduce;
+    const parallax = design.effects.parallax && design.motion !== "none" && !reduce;
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -127,7 +148,7 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); if (frame) window.cancelAnimationFrame(frame); };
-  }, [design.effects.parallax, opened, sections]);
+  }, [design.effects.parallax, design.motion, opened, sections]);
 
   const toggleMusic = () => {
     const el = audio.current;
@@ -146,6 +167,8 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
   return (
     <div
       ref={root}
+      data-motion={design.motion}
+      data-art={design.art}
       style={{ ...designVars(design), fontFamily: "var(--inv-body)", ...(design.bgImage ? { backgroundImage: `url(${design.bgImage})`, backgroundSize: "cover", backgroundAttachment: "fixed" } : {}) } as React.CSSProperties}
       className={`inv-root ${js ? "inv-js" : ""} ${preview ? "inv-editable" : ""} min-h-screen bg-[color:var(--inv-bg)] text-[color:var(--inv-ink)] antialiased`}
     >
@@ -153,7 +176,7 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
       {hasMusic && <audio ref={audio} src={event.musicUrl!} loop preload="none" />}
       {!preview && <div aria-hidden className="inv-progress" />}
 
-      {shown.map((section) => <SectionView key={section.id} section={section} ctx={ctx} />)}
+      {shown.map((section) => <SectionView key={section.type === "cover" ? `${section.id}-${replayKey}` : section.id} section={section} ctx={ctx} />)}
       {shown.length === 0 && <p className="grid min-h-screen place-items-center px-6 text-center text-sm opacity-60">Undangan belum memiliki bagian. Tambahkan bagian di editor.</p>}
 
       {opened && (hasMusic || navItems.length > 0) && (

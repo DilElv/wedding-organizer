@@ -7,7 +7,7 @@ import { requireSession } from "@/lib/access";
 import { saveMedia } from "@/lib/media";
 import type { Design, SectionData, TemplateKey } from "@/components/invitation/design";
 import { PRESETS } from "@/components/invitation/presets";
-import { resolveDesign, sanitizeSections } from "@/components/invitation/resolve";
+import { resolveDesign, resolveSections, resolveDraft, sanitizeSections, switchTemplate } from "@/components/invitation/resolve";
 
 async function admin() {
   const user = await requireSession();
@@ -23,16 +23,22 @@ export type BuilderState = { design: Design; sections: SectionData[] };
 export type SaveResult = { ok: boolean; message?: string; at?: string };
 
 // Menyimpan seluruh desain dan susunan bagian sekaligus, sehingga urutan, tambah, hapus, dan ubah selalu konsisten.
-export async function saveInvitation(eventId: string, template: string, designInput: unknown, sectionsInput: unknown): Promise<SaveResult> {
+export async function saveInvitation(eventId: string, template: string, designInput: unknown, sectionsInput: unknown, publish = false): Promise<SaveResult> {
   try {
     await admin();
+    if (!Object.hasOwn(PRESETS, template)) throw new Error("Template tidak dikenal.");
     const event = await prisma.event.findUnique({ where: { id: eventId }, select: { slug: true } });
     if (!event) throw new Error("Proyek tidak ditemukan.");
     const design = resolveDesign(template, designInput);
+    if (!Array.isArray(sectionsInput) || sectionsInput.length > 40) throw new Error("Maksimal 40 bagian.");
     const sections = sanitizeSections(sectionsInput);
     if (sections.length > 40) throw new Error("Maksimal 40 bagian.");
+    if (!publish) {
+      await prisma.event.update({ where: { id: eventId }, data: { invitationDraft: { template, design, sections } as unknown as Prisma.InputJsonValue } });
+      return { ok: true, at: new Date().toISOString() };
+    }
     await prisma.$transaction(async (tx) => {
-      await tx.event.update({ where: { id: eventId }, data: { design: design as unknown as Prisma.InputJsonValue } });
+      await tx.event.update({ where: { id: eventId }, data: { template: template as TemplateKey, design: design as unknown as Prisma.InputJsonValue, invitationDraft: Prisma.DbNull } });
       const existing = await tx.eventSection.findMany({ where: { eventId }, select: { id: true } });
       const keep = new Set(sections.map((s) => s.id));
       const stale = existing.filter((row) => !keep.has(row.id)).map((row) => row.id);
@@ -51,26 +57,43 @@ export async function saveInvitation(eventId: string, template: string, designIn
   }
 }
 
-// Mengganti template: desain dan susunan bagian diganti dengan preset. Data acara (nama, foto, tanggal) tidak berubah.
+// Mengganti desain dan tata letak sambil mempertahankan konten dan bagian tambahan.
 export async function applyPreset(eventId: string, key: string): Promise<{ ok: boolean; message?: string; state?: BuilderState }> {
   try {
     await admin();
-    if (!(key in PRESETS)) throw new Error("Template tidak dikenal.");
+    if (!Object.hasOwn(PRESETS, key)) throw new Error("Template tidak dikenal.");
     const preset = PRESETS[key as TemplateKey];
-    const event = await prisma.event.findUnique({ where: { id: eventId }, select: { slug: true } });
+    const event = await prisma.event.findUnique({ where: { id: eventId }, select: { slug: true, template: true, invitationDraft: true } });
     if (!event) throw new Error("Proyek tidak ditemukan.");
-    const sections: SectionData[] = preset.sections.map((s) => ({ ...s, id: `s${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}` }));
+    let sections: SectionData[] = [];
     await prisma.$transaction(async (tx) => {
-      await tx.eventSection.deleteMany({ where: { eventId } });
-      await tx.event.update({ where: { id: eventId }, data: { template: preset.key, design: preset.design as unknown as Prisma.InputJsonValue } });
-      await tx.eventSection.createMany({
-        data: sections.map((s, sortOrder) => ({ id: s.id, eventId, type: s.type, variant: s.variant, isVisible: true, sortOrder, content: s.content as Prisma.InputJsonValue, style: s.style as unknown as Prisma.InputJsonValue })),
-      });
+      const rows = await tx.eventSection.findMany({ where: { eventId }, orderBy: { sortOrder: "asc" } });
+      const remaining = resolveDraft(event.invitationDraft)?.sections ?? (rows.length ? resolveSections(event.template, rows) : []);
+      sections = switchTemplate(preset.key, remaining);
+      if (sections.length > 40) throw new Error("Template ini melebihi batas 40 bagian. Kurangi bagian terlebih dahulu.");
+      await tx.event.update({ where: { id: eventId }, data: { invitationDraft: { template: preset.key, design: preset.design, sections } as unknown as Prisma.InputJsonValue } });
     });
     refresh(eventId, event.slug);
     return { ok: true, state: { design: preset.design, sections } };
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : "Gagal mengganti template." };
+  }
+}
+
+// Menyembunyikan atau memulihkan template dari galeri. Proyek yang sudah memakai template tetap aman.
+export async function setTemplateVisibility(key: string, hidden: boolean): Promise<{ ok: boolean; message?: string; hidden?: string[] }> {
+  try {
+    await admin();
+    if (!Object.hasOwn(PRESETS, key)) throw new Error("Template tidak dikenal.");
+    const slug = "javiera-wedding";
+    const profile = await prisma.companyProfile.upsert({ where: { slug }, update: {}, create: { slug }, select: { hiddenTemplates: true } });
+    const next = new Set(profile.hiddenTemplates);
+    if (hidden) next.add(key); else next.delete(key);
+    const updated = await prisma.companyProfile.update({ where: { slug }, data: { hiddenTemplates: [...next] }, select: { hiddenTemplates: true } });
+    revalidatePath("/events", "layout");
+    return { ok: true, hidden: updated.hiddenTemplates };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Gagal mengubah galeri template." };
   }
 }
 

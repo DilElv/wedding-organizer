@@ -21,7 +21,7 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
   cover: {
     type: "cover", label: "Sampul", icon: "BookOpen", once: true,
     description: "Layar pertama dengan tombol Buka Undangan.",
-    variants: [{ value: "full", label: "Foto penuh", hint: "Foto memenuhi layar" }, { value: "arch", label: "Lengkung", hint: "Foto dalam bingkai lengkung" }, { value: "split", label: "Terbagi", hint: "Foto dan teks berdampingan" }, { value: "frame", label: "Bingkai", hint: "Teks di tengah bingkai hias" }, { value: "celestial", label: "Bulan purnama", hint: "Foto dalam lingkaran bulan berorbit" }, { value: "bloom", label: "Gapura bunga", hint: "Foto lengkung dikelilingi peony" }, { value: "javanese", label: "Gebyok Jawa", hint: "Bingkai gebyok dengan gunungan" }, { value: "deco", label: "Art deco", hint: "Bingkai oktagon dan kipas sinar" }],
+    variants: [{ value: "full", label: "Foto penuh", hint: "Foto memenuhi layar" }, { value: "arch", label: "Lengkung", hint: "Foto dalam bingkai lengkung" }, { value: "split", label: "Terbagi", hint: "Foto dan teks berdampingan" }, { value: "frame", label: "Bingkai", hint: "Teks di tengah bingkai hias" }, { value: "celestial", label: "Bulan purnama", hint: "Foto dalam lingkaran bulan berorbit" }, { value: "bloom", label: "Gapura bunga", hint: "Foto lengkung dikelilingi peony" }, { value: "javanese", label: "Gebyok Jawa", hint: "Bingkai gebyok dengan gunungan" }, { value: "deco", label: "Art deco", hint: "Bingkai oktagon dan kipas sinar" }, { value: "minang", label: "Minangkabau", hint: "Gonjong Rumah Gadang dan songket" }, { value: "jawa", label: "Jawa", hint: "Pintu gebyok yang membuka" }, { value: "sunda", label: "Sunda", hint: "Siger dan taman melati" }, { value: "betawi", label: "Betawi", hint: "Gigi balang dan rumah kebaya" }, { value: "bali", label: "Bali", hint: "Gapura candi bentar" }, { value: "bugis", label: "Bugis", hint: "Geometri sulapa eppa" }],
     fields: [t("kicker", "Teks pembuka", { placeholder: "The Wedding Of" }), t("openLabel", "Tulisan tombol", { max: 40 }), { key: "showGuest", label: "Tampilkan nama tamu", type: "bool" }, img("image", "Foto sampul", "Kosongkan untuk memakai foto sampul dari Data acara.")],
     defaults: { kicker: "The Wedding Of", openLabel: "Buka Undangan", showGuest: true, image: null },
   },
@@ -42,7 +42,7 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
   couple: {
     type: "couple", label: "Mempelai", icon: "Users",
     description: "Foto dan nama kedua mempelai beserta orang tua.",
-    variants: [{ value: "side", label: "Berdampingan", hint: "Dua kolom dengan &" }, { value: "stack", label: "Bertumpuk", hint: "Foto besar bergantian" }, { value: "arch", label: "Lengkung", hint: "Foto dalam lengkung" }],
+    variants: [{ value: "side", label: "Berdampingan", hint: "Dua kolom dengan &" }, { value: "stack", label: "Bertumpuk", hint: "Foto besar bergantian" }, { value: "arch", label: "Lengkung", hint: "Foto dalam lengkung" }, { value: "heritage", label: "Warisan", hint: "Potret besar dengan bingkai budaya" }],
     fields: [t("kicker", "Teks kecil", { placeholder: "Bride & Groom" }), t("title", "Judul")],
     defaults: { kicker: "Bride & Groom", title: "Dua hati, satu tujuan" },
   },
@@ -56,7 +56,7 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
   event: {
     type: "event", label: "Rangkaian acara", icon: "CalendarDays",
     description: "Waktu akad dan resepsi, plus acara tambahan.",
-    variants: [{ value: "cards", label: "Kartu", hint: "Kartu berdampingan" }, { value: "timeline", label: "Garis waktu", hint: "Berurutan vertikal" }, { value: "list", label: "Daftar", hint: "Baris sederhana" }],
+    variants: [{ value: "cards", label: "Kartu", hint: "Kartu berdampingan" }, { value: "timeline", label: "Garis waktu", hint: "Berurutan vertikal" }, { value: "list", label: "Daftar", hint: "Baris sederhana" }, { value: "heritage", label: "Warisan", hint: "Kartu editorial dengan aksen budaya" }],
     fields: [t("kicker", "Teks kecil"), t("title", "Judul"), t("akadTitle", "Nama acara pertama", { max: 40 }), t("receptionTitle", "Nama acara kedua", { max: 40 }), ta("extra", "Acara tambahan", { type: "lines", max: 600, hint: "Satu per baris, format: Nama acara | Jam. Contoh: Ngunduh Mantu | 19.00" }), { key: "showCalendar", label: "Tombol Simpan Kalender", type: "bool" }],
     defaults: { kicker: "Save the date", title: "Rangkaian Acara", akadTitle: "Akad Nikah", receptionTitle: "Resepsi", extra: "", showCalendar: true },
   },
@@ -77,7 +77,7 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
   gallery: {
     type: "gallery", label: "Galeri foto", icon: "Images",
     description: "Foto dari Data acara.",
-    variants: [{ value: "grid", label: "Kisi", hint: "Kotak rapi" }, { value: "masonry", label: "Mozaik", hint: "Tinggi tak seragam" }, { value: "slider", label: "Geser", hint: "Geser ke samping" }],
+    variants: [{ value: "grid", label: "Kisi", hint: "Kotak rapi" }, { value: "masonry", label: "Mozaik", hint: "Tinggi tak seragam" }, { value: "slider", label: "Geser", hint: "Geser ke samping" }, { value: "editorial", label: "Editorial", hint: "Satu foto utama dan komposisi asimetris" }],
     fields: [t("kicker", "Teks kecil"), t("title", "Judul")],
     defaults: { kicker: "Our moments", title: "Galeri Foto" },
   },
@@ -126,7 +126,7 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
   closing: {
     type: "closing", label: "Penutup", icon: "Sparkles", once: true,
     description: "Ucapan terima kasih dan tanda tangan mempelai.",
-    variants: [{ value: "center", label: "Tengah", hint: "Teks di tengah" }, { value: "split", label: "Terbagi", hint: "Nama besar di kiri" }],
+    variants: [{ value: "center", label: "Tengah", hint: "Teks di tengah" }, { value: "split", label: "Terbagi", hint: "Nama besar di kiri" }, { value: "heritage", label: "Warisan", hint: "Emblem budaya dan nama mempelai" }],
     fields: [t("kicker", "Teks kecil"), t("title", "Judul"), ta("message", "Pesan penutup", { hint: "Kosongkan untuk memakai pesan penutup dari Data acara." })],
     defaults: { kicker: "Thank you", title: "", message: "" },
   },

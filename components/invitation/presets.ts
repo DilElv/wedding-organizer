@@ -23,12 +23,97 @@ const deep: Partial<SectionStyle> = { bg: "deep" };
 const surface: Partial<SectionStyle> = { bg: "surface" };
 
 export const PRESETS: Record<TemplateKey, Preset> = {
+  MINANGKABAU: {
+    key: "MINANGKABAU", label: "Minangkabau Royal Heritage", mood: "Marun, emas antik, dan gading dengan gonjong Rumah Gadang serta songket yang tenang.", tags: ["Gonjong", "Songket", "Marun dan emas"],
+    design: {
+      palette: { bg: "#3E0A0F", surface: "#521016", ink: "#F2E6C9", muted: "#CDBB9C", accent: "#C9A24B", deep: "#260609", onDeep: "#F5E8CE", btn: "#C9A24B", onBtn: "#2A080B" },
+      fonts: { display: "Cormorant Garamond", body: "Plus Jakarta Sans", script: "Great Vibes" },
+      radius: "soft", ornament: "songket", frame: true, motion: "fade", labels: "caps", button: "pill", bgImage: null, art: "minang", foil: true, effects: { parallax: true, particles: false },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "rich",
+    },
+    sections: build([
+      ["cover", "minang", deep], ["greeting", "center"], ["quote", "card", deep], ["couple", "heritage", surface], ["countdown", "boxes", deep],
+      ["event", "heritage", surface], ["location", "banner", deep], ["story", "timeline", surface], ["gallery", "editorial", deep],
+      ["rsvp", "card", surface], ["wishes", "a", deep], ["gift", "cards", surface], ["contact", "pills", deep], ["closing", "heritage", { bg: "deep", pad: "lg" }],
+    ]),
+  },
+  JAVANESE: {
+    key: "JAVANESE", label: "Javanese Royal Elegance", mood: "Kayu jati gelap, champagne, dan pintu gebyok yang membuka perlahan.", tags: ["Gebyok", "Joglo", "Kawung"],
+    design: {
+      palette: { bg: "#1B120D", surface: "#2A1B12", ink: "#F3E7CE", muted: "#C8B79A", accent: "#D6B36A", deep: "#120B07", onDeep: "#F6EBD4", btn: "#D6B36A", onBtn: "#1A1008" },
+      fonts: { display: "Gilda Display", body: "Source Serif 4", script: "Pinyon Script" },
+      radius: "none", ornament: "noir", frame: false, motion: "fade", labels: "caps", button: "soft", bgImage: null, art: "jawa", foil: true, effects: { parallax: true, particles: false },
+      motionIntensity: "normal", motionSpeed: 0.9, ornamentDensity: "balanced",
+    },
+    sections: build([
+      ["cover", "jawa", deep], ["greeting", "center"], ["quote", "big", deep], ["couple", "side", surface], ["countdown", "line", deep],
+      ["event", "timeline", surface], ["location", "card", deep], ["story", "cards", surface], ["gallery", "masonry"],
+      ["rsvp", "plain", surface], ["wishes", "a", deep], ["gift", "compact", surface], ["contact", "list", deep], ["closing", "heritage", { bg: "deep", pad: "lg" }],
+    ]),
+  },
+  SUNDANESE: {
+    key: "SUNDANESE", label: "Sundanese Floral Harmony", mood: "Sage, gading, dan melati dengan siger serta taman yang tumbuh lembut.", tags: ["Siger", "Melati", "Sage"],
+    design: {
+      palette: { bg: "#F4F5EC", surface: "#FFFFFF", ink: "#2C3A2C", muted: "#6F7C67", accent: "#B08A4A", deep: "#3E513D", onDeep: "#F6F4E8", btn: "#778B62", onBtn: "#FFFDF4" },
+      fonts: { display: "Playfair Display", body: "Figtree", script: "Parisienne" },
+      radius: "round", ornament: "leaf", frame: false, motion: "slide", labels: "plain", button: "pill", bgImage: null, art: "sunda", foil: false, effects: { parallax: true, particles: true },
+      motionIntensity: "normal", motionSpeed: 0.9, ornamentDensity: "rich",
+    },
+    sections: build([
+      ["cover", "sunda"], ["greeting", "center"], ["couple", "heritage", surface], ["quote", "card"], ["countdown", "boxes", deep],
+      ["event", "cards", surface], ["location", "card"], ["story", "cards", surface], ["gallery", "masonry"],
+      ["rsvp", "card"], ["wishes", "a", deep], ["gift", "compact", surface], ["contact", "pills"], ["closing", "heritage", { bg: "deep", pad: "lg" }],
+    ]),
+  },
+  BETAWI: {
+    key: "BETAWI", label: "Betawi Heritage Celebration", mood: "Terracotta, hijau redup, dan cream dengan gigi balang serta rumah kebaya.", tags: ["Gigi balang", "Rumah kebaya", "Terracotta"],
+    design: {
+      palette: { bg: "#6E3524", surface: "#7E4230", ink: "#F7EAD6", muted: "#E0C9AE", accent: "#D6A653", deep: "#3E1C12", onDeep: "#F8ECDA", btn: "#D6A653", onBtn: "#3A1A10" },
+      fonts: { display: "Marcellus", body: "Manrope", script: "Great Vibes" },
+      radius: "soft", ornament: "line", frame: true, motion: "fade", labels: "caps", button: "soft", bgImage: null, art: "betawi", foil: false, effects: { parallax: true, particles: false },
+      motionIntensity: "dynamic", motionSpeed: 1.1, ornamentDensity: "rich",
+    },
+    sections: build([
+      ["cover", "betawi", deep], ["greeting", "center"], ["couple", "side", surface], ["quote", "card"], ["countdown", "boxes", deep],
+      ["event", "cards", surface], ["location", "banner"], ["story", "cards"], ["gallery", "grid"],
+      ["rsvp", "card"], ["wishes", "a", surface], ["gift", "cards"], ["contact", "pills"], ["closing", "center", { bg: "deep", pad: "lg" }],
+    ]),
+  },
+  BALINESE: {
+    key: "BALINESE", label: "Balinese Sacred Elegance", mood: "Batu pasir hangat, cream, dan charcoal dengan gapura candi bentar serta kamboja.", tags: ["Candi bentar", "Kamboja", "Batu pasir"],
+    design: {
+      palette: { bg: "#EDE3D2", surface: "#F7F0E4", ink: "#2B2620", muted: "#6E6558", accent: "#A77B3F", deep: "#1E1C18", onDeep: "#F2E8D6", btn: "#2B2620", onBtn: "#F7F0E4" },
+      fonts: { display: "Cormorant Garamond", body: "Source Serif 4", script: "Italianno" },
+      radius: "soft", ornament: "line", frame: true, motion: "zoom", labels: "caps", button: "square", bgImage: null, art: "bali", foil: false, effects: { parallax: true, particles: true },
+      motionIntensity: "subtle", motionSpeed: 0.85, ornamentDensity: "balanced",
+    },
+    sections: build([
+      ["cover", "bali", deep], ["greeting", "editorial"], ["couple", "arch", surface], ["quote", "card"], ["countdown", "line", deep],
+      ["event", "timeline"], ["location", "card"], ["story", "timeline"], ["gallery", "slider"],
+      ["rsvp", "plain"], ["wishes", "a", surface], ["gift", "compact"], ["contact", "list"], ["closing", "heritage", { bg: "deep", pad: "lg" }],
+    ]),
+  },
+  BUGIS: {
+    key: "BUGIS", label: "Bugis Makassar Regal", mood: "Hijau zamrud, emas, dan geometri sulapa eppa dengan rumah panggung.", tags: ["Sulapa eppa", "Rumah panggung", "Zamrud"],
+    design: {
+      palette: { bg: "#0E3B2E", surface: "#14503E", ink: "#F4E9CC", muted: "#CDBF9E", accent: "#CBA95D", deep: "#08271E", onDeep: "#F6EDD4", btn: "#CBA95D", onBtn: "#0A2A20" },
+      fonts: { display: "Bodoni Moda", body: "Manrope", script: "Pinyon Script" },
+      radius: "none", ornament: "noir", frame: true, motion: "fade", labels: "caps", button: "square", bgImage: null, art: "bugis", foil: true, effects: { parallax: true, particles: false },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
+    },
+    sections: build([
+      ["cover", "bugis", deep], ["greeting", "center"], ["quote", "big", deep], ["couple", "heritage", surface], ["countdown", "boxes", deep],
+      ["event", "heritage", surface], ["location", "banner", deep], ["story", "timeline"], ["gallery", "editorial", deep],
+      ["rsvp", "card"], ["wishes", "a", surface], ["gift", "cards"], ["contact", "pills", deep], ["closing", "heritage", { bg: "deep", pad: "lg" }],
+    ]),
+  },
   MINANG: {
     key: "MINANG", label: "Minang Marawa Olive", mood: "Marun dominan dengan tipografi olive dan detail songket modern.", tags: ["Marun heritage", "Olive typography", "Songket modern"],
     design: {
       palette: { bg: "#4B0D12", surface: "#5A1218", ink: "#A7B579", muted: "#C0CA91", accent: "#A7B579", deep: "#270609", onDeep: "#E0E8BD", btn: "#78894C", onBtn: "#FFF9E8" },
       fonts: { display: "Cormorant Garamond", body: "Plus Jakarta Sans", script: "Great Vibes" },
       radius: "soft", ornament: "songket", frame: true, motion: "fade", labels: "caps", button: "pill", bgImage: null, art: "songket", foil: true, effects: { parallax: false, particles: false },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
     },
     sections: build([
       ["cover", "full", { bg: "deep" }], ["greeting", "center"], ["quote", "card"], ["couple", "side", deep], ["countdown", "boxes"],
@@ -42,6 +127,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
       palette: { bg: "#faf9f4", surface: "#ffffff", ink: "#233029", muted: "#6a7468", accent: "#8a7448", deep: "#2f4036", onDeep: "#f5f2e9", btn: "#3d5245", onBtn: "#f7f5ec" },
       fonts: { display: "Cormorant Garamond", body: "Plus Jakarta Sans", script: "Great Vibes" },
       radius: "round", ornament: "leaf", frame: false, motion: "fade", labels: "caps", button: "pill", bgImage: null, art: "botanical", foil: false, effects: { parallax: true, particles: false },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
     },
     sections: build([
       ["cover", "frame"], ["greeting", "center"], ["quote", "card"], ["couple", "arch", { bg: "color", color: "#eef1e8" }], ["countdown", "line"],
@@ -55,6 +141,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
       palette: { bg: "#0c0c0c", surface: "#141414", ink: "#f6f1e6", muted: "#a5a099", accent: "#c9a86a", deep: "#080808", onDeep: "#f7f2e7", btn: "#c9a86a", onBtn: "#141008" },
       fonts: { display: "Playfair Display", body: "Montserrat", script: "Pinyon Script" },
       radius: "none", ornament: "noir", frame: false, motion: "fade", labels: "caps", button: "square", bgImage: null, art: "deco", foil: true, effects: { parallax: true, particles: true },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
     },
     sections: build([
       ["cover", "full", { bg: "deep" }], ["greeting", "editorial"], ["couple", "side", deep], ["countdown", "line"], ["event", "timeline"], ["location", "banner", deep],
@@ -68,6 +155,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
       palette: { bg: "#ffffff", surface: "#f5f4f1", ink: "#111111", muted: "#666666", accent: "#b9421f", deep: "#111111", onDeep: "#ffffff", btn: "#111111", onBtn: "#ffffff" },
       fonts: { display: "Bodoni Moda", body: "Manrope", script: "Bodoni Moda" },
       radius: "none", ornament: "line", frame: false, motion: "fade", labels: "plain", button: "square", bgImage: null, art: "editorial", foil: false, effects: { parallax: true, particles: false },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
     },
     sections: build([
       ["cover", "split"], ["greeting", "editorial"], ["couple", "stack", surface], ["quote", "big"], ["countdown", "line", deep], ["event", "list"],
@@ -81,6 +169,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
       palette: { bg: "#0f1b33", surface: "#16264a", ink: "#f5ecd2", muted: "#b9b3a1", accent: "#d6b25e", deep: "#0a1328", onDeep: "#f5ecd2", btn: "#d6b25e", onBtn: "#0a1328" },
       fonts: { display: "Cinzel", body: "Lato", script: "Pinyon Script" },
       radius: "soft", ornament: "noir", frame: true, motion: "zoom", labels: "caps", button: "soft", bgImage: null, art: "royal", foil: true, effects: { parallax: true, particles: true },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
     },
     sections: build([
       ["cover", "arch", deep], ["greeting", "center"], ["couple", "arch", surface], ["countdown", "boxes"], ["quote", "card", deep], ["event", "timeline"],
@@ -94,6 +183,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
       palette: { bg: "#fdf3f0", surface: "#ffffff", ink: "#5a3a3f", muted: "#8d6b70", accent: "#c0848a", deep: "#4f6552", onDeep: "#f6efe9", btn: "#c0848a", onBtn: "#ffffff" },
       fonts: { display: "Playfair Display", body: "Nunito Sans", script: "Parisienne" },
       radius: "round", ornament: "leaf", frame: false, motion: "slide", labels: "plain", button: "pill", bgImage: null, art: "garden", foil: false, effects: { parallax: true, particles: true },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
     },
     sections: build([
       ["cover", "arch"], ["greeting", "center"], ["couple", "arch", surface], ["quote", "card"], ["countdown", "boxes", deep], ["event", "cards"],
@@ -108,6 +198,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
       palette: { bg: "#0b1230", surface: "#121b42", ink: "#eef0f8", muted: "#aab2cf", accent: "#d9dcef", deep: "#060a1f", onDeep: "#f2f3fa", btn: "#e6e8f5", onBtn: "#0b1230" },
       fonts: { display: "Cinzel Decorative", body: "Jost", script: "Pinyon Script" },
       radius: "round", ornament: "moon", frame: false, motion: "fade", labels: "caps", button: "pill", bgImage: null, art: "celestial", foil: true, effects: { parallax: true, particles: true },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
     },
     sections: build([
       ["cover", "celestial", deep], ["greeting", "center"], ["couple", "arch", surface], ["quote", "big", deep], ["countdown", "boxes"],
@@ -121,24 +212,12 @@ export const PRESETS: Record<TemplateKey, Preset> = {
       palette: { bg: "#fbf4f0", surface: "#ffffff", ink: "#4a3237", muted: "#86686d", accent: "#b9767f", deep: "#6c7f69", onDeep: "#fbf6f1", btn: "#b9767f", onBtn: "#ffffff" },
       fonts: { display: "Playfair Display", body: "Mulish", script: "Great Vibes" },
       radius: "round", ornament: "petal", frame: false, motion: "slide", labels: "plain", button: "pill", bgImage: null, art: "bloom", foil: false, effects: { parallax: true, particles: true },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
     },
     sections: build([
       ["cover", "bloom"], ["quote", "card"], ["greeting", "center", { bg: "color", color: "#f6e9e4" }], ["couple", "stack"], ["countdown", "line", { bg: "color", color: "#f6e9e4" }],
       ["event", "cards"], ["location", "card", { bg: "color", color: "#f6e9e4" }], ["gallery", "masonry"], ["story", "cards", { bg: "color", color: "#f6e9e4" }],
       ["rsvp", "card"], ["wishes", "a", deep], ["gift", "compact"], ["contact", "list", { bg: "color", color: "#f6e9e4" }], ["closing", "center", { bg: "deep", pad: "lg" }],
-    ]),
-  },
-  JAVANESE: {
-    key: "JAVANESE", label: "Kraton Jawa", mood: "Adat Jawa klasik: sogan cokelat, emas, dan krem. Gunungan wayang, kawung, parang, dan melati.", tags: ["Premium", "Adat Jawa", "Sogan dan emas"],
-    design: {
-      palette: { bg: "#f5ecdc", surface: "#fbf5ea", ink: "#3b2414", muted: "#7a5c43", accent: "#a87a2c", deep: "#3a2213", onDeep: "#f6ead2", btn: "#7b4a22", onBtn: "#fbf2df" },
-      fonts: { display: "Marcellus SC", body: "Nunito Sans", script: "Alex Brush" },
-      radius: "soft", ornament: "batik", frame: true, motion: "fade", labels: "caps", button: "soft", bgImage: null, art: "javanese", foil: true, effects: { parallax: true, particles: true },
-    },
-    sections: build([
-      ["cover", "javanese", deep], ["greeting", "center"], ["quote", "card", surface], ["couple", "side"], ["event", "cards", deep],
-      ["countdown", "boxes"], ["location", "banner", deep], ["story", "timeline"], ["gallery", "grid", surface], ["rsvp", "card"],
-      ["wishes", "a", surface], ["gift", "cards", deep], ["contact", "pills"], ["closing", "center", { bg: "deep", pad: "lg" }],
     ]),
   },
   ART_DECO: {
@@ -147,6 +226,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
       palette: { bg: "#0d0d0f", surface: "#16161a", ink: "#f3e9d2", muted: "#b5a98c", accent: "#d4af5a", deep: "#070708", onDeep: "#f6edd6", btn: "#d4af5a", onBtn: "#0d0d0f" },
       fonts: { display: "Poiret One", body: "Raleway", script: "Italianno" },
       radius: "none", ornament: "fan", frame: false, motion: "zoom", labels: "caps", button: "square", bgImage: null, art: "artdeco", foil: true, effects: { parallax: true, particles: true },
+      motionIntensity: "normal", motionSpeed: 1, ornamentDensity: "balanced",
     },
     sections: build([
       ["cover", "deco", deep], ["greeting", "editorial"], ["couple", "side", surface], ["countdown", "line", deep], ["event", "list"],
@@ -156,5 +236,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
   },
 };
 
-export const TEMPLATE_KEYS = Object.keys(PRESETS) as TemplateKey[];
+export const CULTURAL_KEYS: TemplateKey[] = ["MINANGKABAU", "JAVANESE", "SUNDANESE", "BETAWI", "BALINESE", "BUGIS"];
+export const TEMPLATE_KEYS = [...CULTURAL_KEYS, "MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO"] as TemplateKey[];
+export const isCulturalTemplate = (key: string): boolean => CULTURAL_KEYS.includes(key as TemplateKey);
 export const templateLabels = Object.fromEntries(TEMPLATE_KEYS.map((key) => [key, PRESETS[key].label])) as Record<TemplateKey, string>;

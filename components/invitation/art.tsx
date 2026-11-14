@@ -1,11 +1,15 @@
 import type { CSSProperties } from "react";
 import { PremiumCorner, PremiumHero, PremiumSide, isPremium, premiumPattern, type PremiumPack } from "./art-premium";
+import { culturalBand, culturalCorner, culturalPattern, CulturalEmblem, type Culture } from "./cultural";
 
 // Pustaka ilustrasi garis untuk undangan. Semua berbasis path yang dihitung, memakai currentColor,
 // sehingga warna mengikuti token tema dan tidak ada aset gambar yang perlu diunduh.
 
-export type ArtPack = "songket" | "botanical" | "deco" | "editorial" | "royal" | "garden" | PremiumPack;
-export const ART_PACKS: ArtPack[] = ["songket", "botanical", "deco", "editorial", "royal", "garden", "celestial", "bloom", "javanese", "artdeco"];
+export type ArtPack = "songket" | "botanical" | "deco" | "editorial" | "royal" | "garden" | "minang" | "jawa" | "sunda" | "betawi" | "bali" | "bugis" | PremiumPack;
+export const ART_PACKS: ArtPack[] = ["songket", "botanical", "deco", "editorial", "royal", "garden", "minang", "jawa", "sunda", "betawi", "bali", "bugis", "celestial", "bloom", "javanese", "artdeco"];
+
+export const CULTURAL_ART: ArtPack[] = ["minang", "jawa", "sunda", "betawi", "bali", "bugis"];
+export const isCulturalArt = (pack: ArtPack): pack is "minang" | "jawa" | "sunda" | "betawi" | "bali" | "bugis" => CULTURAL_ART.includes(pack);
 
 const r = (n: number) => Math.round(n * 10) / 10;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -125,6 +129,7 @@ export function CornerArt({ pack, className = "", style }: { pack: ArtPack; clas
       </svg>
     );
   }
+  if (isCulturalArt(pack)) return culturalCorner(pack as Culture, { className, style });
   return (
     <svg {...common}>
       <path d="M0 40H40V0" strokeWidth="1.4" /><path d="M0 52H52V0" strokeOpacity=".4" />
@@ -237,9 +242,11 @@ export function Flourish({ className = "" }: { className?: string }) {
 
 export function MonogramSeal({ a, b, pack, className = "" }: { a: string; b: string; pack: ArtPack; className?: string }) {
   const frame = pack === "royal" || pack === "botanical" || pack === "garden";
+  const cultural = isCulturalArt(pack);
   return (
     <div className={`relative grid aspect-square place-items-center ${className}`} aria-hidden>
       {frame && <Wreath pack={pack} className="absolute inset-0 h-full w-full text-[color:var(--inv-accent)]" />}
+      {cultural && <CulturalEmblem culture={pack as Culture} className="absolute inset-0 h-full w-full text-[color:var(--inv-accent)] opacity-80" />}
       <svg viewBox="0 0 120 120" className="absolute inset-[12%] h-[76%] w-[76%] text-[color:var(--inv-accent)]" {...svgBase}>
         <circle cx="60" cy="60" r="56" /><circle cx="60" cy="60" r="50" strokeOpacity=".5" />
         {pack === "deco" && <path d="M60 4v10M60 106v10M4 60h10M106 60h10" />}
@@ -255,8 +262,8 @@ export function MonogramSeal({ a, b, pack, className = "" }: { a: string; b: str
 
 export function patternUrl(pack: ArtPack, color: string): string {
   if (isPremium(pack)) return premiumPattern(pack, color);
-  const stroke = encodeURIComponent(color);
-  const svg: Record<Exclude<ArtPack, PremiumPack>, string> = {
+  if (isCulturalArt(pack)) return culturalPattern(pack as Culture, color);
+  const svg: Partial<Record<ArtPack, string>> = {
     songket: `<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56' fill='none' stroke='${color}' stroke-width='1'><path d='M28 6l22 22-22 22L6 28z'/><path d='M28 17l11 11-11 11-11-11z'/><path d='M0 0l6 6M56 0l-6 6M0 56l6-6M56 56l-6-6'/></svg>`,
     botanical: `<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90' fill='none' stroke='${color}' stroke-width='1'><path d='M45 80C45 60 40 40 45 10'/><path d='M45 62c-12-2-18-10-18-18 10 2 16 8 18 18zM45 50c12-2 18-10 18-18-10 2-16 8-18 18zM45 36c-9-2-14-8-14-15 8 2 13 7 14 15z'/></svg>`,
     deco: `<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60' fill='none' stroke='${color}' stroke-width='1'><path d='M0 30L30 0l30 30L30 60z'/><path d='M0 30h60M30 0v60' stroke-opacity='.5'/><path d='M15 15l30 30M45 15L15 45' stroke-opacity='.3'/></svg>`,
@@ -264,8 +271,7 @@ export function patternUrl(pack: ArtPack, color: string): string {
     royal: `<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80' fill='none' stroke='${color}' stroke-width='1'><path d='M40 8c6 10 6 20 0 32-6-12-6-22 0-32zM40 72c6-10 6-20 0-32-6 12-6 22 0 32zM8 40c10 6 20 6 32 0-12-6-22-6-32 0zM72 40c-10-6-20-6-32 0 12 6 22 6 32 0z'/><circle cx='40' cy='40' r='2' fill='${color}'/></svg>`,
     garden: `<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' fill='none' stroke='${color}' stroke-width='1'><path d='M50 50c-6-14-2-26 0-34 2 8 6 20 0 34zM50 50c14-6 26-2 34 0-8 2-20 6-34 0zM50 50c6 14 2 26 0 34-2-8-6-20 0-34zM50 50c-14 6-26 2-34 0 8-2 20-6 34 0z'/><circle cx='50' cy='50' r='2.5'/></svg>`,
   };
-  void stroke;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg[pack])}")`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg[pack] ?? "")}")`;
 }
 
 // ---------- lapisan hias per jenis bagian ----------
@@ -291,42 +297,51 @@ const SECTION_LAYERS: Partial<Record<string, Layer>> = {
 
 const BAND: Partial<Record<ArtPack, boolean>> = { songket: true };
 
-export function SectionArt({ pack, type, dark }: { pack: ArtPack; type: string; dark: boolean }) {
+export function SectionArt({ pack, type, dark, density = "balanced" }: { pack: ArtPack; type: string; dark: boolean; density?: "minimal" | "balanced" | "rich" }) {
   const layer = SECTION_LAYERS[type];
   if (!layer) return null;
   if (isPremium(pack)) return <PremiumLayer pack={pack} type={type} dark={dark} layer={layer} />;
   const tone = "text-[color:var(--inv-accent)]";
   const songket = pack === "songket";
-  // Songket tetap menjadi identitas, tetapi dibuat seperti watermark editorial agar foto dan tipografi menjadi fokus utama.
-  const patternOpacity = songket ? "opacity-[0.035]" : "opacity-[0.07]";
-  const cornerOpacity = songket ? (type === "cover" || type === "closing" ? "opacity-55" : "opacity-40") : "opacity-70";
-  const corner = (cls: string) => <CornerArt pack={pack} className={`absolute h-28 w-28 sm:h-44 sm:w-44 ${tone} ${cls}`} />;
+  const cultural = isCulturalArt(pack);
+  const culture = cultural ? (pack as Culture) : null;
+  const edge = type === "cover" || type === "closing";
+  const weight = density === "rich" ? 1 : density === "minimal" ? 0.45 : 0.7;
+  // Songket dan motif budaya dibuat seperti watermark editorial agar foto dan tipografi tetap menjadi fokus.
+  const patternOpacity = cultural ? 0.05 * weight + 0.012 : songket ? 0.035 : 0.07;
+  const cornerOpacity = (edge ? 0.6 : 0.42) * (cultural ? weight : 1);
+  const corner = (cls: string, opacity = cornerOpacity) => <CornerArt pack={pack} className={`absolute h-28 w-28 sm:h-44 sm:w-44 ${tone} ${cls}`} style={{ opacity }} />;
+  const showCorners = layer.corners || (cultural && (type === "couple" || type === "event" || type === "gift"));
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5] overflow-hidden">
-      {layer.pattern && pack !== "editorial" && <div className={`absolute inset-0 ${patternOpacity}`} style={{ backgroundImage: patternUrl(pack, dark ? "#ffffff" : "#000000"), backgroundSize: pack === "garden" ? "120px" : undefined }} />}
+      {layer.pattern && pack !== "editorial" && <div className="absolute inset-0" style={{ opacity: patternOpacity, backgroundImage: patternUrl(pack, dark ? "#ffffff" : "#000000"), backgroundSize: pack === "garden" ? "120px" : cultural ? (density === "rich" ? "86px" : "104px") : undefined }} />}
       {pack === "editorial" && layer.pattern && type !== "cover" && <div className="absolute inset-0 opacity-[0.06]" style={{ backgroundImage: patternUrl(pack, dark ? "#ffffff" : "#000000") }} />}
-      {layer.corners && pack !== "editorial" && (
+      {showCorners && pack !== "editorial" && (
         <>
-          {corner(`left-0 top-0 ${cornerOpacity}`)}
-          {corner(`right-0 top-0 -scale-x-100 ${cornerOpacity}`)}
-          {type === "cover" || type === "closing" ? <>{corner(`bottom-0 left-0 -scale-y-100 ${cornerOpacity}`)}{corner(`bottom-0 right-0 scale-[-1] ${cornerOpacity}`)}</> : null}
+          {corner("left-0 top-0")}
+          {corner("right-0 top-0 -scale-x-100")}
+          {(edge || (cultural && density === "rich")) ? <>{corner("bottom-0 left-0 -scale-y-100")}{corner("bottom-0 right-0 scale-[-1]")}</> : null}
         </>
       )}
       {layer.corners && pack === "editorial" && <CornerArt pack="editorial" className={`absolute left-4 top-4 h-10 w-10 ${tone}`} />}
       {layer.stars && (pack === "royal" || pack === "deco") && <Constellation className={`absolute inset-x-0 top-0 h-1/2 w-full opacity-40 ${tone}`} seed={type === "cover" ? 3 : 11} />}
-      {layer.sunburst && <Sunburst className={`absolute inset-x-0 bottom-0 mx-auto w-[90%] max-w-xl opacity-30 ${tone}`} />}
-      {layer.sprigs && pack !== "editorial" && pack !== "deco" && pack !== "songket" && (
+      {layer.sunburst && !cultural && <Sunburst className={`absolute inset-x-0 bottom-0 mx-auto w-[90%] max-w-xl opacity-30 ${tone}`} />}
+      {layer.sprigs && !cultural && pack !== "editorial" && pack !== "deco" && pack !== "songket" && (
         <>
           <Sprig pack={pack} className={`absolute -left-4 bottom-0 hidden h-72 w-auto opacity-30 sm:block ${tone}`} />
           <Sprig pack={pack} className={`absolute -right-4 bottom-0 hidden h-72 w-auto -scale-x-100 opacity-30 sm:block ${tone}`} />
         </>
       )}
-      {BAND[pack] && (type === "cover" || type === "closing") && (
+      {BAND[pack] && edge && (
         <>
           <SongketBand className={`absolute inset-x-0 top-0 h-5 w-full opacity-45 sm:h-6 ${tone}`} />
           <SongketBand className={`absolute inset-x-0 bottom-0 h-5 w-full opacity-45 sm:h-6 ${tone}`} />
         </>
       )}
+      {culture && (edge || (density === "rich" && (type === "event" || type === "gift" || type === "couple"))) && (() => {
+        const Band = culturalBand(culture, { className: `absolute inset-x-0 h-5 w-full text-[color:var(--inv-accent)] sm:h-6`, style: { opacity: edge ? 0.5 : 0.32 } });
+        return Band ? <><div className="absolute inset-x-0 top-0">{Band}</div><div className="absolute inset-x-0 bottom-0 -scale-y-100">{Band}</div></> : null;
+      })()}
     </div>
   );
 }

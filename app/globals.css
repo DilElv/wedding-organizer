@@ -188,17 +188,15 @@ html.lenis, html.lenis body { height: auto; }
 .inv-root img { max-width: 100%; }
 
 /* Isi bagian muncul bertahap. Tanpa JavaScript, kelas inv-js tidak ada sehingga semuanya langsung terlihat. */
-/* Blur masuk tipis dan cepat jelas (<0.5s) agar teks langsung terbaca. */
-.inv-js [data-reveal] > * { opacity: 0; will-change: opacity, transform; transition: opacity .7s cubic-bezier(.22,.7,.2,1), transform .7s cubic-bezier(.22,.7,.2,1), filter .45s ease; transition-delay: calc(var(--i, 0) * 90ms); }
-.inv-js [data-reveal="slide"] > * { transform: translate3d(0, 38px, 0); }
-.inv-js [data-reveal="zoom"] > * { transform: scale(.96); filter: blur(2px); }
-.inv-js [data-reveal="fade"] > * { transform: translate3d(0, 14px, 0); filter: blur(2px); }
+.inv-js [data-reveal] > * { opacity: 0; transition: opacity var(--inv-dur, 1s) cubic-bezier(.22,.7,.2,1), transform var(--inv-dur, 1s) cubic-bezier(.22,.7,.2,1); transition-delay: calc(var(--i, 0) * 120ms); }
+.inv-js [data-reveal="slide"] > * { transform: translate3d(0, var(--inv-motion-shift, 38px), 0); }
+.inv-js [data-reveal="zoom"] > * { transform: scale(var(--inv-motion-scale, .93)); }
 .inv-js [data-reveal].is-in > * { opacity: 1; transform: none; filter: none; }
 [data-reveal] > :nth-child(1) { --i: 0; } [data-reveal] > :nth-child(2) { --i: 1; } [data-reveal] > :nth-child(3) { --i: 2; }
 [data-reveal] > :nth-child(4) { --i: 3; } [data-reveal] > :nth-child(5) { --i: 4; } [data-reveal] > :nth-child(n+6) { --i: 5; }
 
 /* Garis hias tergambar saat bagian terlihat. */
-.inv-js [data-reveal] .inv-draw path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.8s cubic-bezier(.5,0,.2,1) .3s; }
+.inv-js [data-reveal] .inv-draw path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--inv-dur-slow, 1.8s) cubic-bezier(.5,0,.2,1) .3s; }
 .inv-js [data-reveal].is-in .inv-draw path { stroke-dashoffset: 0; }
 
 /* Nama berkilau seperti foil emas. */
@@ -209,10 +207,10 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes inv-kenburns { from { transform: scale(1.14); } to { transform: scale(1); } }
 
 /* Urutan masuk di sampul: satu momen terorkestrasi. */
-.inv-seq > * { opacity: 0; animation: inv-rise .9s cubic-bezier(.22,.7,.2,1) forwards; animation-delay: calc(var(--s, 0) * 140ms + 200ms); }
+.inv-seq > * { opacity: 0; animation: inv-rise var(--inv-dur, 1.2s) cubic-bezier(.22,.7,.2,1) forwards; animation-delay: calc(var(--s, 0) * var(--inv-stagger, 170ms) + 250ms); }
 .inv-seq > :nth-child(1) { --s: 0; } .inv-seq > :nth-child(2) { --s: 1; } .inv-seq > :nth-child(3) { --s: 2; }
 .inv-seq > :nth-child(4) { --s: 3; } .inv-seq > :nth-child(5) { --s: 4; } .inv-seq > :nth-child(n+6) { --s: 5; }
-@keyframes inv-rise { 0% { opacity: 0; transform: translate3d(0, 22px, 0); filter: blur(3px); } 45% { filter: none; } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes inv-rise { from { opacity: 0; transform: translate3d(0, var(--inv-motion-shift, 26px), 0); } to { opacity: 1; transform: none; } }
 
 /* Debu emas dan kelopak yang melayang pelan. */
 .inv-float i { position: absolute; bottom: -14px; left: var(--x); width: var(--w, 3px); height: var(--w, 3px); border-radius: 50%; background: var(--inv-accent); opacity: 0; animation: inv-dust var(--d) linear var(--t) infinite; }
@@ -237,12 +235,49 @@ html.lenis, html.lenis body { height: auto; }
 .inv-progress { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 2px; background: var(--inv-accent); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); pointer-events: none; }
 [data-parallax] { will-change: transform; }
 
+/* ---------- Opening budaya Nusantara ---------- */
+.cultural-cover { isolation: isolate; min-height: 100dvh; }
+.cultural-cover h1 { font-family: var(--inv-display); overflow-wrap: anywhere; }
+.cultural-cover .culture-draw { animation: culture-fade var(--inv-dur-slow, 1.8s) ease both; }
+.cultural-cover .jawa-door, .cultural-cover .bali-gate { transition-duration: var(--inv-opening-duration, 1.15s) !important; }
+.cultural-cover .inv-seq > * { animation-delay: calc(var(--s, 0) * var(--inv-stagger, 170ms) + 360ms); }
+.cultural-cover.is-opening .inv-seq { opacity: 0; transition: opacity .55s ease, transform .7s cubic-bezier(.4,0,.2,1); }
+.culture-minang.is-opening .inv-seq { transform: translateY(-18px); }
+.culture-jawa.is-opening .inv-seq { transform: scale(1.03); }
+.culture-sunda.is-opening .inv-seq { transform: scale(1.04); }
+.culture-betawi.is-opening .inv-seq { transform: scale(.975); }
+.culture-bali.is-opening .inv-seq { transform: scale(1.05); }
+.culture-bugis.is-opening .inv-seq { transform: scale(1.06); }
+.culture-sunda .sunda-bloom { animation: culture-fade var(--inv-dur-slow, 1.8s) ease both; }
+.culture-sunda .inv-float.petals i { animation-name: inv-petal; }
+@keyframes culture-fade { from { opacity: 0; } to { opacity: 1; } }
+.culture-jawa .jawa-door { will-change: transform; }
+.culture-bali .bali-gate { will-change: transform; }
+.cultural-cover .inv-float { opacity: .9; }
+.inv-root[data-motion="none"] *, .inv-root[data-motion="none"] *::before, .inv-root[data-motion="none"] *::after { animation: none !important; transition: none !important; }
+.inv-root[data-motion="none"] .inv-seq > *, .inv-root[data-motion="none"] [data-reveal] > * { opacity: 1 !important; transform: none !important; }
+.inv-root[data-motion="none"] .inv-float { display: none; }
+.inv-root[data-motion="none"] .inv-draw path { stroke-dashoffset: 0 !important; }
+.inv-root[data-art="minang"] nav > div { border-radius: 4px; border-block-width: 3px; }
+.inv-root[data-art="jawa"] nav > div { border-radius: 2px; gap: .5rem; }
+.inv-root[data-art="sunda"] nav > div { border-radius: 2rem 2rem .75rem .75rem; }
+.inv-root[data-art="betawi"] nav > div { border-radius: .5rem; gap: .5rem; }
+.inv-root[data-art="betawi"] nav a { border-radius: 3px; border: 1px solid var(--inv-line); }
+.inv-root[data-art="bali"] nav > div { border-radius: 1.5rem 1.5rem 0 0; border-bottom-width: 3px; }
+.inv-root[data-art="bugis"] nav > div { border-radius: 0; transform: skewX(-5deg); }
+.inv-root[data-art="bugis"] nav a, .inv-root[data-art="bugis"] nav button { transform: skewX(5deg); }
+
 @media (prefers-reduced-motion: reduce) {
   .inv-js [data-reveal] > * { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
   .inv-js [data-reveal] .inv-draw path { stroke-dashoffset: 0 !important; transition: none !important; }
   .inv-foil, .inv-kenburns, .inv-float i, .inv-twinkle, .inv-orbit, .inv-bloom, .inv-gunungan { animation: none !important; }
   .inv-seq > * { opacity: 1 !important; animation: none !important; }
   .inv-float { display: none; }
+  .cultural-cover .culture-draw path { animation: none !important; stroke-dashoffset: 0 !important; }
+  .cultural-cover .inv-seq > * { opacity: 1 !important; animation: none !important; }
+  .culture-sunda .sunda-bloom { animation: none !important; }
+  .cultural-cover .culture-draw { animation: none !important; }
+  .culture-jawa .jawa-door, .culture-bali .bali-gate { transition: none !important; }
 }
 
 /* Pratinjau di editor: teks bisa diklik untuk diubah. */

@@ -6,7 +6,7 @@ import { ColorInput, Field, FontSelect, ImageInput, Segmented, Toggle } from "./
 
 const samePalette = (a: Palette, b: Palette) => (Object.keys(a) as (keyof Palette)[]).every((key) => a[key].toLowerCase() === b[key].toLowerCase());
 
-export function ThemePanel({ design, onChange, eventId }: { design: Design; onChange: (next: Design) => void; eventId: string }) {
+export function ThemePanel({ design, onChange, eventId, onReplay }: { design: Design; onChange: (next: Design) => void; eventId: string; onReplay?: () => void }) {
   const set = <K extends keyof Design>(key: K, value: Design[K]) => onChange({ ...design, [key]: value });
   const fonts = FONT_PAIRS.map((pair) => `family=${pair.display.replace(/ /g, "+")}&family=${pair.script.replace(/ /g, "+")}`);
   return (
@@ -47,12 +47,26 @@ export function ThemePanel({ design, onChange, eventId }: { design: Design; onCh
       <section aria-labelledby="t-gaya" className="grid gap-4">
         <div><h4 id="t-gaya" className="font-bold">Suasana</h4><p className="text-sm text-slate-500">Hiasan dan gerak yang membuat undangan terasa hidup.</p></div>
         <Field label="Hiasan bergambar" hint="Bunga, ranting, ornamen sudut, dan pola latar sesuai tema.">
-          <Segmented label="Paket hiasan" value={design.art} onChange={(v) => set("art", v)} options={[{ value: "botanical", label: "Zaitun" }, { value: "garden", label: "Bunga" }, { value: "songket", label: "Songket" }, { value: "deco", label: "Deco" }, { value: "royal", label: "Royal" }, { value: "editorial", label: "Minimal" }, { value: "celestial", label: "Bulan & bintang" }, { value: "bloom", label: "Peony" }, { value: "javanese", label: "Jawa" }, { value: "artdeco", label: "Art deco" }]} />
+          <Segmented label="Paket hiasan" value={design.art} onChange={(v) => set("art", v)} options={[{ value: "minang", label: "Minang" }, { value: "jawa", label: "Jawa" }, { value: "sunda", label: "Sunda" }, { value: "betawi", label: "Betawi" }, { value: "bali", label: "Bali" }, { value: "bugis", label: "Bugis" }, { value: "celestial", label: "Bulan & bintang" }, { value: "bloom", label: "Peony" }, { value: "javanese", label: "Jawa klasik" }, { value: "artdeco", label: "Art deco" }, { value: "botanical", label: "Zaitun" }, { value: "garden", label: "Bunga" }, { value: "songket", label: "Songket" }, { value: "deco", label: "Deco" }, { value: "royal", label: "Royal" }, { value: "editorial", label: "Minimal" }]} />
         </Field>
         <Toggle checked={design.effects.parallax} onChange={(v) => set("effects", { ...design.effects, parallax: v })} label="Efek parallax saat menggulir" />
         <Toggle checked={design.effects.particles} onChange={(v) => set("effects", { ...design.effects, particles: v })} label="Partikel emas atau kelopak di sampul" />
         <Toggle checked={design.foil} onChange={(v) => set("foil", v)} label="Nama mempelai berkilau seperti foil" />
         <Field label="Animasi masuk setiap bagian"><Segmented label="Animasi" value={design.motion} onChange={(v) => set("motion", v)} options={[{ value: "fade", label: "Pudar" }, { value: "slide", label: "Naik" }, { value: "zoom", label: "Zoom" }, { value: "none", label: "Tanpa" }]} /></Field>
+        <Field label="Intensitas gerak" hint="Mengatur jarak dan kelembutan animasi. Hormat pada pengaturan reduced motion perangkat.">
+          <Segmented label="Intensitas" value={design.motionIntensity} onChange={(v) => set("motionIntensity", v)} options={[{ value: "subtle", label: "Halus" }, { value: "normal", label: "Normal" }, { value: "dynamic", label: "Dinamis" }]} />
+        </Field>
+        <Field label="Kecepatan animasi">
+          <Segmented label="Kecepatan" value={String(design.motionSpeed)} onChange={(v) => set("motionSpeed", Number(v))} options={[{ value: "0.8", label: "Tenang" }, { value: "1", label: "Normal" }, { value: "1.3", label: "Cepat" }]} />
+        </Field>
+        <Field label="Durasi opening (detik)">
+          <input type="range" min="0.3" max="3" step="0.05" value={design.openingDuration ?? 1.15} onChange={(event) => set("openingDuration", Number(event.target.value))} className="w-full" aria-label="Durasi opening" />
+          <span className="text-xs text-slate-600">{design.openingDuration ?? 1.15} detik, disesuaikan kecepatan animasi</span>
+        </Field>
+        <Field label="Kepadatan ornamen" hint="Minimal menyisakan ruang untuk foto. Kaya menambah pita dan sudut hias.">
+          <Segmented label="Kepadatan" value={design.ornamentDensity} onChange={(v) => set("ornamentDensity", v)} options={[{ value: "minimal", label: "Minimal" }, { value: "balanced", label: "Seimbang" }, { value: "rich", label: "Kaya" }]} />
+        </Field>
+        {onReplay && <button type="button" onClick={onReplay} className="btn-secondary !min-h-11 w-fit">Putar ulang opening</button>}
       </section>
 
       <details className="group rounded-2xl border bg-white">

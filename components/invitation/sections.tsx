@@ -10,8 +10,10 @@ import { safeHref, waHref } from "./resolve";
 import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
 import { tk } from "./tokens";
 import { MinangFrame, Ornament, isPremiumOrnament } from "./ornaments";
-import { CornerArt, Flourish, MonogramSeal, SectionArt, Sprig, patternUrl, type ArtPack } from "./art";
+import { CornerArt, Flourish, MonogramSeal, SectionArt, Sprig, isCulturalArt, patternUrl, type ArtPack } from "./art";
 import { particleKindFor, type ParticleKind } from "./art-premium";
+import { isCulture, type Culture } from "./cultural";
+import { CulturalOpening } from "./openings";
 import { RsvpPanel } from "./rsvp-panel";
 import { WishesPanel } from "./wishes-panel";
 import type { InvitationEvent, InvitationGuest } from "./types";
@@ -66,7 +68,7 @@ export function Shell({ section, ctx, children, bare = false, forceDark }: { sec
   return (
     <section id={`sec-${section.id}`} data-section={section.type} style={{ ...bg, ...vars }} className={`relative isolate scroll-mt-4 overflow-hidden ${bare ? "" : `px-5 ${SECTION_PAD[s.pad]}`} ${s.align === "center" ? "text-center" : "text-left"} text-[color:var(--inv-ink)]`}>
       {overlayTone && <div aria-hidden className="absolute inset-0 -z-10" style={{ background: dark ? `rgb(0 0 0 / ${s.overlay / 100})` : `rgb(255 255 255 / ${s.overlay / 100})` }} />}
-      {s.decor && <SectionArt pack={ctx.design.art} type={section.type} dark={dark || accent} />}
+      {s.decor && <SectionArt pack={ctx.design.art} type={section.type} dark={dark || accent} density={ctx.design.ornamentDensity} />}
       {bare ? children : <Reveal motion={motion} instant={ctx.instant} className={`relative mx-auto ${SECTION_WIDTH[s.width]}`}>{children}</Reveal>}
     </section>
   );
@@ -98,11 +100,24 @@ const btn = (ghost = false) => `inline-flex items-center justify-center gap-2 px
 const initialsOf = (name: string) => name.trim().charAt(0).toUpperCase() || "J";
 
 // Foto dari data acara. Bila belum ada, tampil panel berpola dengan inisial, bukan kotak abu-abu kosong.
+function frameFor(pack?: ArtPack): { style: React.CSSProperties; className: string } {
+  if (!pack || !isCulturalArt(pack)) return { style: {}, className: "" };
+  const line = "1px solid color-mix(in srgb, var(--inv-accent) 65%, transparent)";
+  const culture = pack as Culture;
+  if (culture === "minang") return { className: "", style: { border: line, clipPath: "polygon(0 9%, 50% 0, 100% 9%, 100% 100%, 0 100%)" } };
+  if (culture === "jawa") return { className: "", style: { border: "0.45rem solid color-mix(in srgb, var(--inv-deep) 82%, var(--inv-accent))", outline: "1px solid var(--inv-accent)", outlineOffset: "-0.7rem" } };
+  if (culture === "sunda") return { className: "", style: { border: line, borderRadius: "46% 46% var(--inv-radius) var(--inv-radius) / 30% 30% var(--inv-radius) var(--inv-radius)" } };
+  if (culture === "betawi") return { className: "", style: { border: line, clipPath: "polygon(0 6%, 6% 0, 94% 0, 100% 6%, 100% 94%, 94% 100%, 6% 100%, 0 94%)" } };
+  if (culture === "bali") return { className: "", style: { border: line, clipPath: "polygon(0 100%, 0 26%, 16% 26%, 16% 13%, 32% 13%, 32% 0, 68% 0, 68% 13%, 84% 13%, 84% 26%, 100% 26%, 100% 100%)" } };
+  return { className: "", style: { border: line, clipPath: "polygon(50% 0, 100% 16%, 100% 84%, 50% 100%, 0 84%, 0 16%)" } };
+}
+
 function Photo({ src, alt, className = "", arch = false, pack, initial = "" }: { src: string | null; alt: string; className?: string; arch?: boolean; pack?: ArtPack; initial?: string }) {
   const radius = arch ? "rounded-t-full rounded-b-[var(--inv-radius)]" : "rounded-[var(--inv-radius)]";
-  if (src) return <img src={src} alt={alt} loading="lazy" className={`object-cover ${radius} ${className}`} />;
+  const frame = frameFor(pack);
+  if (src) return <img src={src} alt={alt} loading="lazy" className={`object-cover ${radius} ${frame.className} ${className}`} style={frame.style} />;
   return (
-    <div role="img" aria-label={alt} className={`relative grid place-items-center overflow-hidden border border-[color:var(--inv-line)] bg-[color:var(--inv-accent-soft)] ${radius} ${className}`}>
+    <div role="img" aria-label={alt} className={`relative grid place-items-center overflow-hidden border border-[color:var(--inv-line)] bg-[color:var(--inv-accent-soft)] ${radius} ${className}`} style={frame.style}>
       {pack && <div aria-hidden className="absolute inset-0 opacity-[0.22]" style={{ backgroundImage: patternUrl(pack, "#8a8a8a") }} />}
       <span className={`${tk.serif} relative text-5xl text-[color:var(--inv-accent)] sm:text-6xl`}>{initial || <Heart size={28} />}</span>
     </div>
@@ -150,6 +165,13 @@ function Cover({ section, ctx }: { section: SectionData; ctx: Ctx }) {
     </div>
   );
   const variant = section.variant;
+  if (isCulture(variant)) {
+    return (
+      <Shell section={section} ctx={ctx} bare forceDark={variant !== "sunda"}>
+        <CulturalOpening culture={variant} section={section} event={event} guest={ctx.guest} design={design} fullDate={ctx.fullDate} onOpen={ctx.onOpen} />
+      </Shell>
+    );
+  }
 
   if (variant === "full") {
     return (
@@ -442,6 +464,28 @@ function Couple({ section, ctx }: { section: SectionData; ctx: Ctx }) {
     );
   }
   const arch = section.variant === "arch";
+  if (section.variant === "heritage") {
+    return (
+      <Shell section={{ ...section, style: { ...section.style, width: "wide" } }} ctx={ctx}>
+        {head}
+        <div className="relative mt-10 grid gap-10 sm:grid-cols-2 sm:gap-8">
+          <span aria-hidden className={`${tk.script} pointer-events-none absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color:var(--inv-line)] bg-[color:var(--inv-bg)] px-4 py-2 text-4xl text-[color:var(--inv-accent)] sm:block`}>&amp;</span>
+          {people.map((p, i) => (
+            <article key={p.name} className="relative">
+              <Photo src={p.photo} alt={p.name} pack={ctx.design.art} initial={initialsOf(p.name)} className="aspect-[3/4] w-full" />
+              <div className="relative mt-5 flex items-start gap-3 text-left">
+                <span className={`${tk.serif} shrink-0 text-4xl leading-none text-[color:var(--inv-accent)] opacity-45`}>{String(i + 1).padStart(2, "0")}</span>
+                <div>
+                  <h3 className={`${tk.serif} text-2xl sm:text-3xl`}>{p.name}</h3>
+                  {p.parents && <p className={`mt-2 text-xs leading-6 ${tk.muted}`}>{p.parents}</p>}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </Shell>
+    );
+  }
   return (
     <Shell section={section} ctx={ctx}>
       {head}
@@ -526,6 +570,19 @@ function EventSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
             </li>
           ))}
         </ul>
+      ) : section.variant === "heritage" ? (
+        <ol className="mt-10 grid gap-3 text-left">
+          {items.map((item, i) => (
+            <li key={item.title} className={`grid gap-4 p-6 sm:grid-cols-[auto_1fr_auto] sm:items-center ${card}`}>
+              <span className={`${tk.serif} text-5xl leading-none text-[color:var(--inv-accent)] opacity-35`}>{String(i + 1).padStart(2, "0")}</span>
+              <div>
+                <h3 className={`${tk.serif} text-2xl`}>{item.title}</h3>
+                <p className={`mt-1 text-xs leading-6 ${tk.muted}`}>{ctx.fullDate}</p>
+              </div>
+              {item.time && <p className="inline-flex items-center gap-2 text-sm font-medium tracking-wide text-[color:var(--inv-accent)] sm:justify-end"><Clock size={14} /> {when(item.time)}</p>}
+            </li>
+          ))}
+        </ol>
       ) : (
         <div className={`mt-10 grid gap-3 ${items.length > 1 ? "sm:grid-cols-2" : ""}`}>
           {items.map((item, i) => {
@@ -667,6 +724,10 @@ function GallerySection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
           <div className="mt-4 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Pilih foto">
             {images.map((_, i) => <button key={i} type="button" role="tab" aria-selected={slide === i} aria-label={`Foto ${i + 1}`} onClick={() => setSlide(i)} className={`h-1.5 rounded-full transition-all ${slide === i ? "w-8 bg-[color:var(--inv-accent)]" : "w-3 bg-[color:var(--inv-line)]"}`} />)}
           </div>
+        </div>
+      ) : section.variant === "editorial" ? (
+        <div className="mt-9 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+          {images.map((src, i) => thumb(src, i, i === 0 ? "col-span-2 row-span-2 aspect-[4/5] sm:aspect-[3/2]" : "aspect-square"))}
         </div>
       ) : section.variant === "masonry" ? (
         <div className="mt-9 columns-2 gap-3 sm:columns-3 [&>button]:mb-3 [&>button]:block [&>button]:w-full [&_img]:h-auto">
@@ -827,6 +888,26 @@ function Closing({ section, ctx }: { section: SectionData; ctx: Ctx }) {
             <span className="block sm:inline">{event.brideName}</span>
           </h2>
           <div><Kicker text={str(section, "kicker")} ctx={ctx} /><p className="mt-3 whitespace-pre-line text-sm leading-7 opacity-90">{message}</p><p className="mt-5 text-xs tracking-[0.25em] uppercase opacity-60">{ctx.fullDate}</p></div>
+        </div>
+      </Shell>
+    );
+  }
+  if (section.variant === "heritage") {
+    return (
+      <Shell section={section} ctx={ctx}>
+        {frame}
+        <div className="relative mx-auto max-w-2xl pb-16">
+          <div aria-hidden className="pointer-events-none absolute left-1/2 top-10 h-[calc(100%-4rem)] w-px -translate-x-1/2 bg-[color:var(--inv-line)]" />
+          <MonogramSeal a={initialsOf(event.groomName)} b={initialsOf(event.brideName)} pack={design.art} className="relative mx-auto w-40 sm:w-48" />
+          <div className="relative mt-7 bg-[color:var(--inv-bg)] px-4">
+            <Kicker text={str(section, "kicker")} ctx={ctx} />
+            {str(section, "title") && <h2 className={`${tk.serif} mt-3 text-3xl`}>{str(section, "title")}</h2>}
+          </div>
+          <p className="relative mx-auto mt-5 max-w-xl bg-[color:var(--inv-bg)] px-4 whitespace-pre-line text-sm leading-7 opacity-90">{message}</p>
+          <div className="relative mt-8 bg-[color:var(--inv-bg)] px-4">
+            <p className={`${tk.script} text-4xl sm:text-5xl`}>{names}</p>
+            <p className="mt-3 text-[11px] tracking-[0.3em] uppercase opacity-60">{ctx.fullDate}</p>
+          </div>
         </div>
       </Shell>
     );

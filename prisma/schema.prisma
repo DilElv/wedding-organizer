@@ -29,6 +29,12 @@ enum LeadStatus {
   CLOSED
 }
 enum InvitationTemplate {
+  MINANGKABAU
+  JAVANESE
+  SUNDANESE
+  BETAWI
+  BALINESE
+  BUGIS
   MINANG
   BOTANICAL
   NOIR
@@ -37,7 +43,6 @@ enum InvitationTemplate {
   GARDEN
   CELESTIAL
   BLOOM
-  JAVANESE
   ART_DECO
 }
 model User {
@@ -85,6 +90,7 @@ model Event {
   envelopeNumber String?
   envelopeName String?
   design Json @default("{}")
+  invitationDraft Json?
   waTemplate String?
   waFallbackPhone String?
   isPublished Boolean @default(true)
@@ -230,6 +236,7 @@ model CompanyProfile {
   homeShowFaq Boolean @default(true)
   homeShowContact Boolean @default(true)
   albums GalleryAlbum[]
+  hiddenTemplates String[] @default([])
   services CompanyService[]
   packages CompanyPackage[]
   gallery CompanyGalleryImage[]
