@@ -11,7 +11,8 @@ import { ASSETS, CATEGORY_LABEL, type AssetCategory } from "../assets";
 import { PATTERNS, patternCss } from "../patterns";
 import { WIDGET_INFO } from "../widgets";
 import { uploadCanvasImage } from "@/app/(dashboard)/events/canvas-actions";
-import type { Background, Doc, Theme, WidgetKind } from "@/lib/canvas/schema";
+import { DEFAULT_OPENING, OPENINGS, type Background, type Doc, type Opening, type Theme, type WidgetKind } from "@/lib/canvas/schema";
+import { OPENING_LABEL } from "../opening";
 import { BG_TEMPLATES, GRADIENTS, PALETTES, SOLIDS, TEXT_PRESETS } from "./presets";
 import type { DropPayload } from "./stage";
 
@@ -239,6 +240,61 @@ export function ThemePanel({ doc, onTheme }: { doc: Doc; onTheme: (t: Partial<Th
         ))}
         <p className="text-xs text-slate-500">Warna tema dipakai widget (RSVP, ucapan, amplop) dan teks yang memakai font tema.</p>
       </section>
+    </div>
+  );
+}
+
+const OPENING_LOOKS: Record<string, { color: string; color2: string; ink: string; asset: string }> = {
+  gerbang: { color: "#3a2a22", color2: "#c9a24a", ink: "#fbf7f1", asset: "monogram" },
+  tirai: { color: "#6b1d28", color2: "#d4af5a", ink: "#fbf3ea", asset: "siger" },
+  amplop: { color: "#b08a4a", color2: "#8a2b2b", ink: "#3a2a22", asset: "cincin" },
+  gunungan: { color: "#1f2a24", color2: "#c9a24a", ink: "#f5f2ea", asset: "" },
+  bunga: { color: "#c27b86", color2: "#7d8f6a", ink: "#4a2c33", asset: "karangan-bulat" },
+  kelopak: { color: "#3a1f2b", color2: "#e2a9b0", ink: "#fff6f4", asset: "hati" },
+};
+
+export function OpeningPanel({ opening, onChange, onTry }: { opening?: Opening; onChange: (o: Opening) => void; onTry: () => void }) {
+  const o = opening ?? { ...DEFAULT_OPENING, preset: "none" as const };
+  const ornaments = ASSETS.filter((a) => ["budaya", "islami", "bingkai", "hiasan", "rangkaian"].includes(a.cat));
+  return (
+    <div className="grid gap-5">
+      <p className="text-xs text-slate-500">Layar pertama yang dilihat tamu sebelum membuka undangan. Musik mulai diputar saat tombol ditekan.</p>
+      <div className="grid grid-cols-2 gap-2">
+        {OPENINGS.map((p) => (
+          <button key={p} type="button" aria-pressed={o.preset === p}
+            onClick={() => onChange(p === "none" ? { ...o, preset: "none" } : { ...o, preset: p, ...(o.preset === "none" || o.preset !== p ? OPENING_LOOKS[p] : {}) })}
+            className={`rounded-xl border p-2 text-left text-xs font-semibold ${o.preset === p ? "border-amber-500 bg-amber-50 text-amber-900" : "border-slate-200 text-slate-600 hover:border-amber-300"}`}>
+            <span className="mb-1.5 block h-12 rounded-lg" style={{ background: p === "none" ? "repeating-linear-gradient(45deg,#eee 0 6px,#fff 6px 12px)" : `linear-gradient(90deg, ${OPENING_LOOKS[p].color} 48%, ${OPENING_LOOKS[p].color2} 48% 52%, ${OPENING_LOOKS[p].color} 52%)` }} />
+            {OPENING_LABEL[p]}
+          </button>
+        ))}
+      </div>
+      {o.preset !== "none" && (
+        <>
+          <button type="button" onClick={onTry} className="btn-primary w-full">Coba pembuka</button>
+          <section className="grid gap-2 text-sm">
+            <label className="flex items-center justify-between">Warna utama<input type="color" value={o.color} onChange={(e) => onChange({ ...o, color: e.target.value })} className="h-8 w-12 cursor-pointer rounded border" /></label>
+            <label className="flex items-center justify-between">Warna aksen<input type="color" value={o.color2} onChange={(e) => onChange({ ...o, color2: e.target.value })} className="h-8 w-12 cursor-pointer rounded border" /></label>
+            <label className="flex items-center justify-between">Warna teks<input type="color" value={o.ink} onChange={(e) => onChange({ ...o, ink: e.target.value })} className="h-8 w-12 cursor-pointer rounded border" /></label>
+          </section>
+          <label className="grid gap-1 text-sm">Judul<input value={o.title} maxLength={120} onChange={(e) => onChange({ ...o, title: e.target.value })} className="field" /></label>
+          <label className="grid gap-1 text-sm">Tulisan tombol<input value={o.button} maxLength={40} onChange={(e) => onChange({ ...o, button: e.target.value })} className="field" /></label>
+          {o.preset !== "gunungan" && (
+            <section>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Ornamen tengah</p>
+              <div className="grid grid-cols-4 gap-1.5">
+                <button type="button" onClick={() => onChange({ ...o, asset: "" })} aria-pressed={!o.asset} className={`aspect-square rounded-lg border text-[10px] ${!o.asset ? "border-amber-500" : "border-slate-200"}`}>Tanpa</button>
+                {ornaments.map((a) => (
+                  <button key={a.id} type="button" title={a.name} aria-label={a.name} aria-pressed={o.asset === a.id} onClick={() => onChange({ ...o, asset: a.id })}
+                    className={`aspect-square rounded-lg border p-1 ${o.asset === a.id ? "border-amber-500 bg-amber-50" : "border-slate-200"}`}>
+                    <svg viewBox={`0 0 ${a.w} ${a.h}`} className="h-full w-full" aria-hidden>{a.draw(o.color2, o.color, `po${a.id}`)}</svg>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
     </div>
   );
 }

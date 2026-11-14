@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function InvitePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string; template?: string }> }) {
+export default async function InvitePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string; template?: string; to?: string }> }) {
   const { slug } = await params;
   const event = await prisma.event.findUnique({ where: { slug }, include: invitationInclude });
   if (!event) notFound();
@@ -52,6 +52,6 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
   if (event.archivedAt) notFound();
   if (!event.isPublished) return <InvitationClosed event={{ ...event, eventDate: event.eventDate.toISOString() }} reason="unpublished" />;
   if (event.activeUntil && event.activeUntil.getTime() < Date.now()) return <InvitationClosed event={{ ...event, eventDate: event.eventDate.toISOString() }} reason="expired" />;
-  if (event.canvas) return <><StudioInvitation doc={sanitizeDoc(event.canvas)} event={toInvitationEvent(event)} /><Track /></>;
+  if (event.canvas) return <><StudioInvitation doc={sanitizeDoc(event.canvas)} event={toInvitationEvent(event)} guestName={String((await searchParams).to ?? "").slice(0, 80) || undefined} /><Track /></>;
   return <><Invitation event={toInvitationEvent(event)} /><Track /></>;
 }

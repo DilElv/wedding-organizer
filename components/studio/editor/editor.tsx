@@ -6,32 +6,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
-  ArrowDown, ArrowUp, Check, ClipboardList, CopyPlus, Eye, Flower2, Image as ImageIcon, LayoutGrid, Loader2, Palette, Plus, Redo2, Rocket, Shapes, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
+  ArrowDown, ArrowUp, Check, DoorOpen, ClipboardList, Play, CopyPlus, Eye, Flower2, Image as ImageIcon, LayoutGrid, Loader2, Palette, Plus, Redo2, Rocket, Shapes, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ASSET_MAP } from "../assets";
 import { WIDGET_INFO } from "../widgets";
 import { studioFontsHref, themeVars, makeVars } from "../render";
 import { saveCanvas } from "@/app/(dashboard)/events/canvas-actions";
-import { BASE_H, BASE_W, newId, type Background, type Doc, type El, type Page, type Theme, type WidgetKind } from "@/lib/canvas/schema";
+import { BASE_H, BASE_W, TRANSITIONS, newId, type Background, type Doc, type El, type Page, type Theme, type WidgetKind } from "@/lib/canvas/schema";
 import { starterDoc } from "@/lib/canvas/starter";
 import type { InvitationEvent } from "@/components/invitation/types";
 import { useHistory } from "./use-history";
 import { Stage, type DropPayload, type Preview } from "./stage";
-import { AssetsPanel, BackgroundPanel, PhotosPanel, TextPanel, ThemePanel, WidgetsPanel } from "./panels";
+import { AssetsPanel, BackgroundPanel, OpeningPanel, PhotosPanel, TextPanel, ThemePanel, WidgetsPanel } from "./panels";
+import { OpeningScreen } from "../opening";
 import { Inspector } from "./inspector";
 import { TEXT_PRESETS } from "./presets";
 import { EventDataEditor, type EventData } from "@/components/admin/invite/event-data";
 import type { EnvelopeRow, StoryRow } from "@/app/(dashboard)/events/data-actions";
 
-type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "data";
+type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "pembuka" | "data";
 const TABS: { id: Tab; label: string; icon: typeof Flower2 }[] = [
   { id: "elemen", label: "Elemen", icon: Flower2 }, { id: "teks", label: "Teks", icon: Type }, { id: "foto", label: "Foto", icon: ImageIcon },
   { id: "latar", label: "Latar", icon: Palette }, { id: "widget", label: "Widget", icon: LayoutGrid }, { id: "tema", label: "Tema", icon: Shapes },
+  { id: "pembuka", label: "Pembuka", icon: DoorOpen },
   { id: "data", label: "Data", icon: ClipboardList },
 ];
 
 type Props = { eventId: string; slug: string; initial: Doc | null; published: boolean; event: InvitationEvent; photos: string[]; data: { initial: EventData; envelopes: EnvelopeRow[]; story: StoryRow[] } };
+const TRANSITION_LABEL: Record<(typeof TRANSITIONS)[number], string> = { none: "Transisi: tidak ada", fade: "Transisi: memudar", rise: "Transisi: naik", zoom: "Transisi: membesar", curtain: "Transisi: tirai", stack: "Transisi: bertumpuk" };
 type SaveState = "saved" | "dirty" | "saving" | "error";
 
 const mapPage = (d: Doc, pageId: string, fn: (p: Page) => Page): Doc => ({ ...d, pages: d.pages.map((p) => (p.id === pageId ? fn(p) : p)) });
@@ -78,8 +81,17 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   const [isLive, setIsLive] = useState(published);
   const [zoom, setZoom] = useState(1);
   const [fit, setFit] = useState(1);
+  const [tryOpening, setTryOpening] = useState(0);
+  const [playing, setPlaying] = useState<{ pageId: string; n: number } | null>(null);
+  // Perubahan desain menghentikan pratinjau supaya elemen baru tidak tersembunyi menunggu animasi.
+  const lastDoc = useRef<Doc | null>(null);
+  const play = useCallback(() => setPlaying((p) => ({ pageId, n: (p?.n ?? 0) + 1 })), [pageId]);
   const stageWrap = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (lastDoc.current && lastDoc.current !== doc) setPlaying(null);
+    lastDoc.current = doc;
+  }, [doc]);
   const page = doc.pages.find((p) => p.id === pageId) ?? doc.pages[0];
   const selected = sel.length === 1 ? page?.els.find((e) => e.id === sel[0]) : undefined;
   const ctx = useMemo(() => ({ event, guest: null, editing: true }), [event]);
@@ -156,8 +168,11 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     setPreview(el ? { pageId: page.id, el } : null);
   }, [page, scale, doc.theme]);
 
-  const updateEl = useCallback((patch: Partial<El>, mode: "set" | "live" = "set") => {
+  const updateEl = useCallback((input: Partial<El>, mode: "set" | "live" = "set") => {
     if (!selected) return;
+    // Penggeser di inspector menandai perubahannya sebagai sementara; dicatat ke riwayat saat dilepas.
+    const { __live, ...patch } = input as Partial<El> & { __live?: boolean };
+    if (__live) mode = "live";
     const fn = (d: Doc) => mapPage(d, pageId, (p) => ({ ...p, els: p.els.map((e) => (e.id === selected.id ? ({ ...e, ...patch } as El) : e)) }));
     if (mode === "live") live(fn); else set(fn);
   }, [selected, pageId, live, set]);
@@ -256,6 +271,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
       {tab === "latar" && page && <BackgroundPanel current={page.bg} photos={photos} onPick={setBg} onPreview={(bg) => setPreview(bg ? { pageId: page.id, bg } : null)} />}
       {tab === "widget" && <WidgetsPanel onAdd={(p) => add(p)} onPreview={previewFor} />}
       {tab === "tema" && <ThemePanel doc={doc} onTheme={setTheme} />}
+      {tab === "pembuka" && <OpeningPanel opening={doc.opening} onChange={(o) => set((d) => ({ ...d, opening: o }))} onTry={() => setTryOpening((n) => n + 1)} />}
       {/* Tetap terpasang agar isian yang sedang diketik tidak hilang saat pindah tab. */}
       <div hidden={tab !== "data"}>
         <EventDataEditor eventId={eventId} initial={data.initial} envelopes={data.envelopes} story={data.story}
@@ -268,6 +284,9 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-100 text-slate-800" style={themeVars(doc.theme) as CSSProperties} data-lenis-prevent>
       {fonts && <link rel="stylesheet" href={fonts} />}
+      {tryOpening > 0 && doc.opening && doc.opening.preset !== "none" && (
+        <OpeningScreen key={tryOpening} opening={doc.opening} vars={vars} titleFont={doc.theme.script} onDone={() => setTryOpening(0)} />
+      )}
 
       {/* Bilah atas */}
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3">
@@ -304,7 +323,8 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
             onSilent={(fn) => live(fn)}
             onEditText={setEditingText}
             onTextChange={(id, text) => set((d) => mapPage(d, pageId, (p) => ({ ...p, els: p.els.map((e) => (e.id === id && e.type === "text" ? { ...e, props: { ...e.props, text } } : e)) })))}
-            onDrop={(pid, x, y, payload) => add(payload, { pageId: pid, x, y })} />
+            onDrop={(pid, x, y, payload) => add(payload, { pageId: pid, x, y })}
+            playing={playing} />
 
           {/* Kontrol halaman */}
           <div className="sticky bottom-3 z-10 mx-auto mb-3 flex w-fit flex-wrap items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-lg backdrop-blur">
@@ -316,6 +336,11 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
             <label className="flex items-center gap-1 px-1 text-xs text-slate-500" title="Tinggi halaman">Tinggi
               <input type="range" min={300} max={BASE_H * 3} step={10} value={page?.h ?? BASE_H} onChange={(e) => setPageHeight(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} className="w-20" aria-label="Tinggi halaman" />
             </label>
+            <select value={page?.transition ?? "none"} onChange={(e) => set((d) => mapPage(d, pageId, (p) => ({ ...p, transition: e.target.value as Page["transition"] })))}
+              className="h-8 rounded-lg border border-slate-200 bg-white px-1 text-xs" aria-label="Transisi masuk halaman" title="Transisi saat halaman ini digulir masuk">
+              {TRANSITIONS.map((t) => <option key={t} value={t}>{TRANSITION_LABEL[t]}</option>)}
+            </select>
+            <button type="button" onClick={play} className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-amber-800 hover:bg-amber-50" title="Putar animasi halaman ini"><Play size={14} /> Putar</button>
             <button type="button" onClick={addPage} className="flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white"><Plus size={14} /> Halaman</button>
             <span className="mx-1 h-5 w-px bg-slate-200" />
             <button type="button" aria-label="Perkecil" onClick={() => setZoom((z) => Math.max(0.5, z - 0.1))} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-slate-100"><ZoomOut size={16} /></button>
@@ -330,7 +355,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
           {selected ? (
             <Inspector el={selected} theme={doc.theme} pageH={page.h}
               onChange={(patch) => updateEl(patch, "opacity" in patch || "rot" in patch ? "live" : "set")}
-              onProps={(patch) => updateProps(patch)} onLiveProps={(patch) => updateProps(patch, "live")} onCommit={commit} onAction={action} />
+              onProps={(patch) => updateProps(patch)} onLiveProps={(patch) => updateProps(patch, "live")} onCommit={commit} onAction={action} onPlay={play} />
           ) : sel.length > 1 ? (
             <div className="grid gap-3">
               <p className="text-sm font-bold">{sel.length} elemen dipilih</p>
@@ -371,7 +396,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
           {sheet ? <div className="lg:hidden">{panel}</div> : selected && (
             <Inspector el={selected} theme={doc.theme} pageH={page.h}
               onChange={(patch) => updateEl(patch, "opacity" in patch || "rot" in patch ? "live" : "set")}
-              onProps={(patch) => updateProps(patch)} onLiveProps={(patch) => updateProps(patch, "live")} onCommit={commit} onAction={action} />
+              onProps={(patch) => updateProps(patch)} onLiveProps={(patch) => updateProps(patch, "live")} onCommit={commit} onAction={action} onPlay={play} />
           )}
         </div>
       )}

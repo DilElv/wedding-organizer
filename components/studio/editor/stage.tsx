@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { BASE_W, type Background, type Doc, type El, type Page, type TextVars } from "@/lib/canvas/schema";
 import { ElementBody, PageCanvas, elementBox, fontFamily } from "../render";
+import { MOTION_CSS, MotionLayers } from "../motion";
 import type { WidgetCtx } from "../widgets";
 
 export type DropPayload = { kind: "asset"; asset: string } | { kind: "text"; preset: number } | { kind: "image"; src: string } | { kind: "widget"; widget: string } | { kind: "shape"; shape: string };
@@ -36,6 +37,8 @@ type Props = {
   onEditText: (id: string | null) => void;
   onTextChange: (id: string, text: string) => void;
   onDrop: (pageId: string, x: number, y: number, payload: DropPayload) => void;
+  /** Halaman yang sedang memutar pratinjau animasi, dengan nomor putaran supaya bisa diulang. */
+  playing: { pageId: string; n: number } | null;
 };
 
 const mapEl = (d: Doc, pageId: string, fn: (e: El) => El): Doc => ({ ...d, pages: d.pages.map((p) => (p.id === pageId ? { ...p, els: p.els.map(fn) } : p)) });
@@ -164,10 +167,20 @@ export function Stage(props: Props) {
     drag.current = { mode: "move", ids: [el.id, ...ids.filter((i) => i !== el.id)], pageId: page.id, sx: e.clientX, sy: e.clientY, orig };
   };
 
+  // Pratinjau animasi: halaman dipasang ulang dengan kelas st-live lalu semua elemen dinyalakan.
+  useEffect(() => {
+    if (!props.playing) return;
+    const node = pageRefs.current.get(props.playing.pageId);
+    if (!node) return;
+    const raf = requestAnimationFrame(() => node.querySelectorAll('[data-in]:not([data-in="none"])').forEach((n) => n.setAttribute("data-on", "")));
+    return () => cancelAnimationFrame(raf);
+  }, [props.playing]);
+
   const single = sel.length === 1 ? doc.pages.find((p) => p.id === pageId)?.els.find((e) => e.id === sel[0]) : undefined;
 
   return (
     <div className="flex flex-col items-center gap-10 py-10">
+      <style>{MOTION_CSS}</style>
       {doc.pages.map((page, index) => {
         const bgPreview = preview?.pageId === page.id && preview.bg ? { ...page, bg: preview.bg } : page;
         const active = page.id === pageId;
@@ -188,7 +201,7 @@ export function Stage(props: Props) {
                 try { props.onDrop(page.id, p.x, p.y, JSON.parse(raw) as DropPayload); } catch { /* data seret dari luar editor diabaikan */ }
               }}
             >
-              <PageCanvas page={bgPreview} vars={vars} ctx={ctx}>
+              <PageCanvas key={props.playing?.pageId === page.id ? `play${props.playing.n}` : "static"} className={props.playing?.pageId === page.id ? "st-live" : ""} page={bgPreview} vars={vars} ctx={ctx}>
                 <div data-page-bg="1" className="absolute inset-0" />
                 {page.els.map((el) => {
                   const editing = editingText === el.id && el.type === "text";
@@ -196,7 +209,7 @@ export function Stage(props: Props) {
                     <div key={el.id} data-el={el.id} style={{ ...elementBox(el), cursor: el.locked ? "default" : "move", touchAction: "none" }}
                       onPointerDown={(e) => startMove(e, page, el)}
                       onDoubleClick={(e) => { if (el.type === "text") { e.stopPropagation(); props.onEditText(el.id); } }}>
-                      {editing ? <TextEditor el={el} onDone={(text) => { props.onTextChange(el.id, text); props.onEditText(null); }} /> : <ElementBody el={el} vars={vars} ctx={ctx} />}
+                      {editing ? <TextEditor el={el} onDone={(text) => { props.onTextChange(el.id, text); props.onEditText(null); }} /> : <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>}
                     </div>
                   );
                 })}

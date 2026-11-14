@@ -8,7 +8,7 @@ const out = process.argv[2] || ".";
 const cell = 200, cols = 6;
 
 async function main() {
-  const tiles = await Promise.all(ASSETS.map(async (a) => {
+  const tiles = await Promise.all((process.argv[3] ? ASSETS.slice(Number(process.argv[3])) : ASSETS).map(async (a) => {
     const svg = renderToStaticMarkup(
       <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${a.w} ${a.h}`} width={cell - 30} height={cell - 50}>{a.draw(a.c1 ?? "#b08a4a", a.c2 ?? "#7d8f6a", "p")}</svg>,
     );

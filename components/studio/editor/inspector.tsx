@@ -10,7 +10,9 @@ import {
 import { FONTS } from "@/components/invitation/design";
 import { ASSET_MAP } from "../assets";
 import { WIDGET_INFO } from "../widgets";
-import { TEXT_TOKENS, type El, type ImageMask, type Theme } from "@/lib/canvas/schema";
+import { ANIM_IN, ANIM_LOOP, ANIM_SCROLL, BLENDS, DEFAULT_ANIM, DEFAULT_FX, TEXT_TOKENS, type Anim, type El, type Fx, type ImageMask, type Theme } from "@/lib/canvas/schema";
+import { ANIM_IN_LABEL, ANIM_LOOP_LABEL, ANIM_SCROLL_LABEL } from "../motion";
+import { Play, Sparkles } from "lucide-react";
 
 type Props = {
   el: El;
@@ -21,7 +23,10 @@ type Props = {
   onLiveProps: (patch: Record<string, unknown>) => void;
   onCommit: () => void;
   onAction: (a: "delete" | "duplicate" | "front" | "back" | "up" | "down") => void;
+  onPlay: () => void;
 };
+
+const BLEND_LABEL: Record<Fx["blend"], string> = { normal: "Normal", multiply: "Multiply (gelap menyatu)", screen: "Screen (terang menyatu)", overlay: "Overlay", "soft-light": "Cahaya lembut" };
 
 const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <label className="grid gap-1 text-sm text-slate-700"><span className="text-xs font-semibold text-slate-500">{label}</span>{children}</label>
@@ -55,7 +60,11 @@ const Btn = ({ title, onClick, children, active = false }: { title: string; onCl
 
 const MASKS: [ImageMask, string][] = [["none", "Kotak"], ["rounded", "Sudut bulat"], ["circle", "Bulat"], ["oval", "Oval"], ["arch", "Lengkung"], ["heart", "Hati"], ["frame", "Bingkai foto"]];
 
-export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, onCommit, onAction }: Props) {
+export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, onCommit, onAction, onPlay }: Props) {
+  const anim = el.anim ?? DEFAULT_ANIM;
+  const fx = el.fx ?? DEFAULT_FX;
+  const setAnim = (patch: Partial<Anim>, live = false) => onChange({ anim: { ...anim, ...patch }, ...(live ? { __live: true } : {}) } as Partial<El>);
+  const setFx = (patch: Partial<Fx>, live = false) => onChange({ fx: { ...fx, ...patch }, ...(live ? { __live: true } : {}) } as Partial<El>);
   const title = el.type === "text" ? "Teks" : el.type === "asset" ? ASSET_MAP.get(el.props.asset)?.name ?? "Elemen" : el.type === "image" ? "Foto" : el.type === "shape" ? "Bentuk" : WIDGET_INFO[el.props.widget].name;
   const align = (k: "l" | "c" | "r" | "t" | "m" | "b") => {
     const W = 390;
@@ -168,6 +177,56 @@ export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, on
             onLive={(v) => onLiveProps({ surface: el.props.surface.slice(0, 7) + Math.round(v).toString(16).padStart(2, "0") })} onCommit={onCommit} />
         </div>
       )}
+
+      {/* Gerak */}
+      <div className="grid gap-3 border-t border-slate-100 pt-4">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Animasi</p>
+          <button type="button" onClick={onPlay} className="flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-200"><Play size={12} /> Putar</button>
+        </div>
+        <Row label="Saat muncul">
+          <select value={anim.in} onChange={(e) => { setAnim({ in: e.target.value as Anim["in"] }); setTimeout(onPlay, 30); }} className="field">
+            {ANIM_IN.filter((k) => k !== "letters" || el.type === "text").map((k) => <option key={k} value={k}>{ANIM_IN_LABEL[k]}</option>)}
+          </select>
+        </Row>
+        {anim.in !== "none" && (
+          <div className="grid grid-cols-2 gap-3">
+            <Slider label="Durasi" value={anim.dur} min={0.2} max={3} step={0.1} onLive={(v) => setAnim({ dur: v }, true)} onCommit={onCommit} suffix="s" />
+            <Slider label="Jeda" value={anim.delay} min={0} max={4} step={0.1} onLive={(v) => setAnim({ delay: v }, true)} onCommit={onCommit} suffix="s" />
+          </div>
+        )}
+        <Row label="Efek berulang">
+          <select value={anim.loop} onChange={(e) => setAnim({ loop: e.target.value as Anim["loop"] })} className="field">
+            {ANIM_LOOP.map((k) => <option key={k} value={k}>{ANIM_LOOP_LABEL[k]}</option>)}
+          </select>
+        </Row>
+        {anim.loop !== "none" && <Slider label="Kecepatan" value={anim.speed} min={0.25} max={3} step={0.05} onLive={(v) => setAnim({ speed: v }, true)} onCommit={onCommit} suffix="x" />}
+        <Row label="Saat digulir">
+          <select value={anim.scroll} onChange={(e) => setAnim({ scroll: e.target.value as Anim["scroll"] })} className="field">
+            {ANIM_SCROLL.map((k) => <option key={k} value={k}>{ANIM_SCROLL_LABEL[k]}</option>)}
+          </select>
+        </Row>
+        {anim.scroll !== "none" && <Slider label="Kekuatan" value={anim.amount} min={5} max={150} onLive={(v) => setAnim({ amount: v }, true)} onCommit={onCommit} />}
+        {anim.scroll !== "none" && <p className="text-xs text-slate-500">Efek gulir terlihat di Pratinjau / undangan tayang.</p>}
+      </div>
+
+      {/* Efek tampilan */}
+      <div className="grid gap-3 border-t border-slate-100 pt-4">
+        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"><Sparkles size={13} /> Efek</p>
+        {el.type === "text" && (
+          <label className="flex items-center justify-between text-sm text-slate-700">Teks emas berkilau
+            <input type="checkbox" checked={fx.gold} onChange={(e) => setFx({ gold: e.target.checked })} className="h-5 w-5 accent-amber-600" />
+          </label>
+        )}
+        <Slider label="Bayangan" value={fx.shadow} min={0} max={30} onLive={(v) => setFx({ shadow: v }, true)} onCommit={onCommit} />
+        {fx.shadow > 0 && <Color label="Warna bayangan" value={fx.shadowColor} onChange={(v) => setFx({ shadowColor: v + "66" })} />}
+        <Slider label="Kabur" value={fx.blur} min={0} max={12} step={0.5} onLive={(v) => setFx({ blur: v }, true)} onCommit={onCommit} />
+        <Row label="Mode campur">
+          <select value={fx.blend} onChange={(e) => setFx({ blend: e.target.value as Fx["blend"] })} className="field">
+            {BLENDS.map((b) => <option key={b} value={b}>{BLEND_LABEL[b]}</option>)}
+          </select>
+        </Row>
+      </div>
 
       <div className="grid gap-3 border-t border-slate-100 pt-4">
         <Slider label="Transparansi" value={el.opacity} min={0.05} max={1} step={0.05} onLive={(v) => onChange({ opacity: v })} onCommit={onCommit} />

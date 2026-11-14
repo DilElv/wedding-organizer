@@ -8,6 +8,8 @@ import { FONTS } from "@/components/invitation/design";
 import { ASSET_MAP } from "./assets";
 import { patternCss } from "./patterns";
 import { Widget, type WidgetCtx } from "./widgets";
+import { Letters, MotionLayers } from "./motion";
+import { shade } from "./assets/kit";
 import { BASE_W, fillText, type Doc, type El, type ImageEl, type Page, type TextVars, type Theme } from "@/lib/canvas/schema";
 
 const KNOWN = new Set(FONTS.map((f) => f.family));
@@ -70,12 +72,18 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
   switch (el.type) {
     case "text": {
       const p = el.props;
+      const text = fillText(p.text, vars);
+      // Teks emas: gradasi foil dipotong mengikuti bentuk huruf.
+      const gold: CSSProperties = el.fx?.gold ? {
+        backgroundImage: `linear-gradient(115deg, ${shade(p.color, -0.25)} 0%, ${shade(p.color, 0.45)} 38%, ${p.color} 55%, ${shade(p.color, 0.3)} 75%, ${shade(p.color, -0.2)} 100%)`,
+        WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent",
+      } : {};
       return (
         <div className="w-full whitespace-pre-wrap break-words" style={{
           fontFamily: fontFamily(p.font), fontSize: u(p.size), color: p.color, fontWeight: p.weight, textAlign: p.align, lineHeight: p.lineHeight,
-          letterSpacing: `${p.letterSpacing / 100}em`, fontStyle: p.italic ? "italic" : "normal", textTransform: p.upper ? "uppercase" : "none",
+          letterSpacing: `${p.letterSpacing / 100}em`, fontStyle: p.italic ? "italic" : "normal", textTransform: p.upper ? "uppercase" : "none", ...gold,
         }}>
-          {fillText(p.text, vars)}
+          {el.anim?.in === "letters" ? <Letters text={text} /> : text}
         </div>
       );
     }
@@ -110,19 +118,29 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
 /** Posisi elemen di halaman dalam satuan desain. */
 export function elementBox(el: El): CSSProperties {
   // Teks tingginya mengikuti isi; elemen lain memakai tinggi tersimpan.
-  return { position: "absolute", left: u(el.x), top: u(el.y), width: u(el.w), height: el.type === "text" ? undefined : u(el.h), transform: el.rot ? `rotate(${el.rot}deg)` : undefined, opacity: el.opacity };
+  const fx = el.fx;
+  const filters = fx ? [fx.shadow ? `drop-shadow(0 ${u(fx.shadow / 3)} ${u(fx.shadow)} ${fx.shadowColor})` : "", fx.blur ? `blur(${u(fx.blur)})` : ""].filter(Boolean).join(" ") : "";
+  return {
+    position: "absolute", left: u(el.x), top: u(el.y), width: u(el.w), height: el.type === "text" ? undefined : u(el.h),
+    transform: el.rot ? `rotate(${el.rot}deg)` : undefined, opacity: el.opacity,
+    filter: filters || undefined, mixBlendMode: fx && fx.blend !== "normal" ? fx.blend : undefined,
+  };
 }
 
-export function PageCanvas({ page, vars, ctx, children, className = "", id }: { page: Page; vars: TextVars; ctx: WidgetCtx; children?: ReactNode; className?: string; id?: string }) {
+export function PageCanvas({ page, vars, ctx, children, className = "", id, style }: { page: Page; vars: TextVars; ctx: WidgetCtx; children?: ReactNode; className?: string; id?: string; style?: CSSProperties }) {
   const pattern = page.bg.kind === "pattern";
+  const tr = page.transition && page.transition !== "none" && page.transition !== "stack" ? page.transition : undefined;
   return (
-    <section id={id} data-page={page.id} className={`relative w-full overflow-hidden ${className}`} style={{ height: u(page.h), ...(pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)) }}>
-      {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
-      {children ?? page.els.map((el) => (
-        <div key={el.id} data-el={el.id} style={elementBox(el)}>
-          <ElementBody el={el} vars={vars} ctx={ctx} />
-        </div>
-      ))}
+    <section id={id} data-page={page.id} data-tr={tr} className={`relative w-full overflow-hidden ${className}`} style={{ height: u(page.h), ...style }}>
+      {/* Lapisan isi terpisah agar transisi halaman tidak mengganggu posisi sticky di luar. */}
+      <div data-tr-inner className="absolute inset-0" style={pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)}>
+        {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
+        {children ?? page.els.map((el) => (
+          <div key={el.id} data-el={el.id} style={elementBox(el)}>
+            <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

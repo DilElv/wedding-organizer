@@ -33,7 +33,25 @@ export type ShapeProps = { shape: "rect" | "circle" | "line"; fill: string; stro
 export type WidgetKind = "countdown" | "event" | "map" | "rsvp" | "wishes" | "gift" | "gallery" | "music" | "guest";
 export type WidgetProps = { widget: WidgetKind; color: string; accent: string; surface: string; align: "left" | "center" };
 
-type Base = { id: string; x: number; y: number; w: number; h: number; rot: number; opacity: number; locked: boolean };
+// ---------- Gerak dan efek ----------
+export const ANIM_IN = ["none", "fade", "rise", "drop", "left", "right", "zoom", "blur", "wipe", "bloom", "letters", "flip"] as const;
+export const ANIM_LOOP = ["none", "float", "sway", "pulse", "spin", "shimmer", "twinkle", "swing"] as const;
+export const ANIM_SCROLL = ["none", "parallax", "fade", "scale", "rotate", "slide"] as const;
+export const BLENDS = ["normal", "multiply", "screen", "overlay", "soft-light"] as const;
+export const TRANSITIONS = ["none", "fade", "rise", "zoom", "curtain", "stack"] as const;
+export const OPENINGS = ["none", "gerbang", "tirai", "amplop", "gunungan", "bunga", "kelopak"] as const;
+export type AnimIn = (typeof ANIM_IN)[number];
+export type AnimLoop = (typeof ANIM_LOOP)[number];
+export type AnimScroll = (typeof ANIM_SCROLL)[number];
+export type Anim = { in: AnimIn; dur: number; delay: number; loop: AnimLoop; speed: number; scroll: AnimScroll; amount: number };
+export type Fx = { shadow: number; shadowColor: string; blur: number; blend: (typeof BLENDS)[number]; gold: boolean };
+export type Transition = (typeof TRANSITIONS)[number];
+export type Opening = { preset: (typeof OPENINGS)[number]; color: string; color2: string; ink: string; asset: string; title: string; button: string };
+export const DEFAULT_ANIM: Anim = { in: "none", dur: 0.9, delay: 0, loop: "none", speed: 1, scroll: "none", amount: 40 };
+export const DEFAULT_FX: Fx = { shadow: 0, shadowColor: "#00000040", blur: 0, blend: "normal", gold: false };
+export const DEFAULT_OPENING: Opening = { preset: "gerbang", color: "#3a2a22", color2: "#c9a24a", ink: "#fbf7f1", asset: "gunungan", title: "{pria} & {wanita}", button: "Buka Undangan" };
+
+type Base = { id: string; x: number; y: number; w: number; h: number; rot: number; opacity: number; locked: boolean; anim?: Anim; fx?: Fx };
 export type TextEl = Base & { type: "text"; props: TextProps };
 export type AssetEl = Base & { type: "asset"; props: AssetProps };
 export type ImageEl = Base & { type: "image"; props: ImageProps };
@@ -48,14 +66,14 @@ export type Background =
   | { kind: "pattern"; color: string; pattern: string; patternColor: string; scale: number; opacity: number }
   | { kind: "image"; color: string; image: string; overlay: number; overlayColor: string };
 
-export type Page = { id: string; h: number; bg: Background; els: El[] };
+export type Page = { id: string; h: number; bg: Background; els: El[]; transition?: Transition };
 
 export type Theme = {
   display: string; body: string; script: string;
   ink: string; muted: string; accent: string; bg: string; surface: string; btn: string; onBtn: string;
 };
 
-export type Doc = { v: 1; theme: Theme; pages: Page[] };
+export type Doc = { v: 1; theme: Theme; pages: Page[]; opening?: Opening };
 
 export const DEFAULT_THEME: Theme = {
   display: "Cormorant Garamond", body: "Mulish", script: "Pinyon Script",
@@ -90,6 +108,31 @@ const font = (v: unknown, d: string) => (typeof v === "string" && FONT_NAME.test
 const WIDGETS: WidgetKind[] = ["countdown", "event", "map", "rsvp", "wishes", "gift", "gallery", "music", "guest"];
 const MASKS: ImageMask[] = ["none", "rounded", "circle", "arch", "oval", "heart", "frame"];
 
+function sanitizeAnim(input: unknown): Anim | undefined {
+  if (!input) return undefined;
+  const a = obj(input);
+  return {
+    in: oneOf(a.in, ANIM_IN, "none"), dur: num(a.dur, 0.2, 4, 0.9), delay: num(a.delay, 0, 6, 0),
+    loop: oneOf(a.loop, ANIM_LOOP, "none"), speed: num(a.speed, 0.25, 4, 1), scroll: oneOf(a.scroll, ANIM_SCROLL, "none"), amount: num(a.amount, 0, 200, 40),
+  };
+}
+
+function sanitizeFx(input: unknown): Fx | undefined {
+  if (!input) return undefined;
+  const f = obj(input);
+  return { shadow: num(f.shadow, 0, 40, 0), shadowColor: hex(f.shadowColor, "#00000040"), blur: num(f.blur, 0, 20, 0), blend: oneOf(f.blend, BLENDS, "normal"), gold: bool(f.gold) };
+}
+
+function sanitizeOpening(input: unknown): Opening | undefined {
+  if (!input) return undefined;
+  const o = obj(input);
+  const asset = str(o.asset, 60);
+  return {
+    preset: oneOf(o.preset, OPENINGS, "none"), color: hex(o.color, DEFAULT_OPENING.color), color2: hex(o.color2, DEFAULT_OPENING.color2), ink: hex(o.ink, DEFAULT_OPENING.ink),
+    asset: /^[a-z0-9-]*$/.test(asset) ? asset : "", title: str(o.title, 120, DEFAULT_OPENING.title), button: str(o.button, 40, DEFAULT_OPENING.button) || DEFAULT_OPENING.button,
+  };
+}
+
 function sanitizeEl(input: unknown): El | null {
   const e = obj(input);
   const p = obj(e.props);
@@ -98,6 +141,7 @@ function sanitizeEl(input: unknown): El | null {
     x: num(e.x, -BASE_W, BASE_W * 2, 0), y: num(e.y, -BASE_H, 20000, 0),
     w: num(e.w, 4, BASE_W * 3, 100), h: num(e.h, 1, 20000, 100),
     rot: num(e.rot, -360, 360, 0), opacity: num(e.opacity, 0, 1, 1), locked: bool(e.locked),
+    anim: sanitizeAnim(e.anim), fx: sanitizeFx(e.fx),
   };
   switch (e.type) {
     case "text":
@@ -155,13 +199,13 @@ export function sanitizeDoc(input: unknown): Doc {
     ink: hex(t.ink, DEFAULT_THEME.ink), muted: hex(t.muted, DEFAULT_THEME.muted), accent: hex(t.accent, DEFAULT_THEME.accent),
     bg: hex(t.bg, DEFAULT_THEME.bg), surface: hex(t.surface, DEFAULT_THEME.surface), btn: hex(t.btn, DEFAULT_THEME.btn), onBtn: hex(t.onBtn, DEFAULT_THEME.onBtn),
   };
-  const pages = (Array.isArray(d.pages) ? d.pages : []).slice(0, LIMIT.pages).map((raw) => {
+  const pages: Page[] = (Array.isArray(d.pages) ? d.pages : []).slice(0, LIMIT.pages).map((raw) => {
     const pg = obj(raw);
     const els = (Array.isArray(pg.els) ? pg.els : []).slice(0, LIMIT.els).map(sanitizeEl).filter((e): e is El => e !== null);
-    return { id: id(pg.id), h: num(pg.h, 200, BASE_H * 6, BASE_H), bg: sanitizeBg(pg.bg), els };
+    return { id: id(pg.id), h: num(pg.h, 200, BASE_H * 6, BASE_H), bg: sanitizeBg(pg.bg), els, transition: oneOf(pg.transition, TRANSITIONS, "none") };
   });
   if (!pages.length) pages.push({ id: newId(), h: BASE_H, bg: { kind: "color", color: theme.bg }, els: [] });
-  return { v: 1, theme, pages };
+  return { v: 1, theme, pages, opening: sanitizeOpening(d.opening) };
 }
 
 /** Isi teks dinamis: {pria}, {wanita}, {tanggal}, {tamu}, {lokasi} diganti data acara saat ditampilkan. */

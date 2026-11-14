@@ -1,7 +1,7 @@
 // Desain awal "Mulai cepat": undangan lengkap dan rapi yang langsung bisa disunting,
 // supaya pengguna tidak pernah mulai dari halaman kosong.
 
-import { BASE_H, BASE_W, DEFAULT_THEME, newId, type Doc, type El, type Page, type TextProps, type Theme, type WidgetKind } from "./schema";
+import { BASE_H, BASE_W, DEFAULT_ANIM, DEFAULT_OPENING, DEFAULT_THEME, newId, type Anim, type Doc, type El, type Page, type TextProps, type Theme, type WidgetKind } from "./schema";
 
 const text = (x: number, y: number, w: number, h: number, t: string, p: Partial<TextProps> = {}): El => ({
   id: newId(), type: "text", x, y, w, h, rot: 0, opacity: 1, locked: false,
@@ -21,9 +21,10 @@ export function starterDoc(theme: Theme = DEFAULT_THEME): Doc {
   const soft: Page["bg"] = { kind: "pattern", color: "#fbf7f1", pattern: "truntum", patternColor: gold, scale: 1, opacity: 0.16 };
   const cx = (w: number) => (BASE_W - w) / 2;
 
-  return {
+  const doc: Doc = {
     v: 1,
     theme: t,
+    opening: { ...DEFAULT_OPENING, color: t.ink, color2: gold, ink: t.bg, asset: "monogram" },
     pages: [
       page([
         asset("bingkai-ukir", 18, 30, 354, 784, gold, leaf),
@@ -68,5 +69,25 @@ export function starterDoc(theme: Theme = DEFAULT_THEME): Doc {
         text(cx(320), 740, 320, 30, "{pria} & {wanita}", { font: "display", size: 20 }),
       ], cream),
     ],
+  };
+  return withMotion(doc);
+}
+
+/** Gerak bawaan yang anggun: teks naik bergantian, bunga mekar lalu bergoyang, widget muncul pelan. */
+function withMotion(doc: Doc): Doc {
+  const anim = (p: Partial<Anim>): Anim => ({ ...DEFAULT_ANIM, ...p });
+  return {
+    ...doc,
+    pages: doc.pages.map((page, pi) => ({
+      ...page,
+      transition: pi === 0 ? "none" : pi % 2 ? "rise" : "fade",
+      els: page.els.map((el, i) => {
+        const delay = Math.min(1.6, i * 0.18);
+        if (el.type === "text") return { ...el, anim: anim({ in: el.props.font === "script" ? "blur" : "rise", dur: 1.1, delay }) };
+        if (el.type === "asset" && /buket|karangan/.test(el.props.asset)) return { ...el, anim: anim({ in: "bloom", dur: 1.4, delay, loop: "sway", speed: 0.7 }) };
+        if (el.type === "asset") return { ...el, anim: anim({ in: el.props.asset.startsWith("pemisah") ? "wipe" : "fade", dur: 1.2, delay }) };
+        return { ...el, anim: anim({ in: "rise", dur: 1, delay }) };
+      }),
+    })),
   };
 }
