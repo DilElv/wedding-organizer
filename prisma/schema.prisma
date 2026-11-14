@@ -96,6 +96,9 @@ model Event {
   envelopeNumber String?
   envelopeName String?
   design Json @default("{}")
+  // Desain bebas ala kanvas (Javiera Studio). Bila terisi, undangan publik memakai renderer kanvas.
+  canvas Json?
+  canvasDraft Json?
   invitationDraft Json?
   waTemplate String?
   waFallbackPhone String?

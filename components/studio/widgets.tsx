@@ -1,0 +1,178 @@
+"use client";
+
+// Widget fungsional yang bisa ditaruh bebas di kanvas: hitung mundur, detail acara, peta, RSVP, ucapan, amplop, galeri, musik, nama tamu.
+// Ukuran isi mengikuti satuan desain (--u) supaya proporsinya sama dengan elemen lain di layar mana pun.
+
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, MapPin, Music2, Pause } from "lucide-react";
+import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
+import { ZONE_LABEL } from "@/lib/datetime";
+import { RsvpPanel } from "@/components/invitation/rsvp-panel";
+import { WishesPanel } from "@/components/invitation/wishes-panel";
+import type { InvitationEvent, InvitationGuest } from "@/components/invitation/types";
+import type { WidgetEl, WidgetKind } from "@/lib/canvas/schema";
+
+export type WidgetCtx = { event: InvitationEvent; guest?: InvitationGuest | null; editing: boolean };
+
+export const WIDGET_INFO: Record<WidgetKind, { name: string; note: string; w: number; h: number }> = {
+  countdown: { name: "Hitung mundur", note: "Hari, jam, menit menuju acara", w: 340, h: 110 },
+  event: { name: "Detail acara", note: "Akad, resepsi, tanggal, tempat", w: 340, h: 300 },
+  map: { name: "Peta lokasi", note: "Peta Google + tombol petunjuk arah", w: 340, h: 300 },
+  rsvp: { name: "Konfirmasi hadir", note: "Formulir RSVP + QR check-in", w: 350, h: 520 },
+  wishes: { name: "Ucapan & doa", note: "Tamu menulis ucapan", w: 350, h: 520 },
+  gift: { name: "Amplop digital", note: "Nomor rekening/e-wallet + salin", w: 340, h: 240 },
+  gallery: { name: "Galeri foto", note: "Foto dari data acara", w: 350, h: 360 },
+  music: { name: "Tombol musik", note: "Putar/jeda lagu latar", w: 56, h: 56 },
+  guest: { name: "Nama tamu", note: "Kepada Yth. nama tamu", w: 300, h: 110 },
+};
+
+const fmtDate = (iso: string, tz: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("id-ID", { timeZone: tz, ...opts }).format(new Date(iso));
+
+function Countdown({ ctx }: { ctx: WidgetCtx }) {
+  const target = new Date(ctx.event.eventDate).getTime();
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const left = Math.max(0, target - (now ?? target));
+  const parts = [["Hari", Math.floor(left / 864e5)], ["Jam", Math.floor((left / 36e5) % 24)], ["Menit", Math.floor((left / 6e4) % 60)], ["Detik", Math.floor((left / 1e3) % 60)]] as const;
+  return (
+    <div className="grid h-full grid-cols-4 gap-[calc(8*var(--u))]">
+      {parts.map(([label, value]) => (
+        <div key={label} className="grid place-content-center rounded-[calc(14*var(--u))] text-center" style={{ background: "var(--w-surface)" }}>
+          <span className="font-[family-name:var(--inv-display)] text-[calc(30*var(--u))] leading-none">{now === null ? "–" : value}</span>
+          <span className="mt-[calc(6*var(--u))] text-[calc(11*var(--u))] uppercase tracking-[.14em]" style={{ color: "var(--w-accent)" }}>{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EventDetails({ ctx }: { ctx: WidgetCtx }) {
+  const e = ctx.event;
+  const zone = ZONE_LABEL[e.timezone] ?? "";
+  const items = [["Akad nikah", e.akadTime], ["Resepsi", e.receptionTime]].filter(([, t]) => t) as [string, string][];
+  const open = mapsOpenUrl({ link: e.mapsUrl, address: e.address });
+  return (
+    <div className="flex h-full flex-col justify-center gap-[calc(14*var(--u))] rounded-[calc(18*var(--u))] p-[calc(20*var(--u))]" style={{ background: "var(--w-surface)" }}>
+      <p className="font-[family-name:var(--inv-display)] text-[calc(24*var(--u))] leading-tight">{fmtDate(e.eventDate, e.timezone, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+      {items.length > 0 && (
+        <div className="grid gap-[calc(8*var(--u))]">
+          {items.map(([label, time]) => (
+            <p key={label} className="text-[calc(14*var(--u))]"><span style={{ color: "var(--w-accent)" }}>{label}</span> · {time} {zone}</p>
+          ))}
+        </div>
+      )}
+      <div>
+        <p className="text-[calc(15*var(--u))] font-semibold">{e.venue}</p>
+        <p className="mt-[calc(4*var(--u))] text-[calc(13*var(--u))] opacity-75">{e.address}</p>
+      </div>
+      {open && (
+        <a href={open} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-[calc(6*var(--u))] rounded-full px-[calc(16*var(--u))] py-[calc(9*var(--u))] text-[calc(13*var(--u))] font-semibold" style={{ background: "var(--inv-btn)", color: "var(--inv-on-btn)" }}>
+          <MapPin size={14} aria-hidden /> Petunjuk arah
+        </a>
+      )}
+    </div>
+  );
+}
+
+function MapWidget({ ctx }: { ctx: WidgetCtx }) {
+  const e = ctx.event;
+  const embed = mapsEmbedUrl({ link: e.mapsUrl, address: e.address });
+  const open = mapsOpenUrl({ link: e.mapsUrl, address: e.address });
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-[calc(18*var(--u))]" style={{ background: "var(--w-surface)" }}>
+      {embed ? (
+        <iframe src={embed} title={`Peta ${e.venue}`} loading="lazy" className={`min-h-0 flex-1 border-0 ${ctx.editing ? "pointer-events-none" : ""}`} referrerPolicy="no-referrer-when-downgrade" />
+      ) : <div className="grid flex-1 place-items-center text-[calc(13*var(--u))] opacity-60">Isi alamat acara untuk menampilkan peta</div>}
+      {open && <a href={open} target="_blank" rel="noopener noreferrer" className="py-[calc(12*var(--u))] text-center text-[calc(13*var(--u))] font-semibold" style={{ background: "var(--inv-btn)", color: "var(--inv-on-btn)" }}>Buka di Google Maps</a>}
+    </div>
+  );
+}
+
+function Gift({ ctx }: { ctx: WidgetCtx }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const accounts = ctx.event.envelopeAccounts;
+  if (!accounts.length) return <div className="grid h-full place-items-center rounded-[calc(18*var(--u))] p-4 text-center text-[calc(13*var(--u))] opacity-70" style={{ background: "var(--w-surface)" }}>Tambahkan rekening di data acara untuk menampilkan amplop digital.</div>;
+  return (
+    <div className="grid h-full content-center gap-[calc(10*var(--u))] overflow-auto">
+      {accounts.map((a) => (
+        <div key={a.id} className="rounded-[calc(16*var(--u))] p-[calc(16*var(--u))]" style={{ background: "var(--w-surface)" }}>
+          <p className="text-[calc(12*var(--u))] uppercase tracking-[.14em]" style={{ color: "var(--w-accent)" }}>{a.provider}</p>
+          <p className="mt-[calc(4*var(--u))] font-[family-name:var(--inv-display)] text-[calc(22*var(--u))] tracking-wide">{a.accountNumber}</p>
+          <div className="mt-[calc(6*var(--u))] flex items-center justify-between gap-2">
+            <p className="text-[calc(13*var(--u))] opacity-80">a.n. {a.holder}</p>
+            <button type="button" onClick={() => { navigator.clipboard?.writeText(a.accountNumber); setCopied(a.id); window.setTimeout(() => setCopied(null), 1600); }}
+              className="inline-flex items-center gap-1 rounded-full px-[calc(12*var(--u))] py-[calc(6*var(--u))] text-[calc(12*var(--u))] font-semibold" style={{ background: "var(--inv-btn)", color: "var(--inv-on-btn)" }}>
+              {copied === a.id ? <><Check size={13} aria-hidden /> Tersalin</> : <><Copy size={13} aria-hidden /> Salin</>}
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Gallery({ ctx }: { ctx: WidgetCtx }) {
+  const imgs = ctx.event.galleryImages;
+  if (!imgs.length) return <div className="grid h-full place-items-center rounded-[calc(18*var(--u))] text-center text-[calc(13*var(--u))] opacity-70" style={{ background: "var(--w-surface)" }}>Unggah foto galeri di data acara.</div>;
+  return (
+    <div className="grid h-full grid-cols-2 gap-[calc(6*var(--u))] overflow-auto rounded-[calc(14*var(--u))]">
+      {imgs.map((src, i) => <img key={src + i} src={src} alt={`Foto ${i + 1}`} loading="lazy" className={`h-full w-full rounded-[calc(10*var(--u))] object-cover ${i % 3 === 0 ? "col-span-2 aspect-[16/10]" : "aspect-square"}`} />)}
+    </div>
+  );
+}
+
+function MusicButton({ ctx }: { ctx: WidgetCtx }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [on, setOn] = useState(false);
+  const src = ctx.event.musicUrl;
+  useEffect(() => {
+    // Musik mulai setelah tamu membuka undangan (interaksi pertama), karena peramban memblokir autoplay bersuara.
+    if (ctx.editing || !src) return;
+    const start = () => { audio.current?.play().then(() => setOn(true)).catch(() => {}); };
+    window.addEventListener("pointerdown", start, { once: true });
+    return () => window.removeEventListener("pointerdown", start);
+  }, [ctx.editing, src]);
+  return (
+    <button type="button" aria-label={on ? "Jeda musik" : "Putar musik"} disabled={!src}
+      onClick={() => { if (!audio.current) return; if (on) { audio.current.pause(); setOn(false); } else { audio.current.play().then(() => setOn(true)).catch(() => {}); } }}
+      className={`grid h-full w-full place-items-center rounded-full shadow-lg ${on ? "animate-[spin_6s_linear_infinite]" : ""}`} style={{ background: "var(--inv-btn)", color: "var(--inv-on-btn)" }}>
+      {on ? <Pause size={20} aria-hidden /> : <Music2 size={20} aria-hidden />}
+      {src && !ctx.editing && <audio ref={audio} src={src} loop preload="none" />}
+    </button>
+  );
+}
+
+function GuestName({ ctx }: { ctx: WidgetCtx }) {
+  return (
+    <div className="grid h-full place-content-center rounded-[calc(16*var(--u))] text-center" style={{ background: "var(--w-surface)" }}>
+      <p className="text-[calc(12*var(--u))] uppercase tracking-[.16em] opacity-75">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+      <p className="mt-[calc(8*var(--u))] font-[family-name:var(--inv-display)] text-[calc(24*var(--u))] leading-tight">{ctx.guest?.name || "Tamu Undangan"}</p>
+    </div>
+  );
+}
+
+export function Widget({ el, ctx }: { el: WidgetEl; ctx: WidgetCtx }) {
+  const p = el.props;
+  const style = { color: p.color, "--w-accent": p.accent, "--w-surface": p.surface, "--inv-ink": p.color, "--inv-accent": p.accent, "--inv-surface": p.surface, textAlign: p.align } as React.CSSProperties;
+  const body = (() => {
+    switch (p.widget) {
+      case "countdown": return <Countdown ctx={ctx} />;
+      case "event": return <EventDetails ctx={ctx} />;
+      case "map": return <MapWidget ctx={ctx} />;
+      case "gift": return <Gift ctx={ctx} />;
+      case "gallery": return <Gallery ctx={ctx} />;
+      case "music": return <MusicButton ctx={ctx} />;
+      case "guest": return <GuestName ctx={ctx} />;
+      case "rsvp":
+        return <div className="h-full overflow-auto rounded-[calc(18*var(--u))] p-[calc(18*var(--u))]" style={{ background: p.surface }} data-lenis-prevent><RsvpPanel event={ctx.event} guest={ctx.guest} /></div>;
+      case "wishes":
+        return <div className="h-full overflow-auto rounded-[calc(18*var(--u))] p-[calc(18*var(--u))]" style={{ background: p.surface }} data-lenis-prevent><WishesPanel slug={ctx.event.slug} initial={ctx.event.wishes} defaultName={ctx.guest?.name} /></div>;
+    }
+  })();
+  // Saat menyunting, widget tidak bisa diklik supaya bisa dipilih dan digeser seperti elemen lain.
+  return <div className={`h-full w-full font-[family-name:var(--inv-body)] ${ctx.editing ? "pointer-events-none select-none" : ""}`} style={style}>{body}</div>;
+}

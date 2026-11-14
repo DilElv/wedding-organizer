@@ -27,7 +27,7 @@ export default async function EventLayout({ children, params }: { children: Reac
 
   const tabs: EventTab[] = admin
     ? [{ slug: "", label: "Ringkasan" }, { slug: "undangan", label: "Undangan" }, { slug: "guestbook", label: "Guestbook" }, { slug: "checkin", label: "Check-in" }, { slug: "ucapan", label: "Ucapan" }, { slug: "pengaturan", label: "Pengaturan" }]
-    : [{ slug: "", label: "Ringkasan" }, { slug: "guestbook", label: "Guestbook" }, { slug: "checkin", label: "Check-in" }];
+    : [{ slug: "", label: "Ringkasan" }, { slug: "undangan", label: "Undangan" }, { slug: "guestbook", label: "Guestbook" }, { slug: "checkin", label: "Check-in" }];
 
   return (
     <>

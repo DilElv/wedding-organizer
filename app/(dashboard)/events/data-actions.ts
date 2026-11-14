@@ -2,14 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireSession } from "@/lib/access";
+import { canAccessEvent, requireSession } from "@/lib/access";
 import { saveMedia } from "@/lib/media";
 import { URL_PATTERN } from "@/lib/cms";
 import { parseLocalDateTime } from "@/lib/datetime";
 
-async function admin() {
+// Admin dan staf yang menjadi anggota proyek boleh mengubah data undangan proyek tersebut.
+async function admin(eventId: string) {
   const user = await requireSession();
-  if (user.role !== "ADMIN") throw new Error("Hanya admin yang dapat mengubah undangan.");
+  if (!(await canAccessEvent(user.id, user.role, eventId))) throw new Error("Anda tidak punya akses ke proyek ini.");
 }
 
 async function slugOf(eventId: string) {
@@ -40,7 +41,7 @@ const ZONES = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"];
 // Menyimpan perubahan sebagian dari editor. Hanya kolom yang dikenal yang diterima.
 export async function saveEventData(eventId: string, patch: Record<string, unknown>): Promise<Result> {
   try {
-    await admin();
+    await admin(eventId);
     const slug = await slugOf(eventId);
     const data: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(patch)) {
@@ -79,7 +80,7 @@ export type AssetResult = Result & { url?: string; urls?: string[]; title?: stri
 // Unggah langsung dari editor: file disimpan dan kolom event ikut diperbarui, tanpa tombol simpan terpisah.
 export async function uploadEventAsset(eventId: string, kind: AssetKind, form: FormData): Promise<AssetResult> {
   try {
-    await admin();
+    await admin(eventId);
     const slug = await slugOf(eventId);
     const files = form.getAll("file").filter((item): item is File => item instanceof File && item.size > 0);
     if (!files.length) throw new Error("Pilih file terlebih dahulu.");
@@ -109,7 +110,7 @@ export async function uploadEventAsset(eventId: string, kind: AssetKind, form: F
 
 export async function clearEventAsset(eventId: string, kind: Exclude<AssetKind, "gallery">): Promise<Result> {
   try {
-    await admin();
+    await admin(eventId);
     const slug = await slugOf(eventId);
     const column = { cover: "coverImage", groom: "groomPhoto", bride: "bridePhoto", music: "musicUrl", video: "videoUrl" }[kind];
     await prisma.event.update({ where: { id: eventId }, data: { [column]: null, ...(kind === "music" ? { musicTitle: null } : {}) } });
@@ -123,7 +124,7 @@ export async function clearEventAsset(eventId: string, kind: Exclude<AssetKind, 
 // Mengatur ulang urutan atau menghapus foto galeri. Hanya URL yang sudah ada di galeri yang diterima.
 export async function saveGallery(eventId: string, urls: string[]): Promise<Result> {
   try {
-    await admin();
+    await admin(eventId);
     const slug = await slugOf(eventId);
     const current = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { galleryImages: true } });
     const allowed = new Set(current.galleryImages);
@@ -141,7 +142,7 @@ export type StoryRow = { id: string; dateLabel: string; title: string; descripti
 // Daftar pendek yang disunting sebagai satu kesatuan: baris yang dihapus ikut terhapus, urutan mengikuti larik.
 export async function saveEnvelopes(eventId: string, rows: EnvelopeRow[]): Promise<Result> {
   try {
-    await admin();
+    await admin(eventId);
     const slug = await slugOf(eventId);
     const clean = rows.slice(0, 8).map((row) => ({
       id: String(row.id).slice(0, 40), kind: row.kind === "EWALLET" ? "EWALLET" : "BANK",
@@ -168,7 +169,7 @@ export async function saveEnvelopes(eventId: string, rows: EnvelopeRow[]): Promi
 
 export async function saveStory(eventId: string, rows: StoryRow[]): Promise<Result> {
   try {
-    await admin();
+    await admin(eventId);
     const slug = await slugOf(eventId);
     const clean = rows.slice(0, 12).map((row) => ({ id: String(row.id).slice(0, 40), dateLabel: String(row.dateLabel).trim().slice(0, 40), title: String(row.title).trim().slice(0, 100), description: String(row.description).trim().slice(0, 800) }))
       .filter((row) => row.title || row.description);

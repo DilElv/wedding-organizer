@@ -31,7 +31,7 @@ function mediaUrl(value: FormDataEntryValue | null) {
 
 export async function createEvent(form: FormData) {
   const user = await admin();
-  const parsed = eventSchema.safeParse({ title: form.get("title"), groomName: form.get("groom"), brideName: form.get("bride"), eventDate: form.get("date"), venue: form.get("venue"), address: form.get("address"), template: form.get("template") });
+  const parsed = eventSchema.safeParse({ title: form.get("title"), groomName: form.get("groom"), brideName: form.get("bride"), eventDate: form.get("date"), venue: form.get("venue"), address: form.get("address"), template: form.get("template") ?? undefined });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Data event tidak valid");
   const data = parsed.data;
   const base = slugify(String(form.get("slug") || "") || data.title) || "event";

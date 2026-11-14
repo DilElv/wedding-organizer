@@ -6,7 +6,6 @@ import { createEvent } from "./actions";
 import { ActionForm } from "@/components/action-form";
 import { Progress } from "@/components/ui/charts";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/kit";
-import { templateLabels, templateKeys } from "@/components/invitation/themes";
 
 export const dynamic = "force-dynamic";
 
@@ -49,9 +48,6 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                   <label className="text-sm font-medium">Mempelai wanita<input className="field mt-1" name="bride" required /></label>
                 </div>
                 <label className="text-sm font-medium">Tanggal dan waktu<input className="field mt-1" name="date" type="datetime-local" required /></label>
-                <label className="text-sm font-medium">Tema awal
-                  <select className="field mt-1" name="template" defaultValue="MINANG">{templateKeys.map((key) => <option key={key} value={key}>{templateLabels[key]}</option>)}</select>
-                </label>
                 <label className="text-sm font-medium">Nama lokasi<input className="field mt-1" name="venue" required /></label>
                 <label className="text-sm font-medium">Alamat<input className="field mt-1" name="address" required /></label>
               </ActionForm>

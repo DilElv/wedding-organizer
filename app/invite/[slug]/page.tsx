@@ -10,6 +10,8 @@ import { Track } from "@/components/track";
 import { resolveDraft, switchTemplate } from "@/components/invitation/resolve";
 import { PRESETS } from "@/components/invitation/presets";
 import type { TemplateKey } from "@/components/invitation/design";
+import { StudioInvitation } from "@/components/studio/invitation";
+import { sanitizeDoc } from "@/lib/canvas/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,9 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
   if ((await searchParams).preview === "1") {
     const session = await getSession();
     if (session && (await canAccessEvent(session.id, session.role, event.id))) {
+      // Desain Studio: pratinjau memakai draf terbaru.
+      const studio = event.canvasDraft ?? event.canvas;
+      if (studio) return <StudioInvitation doc={sanitizeDoc(studio)} event={toInvitationEvent(event)} />;
       const draft = session.role === "ADMIN" ? resolveDraft(event.invitationDraft) : null;
       const previewEvent = { ...toInvitationEvent(event), ...draft };
       const requested = (await searchParams).template;
@@ -47,5 +52,6 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
   if (event.archivedAt) notFound();
   if (!event.isPublished) return <InvitationClosed event={{ ...event, eventDate: event.eventDate.toISOString() }} reason="unpublished" />;
   if (event.activeUntil && event.activeUntil.getTime() < Date.now()) return <InvitationClosed event={{ ...event, eventDate: event.eventDate.toISOString() }} reason="expired" />;
+  if (event.canvas) return <><StudioInvitation doc={sanitizeDoc(event.canvas)} event={toInvitationEvent(event)} /><Track /></>;
   return <><Invitation event={toInvitationEvent(event)} /><Track /></>;
 }

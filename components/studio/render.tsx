@@ -1,0 +1,142 @@
+"use client";
+
+// Renderer Javiera Studio. Satu komponen dipakai editor dan undangan publik, jadi hasil sunting = hasil tayang.
+// Semua ukuran memakai satuan --u (= lebar halaman / 390), sehingga desain tetap proporsional di HP mana pun.
+
+import type { CSSProperties, ReactNode } from "react";
+import { FONTS } from "@/components/invitation/design";
+import { ASSET_MAP } from "./assets";
+import { patternCss } from "./patterns";
+import { Widget, type WidgetCtx } from "./widgets";
+import { BASE_W, fillText, type Doc, type El, type ImageEl, type Page, type TextVars, type Theme } from "@/lib/canvas/schema";
+
+const KNOWN = new Set(FONTS.map((f) => f.family));
+
+/** Tautan Google Fonts untuk semua keluarga font yang dipakai tema dan teks. */
+export function studioFontsHref(doc: Doc) {
+  const fams = new Set([doc.theme.display, doc.theme.body, doc.theme.script]);
+  for (const p of doc.pages) for (const e of p.els) if (e.type === "text" && !["display", "body", "script"].includes(e.props.font)) fams.add(e.props.font);
+  const list = [...fams].filter((f) => KNOWN.has(f));
+  if (!list.length) return null;
+  return `https://fonts.googleapis.com/css2?${list.map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,500;0,600;0,700;1,400`).join("&")}&display=swap`;
+}
+
+/** Variabel tema untuk widget dan komponen undangan lama (RSVP, ucapan) yang membaca --inv-*. */
+export function themeVars(t: Theme): Record<string, string> {
+  return {
+    "--inv-bg": t.bg, "--inv-surface": t.surface, "--inv-ink": t.ink, "--inv-muted": t.muted, "--inv-accent": t.accent,
+    "--inv-btn": t.btn, "--inv-on-btn": t.onBtn, "--inv-deep": t.ink, "--inv-on-deep": t.bg,
+    "--inv-accent-soft": `color-mix(in srgb, ${t.accent} 14%, ${t.bg})`, "--inv-line": `color-mix(in srgb, ${t.accent} 38%, transparent)`,
+    "--inv-display": `"${t.display}", Georgia, serif`, "--inv-body": `"${t.body}", system-ui, sans-serif`, "--inv-script": `"${t.script}", cursive`,
+    "--inv-radius": "16px", "--inv-btn-radius": "999px",
+  };
+}
+
+const u = (n: number) => `calc(${n} * var(--u))`;
+
+export function fontFamily(font: string) {
+  if (font === "display") return "var(--inv-display)";
+  if (font === "body") return "var(--inv-body)";
+  if (font === "script") return "var(--inv-script)";
+  return `"${font}", serif`;
+}
+
+export function backgroundStyle(page: Page): CSSProperties {
+  const b = page.bg;
+  if (b.kind === "gradient") return { background: `linear-gradient(${b.angle}deg, ${b.color}, ${b.color2})` };
+  if (b.kind === "pattern") {
+    const { backgroundImage, size } = patternCss(b.pattern, b.patternColor, b.scale);
+    return { backgroundColor: b.color, backgroundImage, backgroundSize: `${u(size)} ${u(size)}`, "--pattern-opacity": b.opacity } as CSSProperties;
+  }
+  if (b.kind === "image") return { backgroundColor: b.color, backgroundImage: `linear-gradient(${b.overlayColor}${Math.round(b.overlay * 255).toString(16).padStart(2, "0")}, ${b.overlayColor}${Math.round(b.overlay * 255).toString(16).padStart(2, "0")}), url("${b.image}")`, backgroundSize: "cover", backgroundPosition: "center" };
+  return { background: b.color };
+}
+
+const HEART = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 92" preserveAspectRatio="none"><path d="M50 90C-6 54-4 6 26 4c12-1 20 8 24 16 4-8 12-17 24-16 30 2 32 50-24 86z"/></svg>')}")`;
+
+function maskStyle(el: ImageEl): CSSProperties {
+  const p = el.props;
+  switch (p.mask) {
+    case "rounded": return { borderRadius: u(p.radius || 18) };
+    case "circle": return { borderRadius: "9999px" };
+    case "oval": return { borderRadius: "50%" };
+    case "arch": return { borderRadius: `${u(el.w / 2)} ${u(el.w / 2)} 0 0` };
+    case "heart": return { WebkitMaskImage: HEART, maskImage: HEART, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" };
+    default: return {};
+  }
+}
+
+export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: WidgetCtx }): ReactNode {
+  switch (el.type) {
+    case "text": {
+      const p = el.props;
+      return (
+        <div className="w-full whitespace-pre-wrap break-words" style={{
+          fontFamily: fontFamily(p.font), fontSize: u(p.size), color: p.color, fontWeight: p.weight, textAlign: p.align, lineHeight: p.lineHeight,
+          letterSpacing: `${p.letterSpacing / 100}em`, fontStyle: p.italic ? "italic" : "normal", textTransform: p.upper ? "uppercase" : "none",
+        }}>
+          {fillText(p.text, vars)}
+        </div>
+      );
+    }
+    case "asset": {
+      const a = ASSET_MAP.get(el.props.asset);
+      if (!a) return null;
+      return (
+        <svg viewBox={`0 0 ${a.w} ${a.h}`} preserveAspectRatio="none" className="block h-full w-full overflow-visible" style={{ transform: el.props.flipX ? "scaleX(-1)" : undefined }} aria-hidden>
+          {a.draw(el.props.color, el.props.color2, `a${el.id}`)}
+        </svg>
+      );
+    }
+    case "image": {
+      const p = el.props;
+      const frame = p.mask === "frame";
+      return (
+        <div className="h-full w-full overflow-hidden" style={{ ...maskStyle(el), border: p.border || frame ? `${u(p.border || 8)} solid ${p.borderColor}` : undefined, boxShadow: frame ? "0 10px 30px -12px rgb(0 0 0 / .35)" : undefined }}>
+          <img src={p.src} alt="" draggable={false} className="h-full w-full object-cover" style={{ objectPosition: `${p.posX}% ${p.posY}%`, transform: p.zoom > 1 ? `scale(${p.zoom})` : undefined }} />
+        </div>
+      );
+    }
+    case "shape": {
+      const p = el.props;
+      if (p.shape === "line") return <div className="absolute inset-x-0 top-1/2 -translate-y-1/2" style={{ height: u(Math.max(1, p.strokeWidth)), background: p.stroke }} />;
+      return <div className="h-full w-full" style={{ background: p.fill, border: p.strokeWidth ? `${u(p.strokeWidth)} solid ${p.stroke}` : undefined, borderRadius: p.shape === "circle" ? "50%" : u(p.radius) }} />;
+    }
+    case "widget":
+      return <Widget el={el} ctx={ctx} />;
+  }
+}
+
+/** Posisi elemen di halaman dalam satuan desain. */
+export function elementBox(el: El): CSSProperties {
+  // Teks tingginya mengikuti isi; elemen lain memakai tinggi tersimpan.
+  return { position: "absolute", left: u(el.x), top: u(el.y), width: u(el.w), height: el.type === "text" ? undefined : u(el.h), transform: el.rot ? `rotate(${el.rot}deg)` : undefined, opacity: el.opacity };
+}
+
+export function PageCanvas({ page, vars, ctx, children, className = "", id }: { page: Page; vars: TextVars; ctx: WidgetCtx; children?: ReactNode; className?: string; id?: string }) {
+  const pattern = page.bg.kind === "pattern";
+  return (
+    <section id={id} data-page={page.id} className={`relative w-full overflow-hidden ${className}`} style={{ height: u(page.h), ...(pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)) }}>
+      {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
+      {children ?? page.els.map((el) => (
+        <div key={el.id} data-el={el.id} style={elementBox(el)}>
+          <ElementBody el={el} vars={vars} ctx={ctx} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** Pembungkus halaman: lebar maksimal seukuran HP, satuan --u dihitung dari lebar wadah lewat container query. */
+export const STAGE_STYLE: CSSProperties = { containerType: "inline-size" };
+export const UNIT_STYLE = { "--u": `calc(100cqw / ${BASE_W})` } as CSSProperties;
+
+export function makeVars(ctx: WidgetCtx): TextVars {
+  const e = ctx.event;
+  const d = new Date(e.eventDate);
+  const opt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("id-ID", { timeZone: e.timezone, ...o }).format(d);
+  return {
+    pria: e.groomName, wanita: e.brideName, tanggal: opt({ day: "numeric", month: "long", year: "numeric" }), hari: opt({ weekday: "long" }),
+    jam: e.akadTime || e.receptionTime || opt({ hour: "2-digit", minute: "2-digit" }), tamu: ctx.guest?.name || "Tamu Undangan", lokasi: e.venue, alamat: e.address,
+  };
+}

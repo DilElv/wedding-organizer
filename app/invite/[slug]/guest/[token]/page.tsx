@@ -6,6 +6,8 @@ import { Invitation } from "@/components/invitation/invitation";
 import { InvitationClosed } from "@/components/invitation/closed";
 import { Track } from "@/components/track";
 import { resolveDesign } from "@/components/invitation/resolve";
+import { StudioInvitation } from "@/components/studio/invitation";
+import { sanitizeDoc } from "@/lib/canvas/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,8 @@ export default async function GuestInvitationPage({ params }: { params: Promise<
     qrDataUrl = await QRCode.toDataURL(guest.qrToken, { width: 400, margin: 2, color: { dark, light: "#ffffff" }, errorCorrectionLevel: "M" });
   }
 
+  const guestProps = { name: guest.name, phone: guest.phone, token: guest.qrToken, rsvp: guest.rsvp, pax: guest.pax, qrDataUrl, checkedIn: Boolean(guest.checkin) };
+  if (event.canvas) return <><StudioInvitation doc={sanitizeDoc(event.canvas)} event={toInvitationEvent(event)} guest={guestProps} /><Track /></>;
   return (
     <>
       <Invitation
