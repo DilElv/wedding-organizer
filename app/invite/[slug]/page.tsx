@@ -7,7 +7,9 @@ import { invitationInclude, toInvitationEvent } from "@/lib/invitation";
 import { Invitation } from "@/components/invitation/invitation";
 import { InvitationClosed } from "@/components/invitation/closed";
 import { Track } from "@/components/track";
-import { resolveDraft } from "@/components/invitation/resolve";
+import { resolveDraft, switchTemplate } from "@/components/invitation/resolve";
+import { PRESETS } from "@/components/invitation/presets";
+import type { TemplateKey } from "@/components/invitation/design";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function InvitePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> }) {
+export default async function InvitePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string; template?: string }> }) {
   const { slug } = await params;
   const event = await prisma.event.findUnique({ where: { slug }, include: invitationInclude });
   if (!event) notFound();
@@ -32,7 +34,13 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
     const session = await getSession();
     if (session && (await canAccessEvent(session.id, session.role, event.id))) {
       const draft = session.role === "ADMIN" ? resolveDraft(event.invitationDraft) : null;
-      return <Invitation event={{ ...toInvitationEvent(event), ...draft }} preview />;
+      const previewEvent = { ...toInvitationEvent(event), ...draft };
+      const requested = (await searchParams).template;
+      if (session.role === "ADMIN" && requested && Object.hasOwn(PRESETS, requested)) {
+        const key = requested as TemplateKey;
+        return <Invitation event={{ ...previewEvent, template: key, design: PRESETS[key].design, sections: switchTemplate(key, previewEvent.sections) }} preview />;
+      }
+      return <Invitation event={previewEvent} preview />;
     }
   }
 

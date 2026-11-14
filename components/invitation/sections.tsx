@@ -14,6 +14,8 @@ import { CornerArt, Flourish, MonogramSeal, SectionArt, Sprig, isCulturalArt, pa
 import { particleKindFor, type ParticleKind } from "./art-premium";
 import { isCulture, type Culture } from "./cultural";
 import { CulturalOpening } from "./openings";
+import { isLuxeVariant } from "./luxe/catalog";
+import { LuxeBody, LuxeCover } from "./luxe/presentation";
 import { RsvpPanel } from "./rsvp-panel";
 import { WishesPanel } from "./wishes-panel";
 import type { InvitationEvent, InvitationGuest } from "./types";
@@ -958,6 +960,12 @@ function ImageBlock({ section, ctx }: { section: SectionData; ctx: Ctx }) {
 }
 
 export function SectionView({ section, ctx }: { section: SectionData; ctx: Ctx }) {
+  if (isLuxeVariant(section.variant)) {
+    if (section.type === "cover") return <Shell section={section} ctx={ctx} bare><LuxeCover section={section} ctx={ctx} variant={section.variant}/></Shell>;
+    if (section.type === "gallery" && !ctx.event.galleryImages.length) return null;
+    if (section.type === "story" && !ctx.event.loveStoryItems.length && !ctx.event.loveStory) return null;
+    if (["couple", "event", "story", "gallery"].includes(section.type)) return <Shell section={section} ctx={ctx}><LuxeBody section={section} ctx={ctx} variant={section.variant}/></Shell>;
+  }
   switch (section.type) {
     case "cover": return <Cover section={section} ctx={ctx} />;
     case "greeting": return <Greeting section={section} ctx={ctx} />;

@@ -10,6 +10,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { DEFAULT_STYLE, type Design, type SectionData, type SectionType, type TemplateKey } from "@/components/invitation/design";
 import { PRESETS, TEMPLATE_KEYS } from "@/components/invitation/presets";
 import { CulturalEmblem, type Culture } from "@/components/invitation/cultural";
+import { isLuxeKey, LUXE_KEYS, LUXE_VARIANTS } from "@/components/invitation/luxe/catalog";
+import { LuxeArtwork } from "@/components/invitation/luxe/artwork";
 import { SECTION_DEFS, SECTION_ORDER } from "@/components/invitation/registry";
 import { saveInvitation, setTemplateVisibility } from "@/app/(dashboard)/events/builder-actions";
 import { switchTemplate } from "@/components/invitation/resolve";
@@ -318,7 +320,8 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
               const mark = CULTURE_MARK[key];
               return (
                 <li key={key} className={`overflow-hidden rounded-2xl border ${template === key ? "border-gold ring-2 ring-gold/40" : ""}`}>
-                  <div className="grid grid-cols-[1fr_auto] gap-3 p-4" style={{ background: c.bg, color: c.ink }}>
+                  <div className="relative isolate grid grid-cols-[1fr_auto] gap-3 overflow-hidden p-4" style={{ background: c.bg, color: c.ink }}>
+                    {isLuxeKey(key) && <LuxeArtwork variant={LUXE_VARIANTS[LUXE_KEYS.indexOf(key)]} className="pointer-events-none absolute -right-8 bottom-0 -z-10 h-48 w-36 opacity-35"/>}
                     <div>
                       {mark && <div className="mb-2 flex items-center gap-2"><CulturalEmblem culture={mark} className="h-11 w-11" style={{ color: c.accent }} /><span className="rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.18em]" style={{ borderColor: `${c.accent}66`, color: c.accent }}>Nusantara</span></div>}
                       <p className="text-2xl leading-tight" style={{ fontFamily: `"${p.design.fonts.display}", serif` }}>{eventData.groomName} &amp; {eventData.brideName}</p>
@@ -332,6 +335,7 @@ export function InviteEditor({ eventId, slug, initialTemplate, initialDesign, in
                     <p className="font-bold">{p.label}</p>
                     <p className="text-sm text-slate-600">{p.mood}</p>
                     <ul className="flex flex-wrap gap-1.5">{p.tags.map((tag) => <li key={tag} className="rounded-full bg-pearl-2 px-2.5 py-0.5 text-xs text-slate-600">{tag}</li>)}</ul>
+                    <a href={`/invite/${slug}?preview=1&template=${key}`} target="_blank" rel="noreferrer" className="btn-secondary"><Eye size={15}/> Preview template</a>
                     {showHidden ? (
                       <button type="button" onClick={() => changeTemplateVisibility(key, false)} className="mt-1 btn-secondary">
                         Pulihkan template

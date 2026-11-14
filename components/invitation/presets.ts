@@ -1,5 +1,7 @@
 import { DEFAULT_STYLE, type Design, type SectionData, type SectionStyle, type SectionType, type TemplateKey } from "./design";
 import { SECTION_DEFS } from "./registry";
+import { LUXE_PRESETS } from "./luxe/presets";
+import { LUXE_KEYS } from "./luxe/catalog";
 
 export type Preset = {
   key: TemplateKey;
@@ -23,6 +25,7 @@ const deep: Partial<SectionStyle> = { bg: "deep" };
 const surface: Partial<SectionStyle> = { bg: "surface" };
 
 export const PRESETS: Record<TemplateKey, Preset> = {
+  ...LUXE_PRESETS,
   MINANGKABAU: {
     key: "MINANGKABAU", label: "Minangkabau Royal Heritage", mood: "Marun, emas antik, dan gading dengan gonjong Rumah Gadang serta songket yang tenang.", tags: ["Gonjong", "Songket", "Marun dan emas"],
     design: {
@@ -237,6 +240,6 @@ export const PRESETS: Record<TemplateKey, Preset> = {
 };
 
 export const CULTURAL_KEYS: TemplateKey[] = ["MINANGKABAU", "JAVANESE", "SUNDANESE", "BETAWI", "BALINESE", "BUGIS"];
-export const TEMPLATE_KEYS = [...CULTURAL_KEYS, "MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO"] as TemplateKey[];
+export const TEMPLATE_KEYS = [...LUXE_KEYS, ...CULTURAL_KEYS, "MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO"] as TemplateKey[];
 export const isCulturalTemplate = (key: string): boolean => CULTURAL_KEYS.includes(key as TemplateKey);
 export const templateLabels = Object.fromEntries(TEMPLATE_KEYS.map((key) => [key, PRESETS[key].label])) as Record<TemplateKey, string>;

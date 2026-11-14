@@ -148,4 +148,13 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
 
 export const SECTION_ORDER: SectionType[] = ["cover", "greeting", "quote", "couple", "countdown", "event", "location", "story", "gallery", "video", "livestream", "rsvp", "wishes", "gift", "contact", "text", "image", "closing"];
 
+// Presentations share field definitions and validation with the existing editor.
+for (const type of ["cover", "couple", "event", "story", "gallery"] as const) {
+  SECTION_DEFS[type].variants.push(...[
+    ["luxe-java", "Royal Javanese Heritage"], ["luxe-floral", "Elegant Floral Romance"],
+    ["luxe-minimal", "Modern Minimalist Luxe"], ["luxe-editorial", "Luxury Editorial Cinematic"],
+    ["luxe-garden", "Garden Botanical Romance"], ["luxe-islamic", "Islamic Elegant Nusantara"],
+  ].map(([value, label]) => ({ value, label, hint: `Komposisi ${label}` })));
+}
+
 export const isSectionType = (value: unknown): value is SectionType => typeof value === "string" && value in SECTION_DEFS;

@@ -2,8 +2,10 @@
 // Tidak boleh mengimpor apa pun dari server-only.
 
 import type { ArtPack } from "./art";
+import type { LuxeKey } from "./luxe/catalog";
 
 export type TemplateKey =
+  | LuxeKey
   | "MINANGKABAU" | "JAVANESE" | "SUNDANESE" | "BETAWI" | "BALINESE" | "BUGIS"
   | "MINANG" | "BOTANICAL" | "NOIR" | "MINIMAL" | "ROYAL" | "GARDEN"
   | "CELESTIAL" | "BLOOM" | "ART_DECO";
