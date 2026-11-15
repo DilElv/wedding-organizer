@@ -24,7 +24,7 @@ export function StudioInvitation({ doc, event, guest, guestName }: { doc: Doc; e
     <div className="min-h-[100dvh]" style={{ ...themeVars(doc.theme), background: `radial-gradient(circle at 50% 0%, color-mix(in srgb, ${doc.theme.accent} 18%, ${doc.theme.bg}), ${doc.theme.bg} 60%)` } as CSSProperties}>
       {href && <link rel="stylesheet" href={href} />}
       <style>{MOTION_CSS}</style>
-      {hasOpening && doc.opening && <OpeningScreen opening={doc.opening} vars={vars} titleFont={doc.theme.script} onOpen={() => setReady(true)} />}
+      {hasOpening && doc.opening && <OpeningScreen opening={doc.opening} vars={vars} titleFont={doc.theme.script} cover={event.coverImage} onOpen={() => setReady(true)} />}
       <main ref={main} className="st-live mx-auto w-full max-w-[430px] shadow-[0_0_80px_-20px_rgb(0_0_0/.35)]" style={{ ...STAGE_STYLE, ...UNIT_STYLE, background: doc.theme.bg, color: doc.theme.ink, fontFamily: "var(--inv-body)" }}>
         {doc.pages.map((page, i) => {
           // Transisi "bertumpuk": halaman sebelumnya menempel di layar lalu ditutup halaman berikutnya seperti kartu.

@@ -46,10 +46,10 @@ export type AnimScroll = (typeof ANIM_SCROLL)[number];
 export type Anim = { in: AnimIn; dur: number; delay: number; loop: AnimLoop; speed: number; scroll: AnimScroll; amount: number };
 export type Fx = { shadow: number; shadowColor: string; blur: number; blend: (typeof BLENDS)[number]; gold: boolean };
 export type Transition = (typeof TRANSITIONS)[number];
-export type Opening = { preset: (typeof OPENINGS)[number]; color: string; color2: string; ink: string; asset: string; title: string; button: string };
+export type Opening = { preset: (typeof OPENINGS)[number]; color: string; color2: string; ink: string; asset: string; title: string; button: string; photo: boolean };
 export const DEFAULT_ANIM: Anim = { in: "none", dur: 0.9, delay: 0, loop: "none", speed: 1, scroll: "none", amount: 40 };
 export const DEFAULT_FX: Fx = { shadow: 0, shadowColor: "#00000040", blur: 0, blend: "normal", gold: false };
-export const DEFAULT_OPENING: Opening = { preset: "gerbang", color: "#3a2a22", color2: "#c9a24a", ink: "#fbf7f1", asset: "gunungan", title: "{pria} & {wanita}", button: "Buka Undangan" };
+export const DEFAULT_OPENING: Opening = { preset: "gerbang", color: "#3a2a22", color2: "#c9a24a", ink: "#fbf7f1", asset: "gunungan", title: "{pria} & {wanita}", button: "Buka Undangan", photo: false };
 
 type Base = { id: string; x: number; y: number; w: number; h: number; rot: number; opacity: number; locked: boolean; anim?: Anim; fx?: Fx };
 export type TextEl = Base & { type: "text"; props: TextProps };
@@ -129,7 +129,7 @@ function sanitizeOpening(input: unknown): Opening | undefined {
   const asset = str(o.asset, 60);
   return {
     preset: oneOf(o.preset, OPENINGS, "none"), color: hex(o.color, DEFAULT_OPENING.color), color2: hex(o.color2, DEFAULT_OPENING.color2), ink: hex(o.ink, DEFAULT_OPENING.ink),
-    asset: /^[a-z0-9-]*$/.test(asset) ? asset : "", title: str(o.title, 120, DEFAULT_OPENING.title), button: str(o.button, 40, DEFAULT_OPENING.button) || DEFAULT_OPENING.button,
+    asset: /^[a-z0-9-]*$/.test(asset) ? asset : "", title: str(o.title, 120, DEFAULT_OPENING.title), button: str(o.button, 40, DEFAULT_OPENING.button) || DEFAULT_OPENING.button, photo: bool(o.photo),
   };
 }
 
@@ -209,12 +209,13 @@ export function sanitizeDoc(input: unknown): Doc {
 }
 
 /** Isi teks dinamis: {pria}, {wanita}, {tanggal}, {tamu}, {lokasi} diganti data acara saat ditampilkan. */
-export type TextVars = Record<"pria" | "wanita" | "tanggal" | "hari" | "jam" | "tamu" | "lokasi" | "alamat", string>;
+export type TextVars = Record<"pria" | "wanita" | "tanggal" | "hari" | "jam" | "tamu" | "lokasi" | "alamat" | "ortu_pria" | "ortu_wanita", string>;
 export const TEXT_TOKENS: { token: string; label: string }[] = [
   { token: "{pria}", label: "Nama pria" }, { token: "{wanita}", label: "Nama wanita" }, { token: "{tanggal}", label: "Tanggal" },
   { token: "{hari}", label: "Hari" }, { token: "{jam}", label: "Jam" }, { token: "{tamu}", label: "Nama tamu" },
   { token: "{lokasi}", label: "Lokasi" }, { token: "{alamat}", label: "Alamat" },
+  { token: "{ortu_pria}", label: "Orang tua pria" }, { token: "{ortu_wanita}", label: "Orang tua wanita" },
 ];
 export function fillText(text: string, vars: TextVars) {
-  return text.replace(/\{(pria|wanita|tanggal|hari|jam|tamu|lokasi|alamat)\}/g, (_, key: keyof TextVars) => vars[key] ?? "");
+  return text.replace(/\{(pria|wanita|tanggal|hari|jam|tamu|lokasi|alamat|ortu_pria|ortu_wanita)\}/g, (_, key: keyof TextVars) => vars[key] ?? "");
 }

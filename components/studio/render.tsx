@@ -155,6 +155,6 @@ export function makeVars(ctx: WidgetCtx): TextVars {
   const opt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("id-ID", { timeZone: e.timezone, ...o }).format(d);
   return {
     pria: e.groomName, wanita: e.brideName, tanggal: opt({ day: "numeric", month: "long", year: "numeric" }), hari: opt({ weekday: "long" }),
-    jam: e.akadTime || e.receptionTime || opt({ hour: "2-digit", minute: "2-digit" }), tamu: ctx.guest?.name || "Tamu Undangan", lokasi: e.venue, alamat: e.address,
+    jam: e.akadTime || e.receptionTime || opt({ hour: "2-digit", minute: "2-digit" }), tamu: ctx.guest?.name || "Tamu Undangan", lokasi: e.venue, alamat: e.address, ortu_pria: e.groomParents || "Bapak & Ibu", ortu_wanita: e.brideParents || "Bapak & Ibu",
   };
 }

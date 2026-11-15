@@ -92,7 +92,7 @@ export function TextPanel({ onAdd, onPreview, theme }: { onAdd: (p: DropPayload)
   );
 }
 
-export function PhotosPanel({ eventId, photos, onAdd, onPreview, onUploaded }: { eventId: string; photos: string[]; onAdd: (p: DropPayload) => void; onPreview: (p: DropPayload | null) => void; onUploaded: (url: string) => void }) {
+export function PhotosPanel({ eventId, photos, eventPhotos, onOpenData, onAdd, onPreview, onUploaded }: { eventId: string; photos: string[]; eventPhotos: { src: string; label: string }[]; onOpenData: () => void; onAdd: (p: DropPayload) => void; onPreview: (p: DropPayload | null) => void; onUploaded: (url: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   async function upload(files: FileList | null) {
@@ -114,8 +114,25 @@ export function PhotosPanel({ eventId, photos, onAdd, onPreview, onUploaded }: {
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <ImagePlus size={16} aria-hidden />} {busy ? "Mengunggah..." : "Unggah foto"}
       </button>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => upload(e.target.files)} />
-      <p className="text-xs text-slate-500">Foto otomatis dikompres agar undangan ringan. Setelah ditambahkan, pilih bentuk bingkai (bulat, lengkung, hati) di panel kanan.</p>
-      {photos.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">Belum ada foto. Unggah foto pasangan, prewedding, atau gambar lain.</p> : (
+      <p className="text-xs text-slate-500">Klik foto untuk menaruhnya di halaman, lalu pilih bentuk bingkai (bulat, lengkung, hati) di panel kanan. Foto otomatis dikompres.</p>
+      <section className="grid gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Foto acara</p>
+        <p className="text-xs text-slate-500">Sampul, foto mempelai, dan galeri dari tab Data. Galeri juga tampil di widget Galeri, sampul bisa dipakai di layar Pembuka.</p>
+        {eventPhotos.length === 0 ? (
+          <button type="button" onClick={onOpenData} className="btn-secondary !min-h-10 text-sm">Isi foto sampul & galeri di tab Data</button>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {eventPhotos.map((p) => (
+              <Item key={p.src} payload={{ kind: "image", src: p.src }} onAdd={onAdd} onPreview={onPreview} label={p.label} className="relative aspect-square overflow-hidden p-0">
+                <img src={p.src} alt="" className="h-full w-full rounded-xl object-cover" loading="lazy" />
+                <span className="absolute inset-x-1 bottom-1 truncate rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white">{p.label}</span>
+              </Item>
+            ))}
+          </div>
+        )}
+      </section>
+      <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Unggahan desain</p>
+      {photos.length === 0 ? <p className="py-3 text-center text-sm text-slate-500">Belum ada. Unggah gambar tambahan khusus desain ini (tekstur, ilustrasi, foto lain).</p> : (
         <div className="grid grid-cols-2 gap-2">
           {photos.map((src) => (
             <Item key={src} payload={{ kind: "image", src }} onAdd={onAdd} onPreview={onPreview} label="Foto" className="aspect-square overflow-hidden p-0">
@@ -277,6 +294,9 @@ export function OpeningPanel({ opening, onChange, onTry }: { opening?: Opening; 
             <label className="flex items-center justify-between">Warna aksen<input type="color" value={o.color2} onChange={(e) => onChange({ ...o, color2: e.target.value })} className="h-8 w-12 cursor-pointer rounded border" /></label>
             <label className="flex items-center justify-between">Warna teks<input type="color" value={o.ink} onChange={(e) => onChange({ ...o, ink: e.target.value })} className="h-8 w-12 cursor-pointer rounded border" /></label>
           </section>
+          <label className="flex items-center justify-between gap-3 text-sm">Tampilkan foto sampul
+            <input type="checkbox" checked={o.photo} onChange={(e) => onChange({ ...o, photo: e.target.checked })} className="h-5 w-5 accent-amber-600" />
+          </label>
           <label className="grid gap-1 text-sm">Judul<input value={o.title} maxLength={120} onChange={(e) => onChange({ ...o, title: e.target.value })} className="field" /></label>
           <label className="grid gap-1 text-sm">Tulisan tombol<input value={o.button} maxLength={40} onChange={(e) => onChange({ ...o, button: e.target.value })} className="field" /></label>
           {o.preset !== "gunungan" && (

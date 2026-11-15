@@ -99,6 +99,7 @@ model Event {
   // Desain bebas ala kanvas (Javiera Studio). Bila terisi, undangan publik memakai renderer kanvas.
   canvas Json?
   canvasDraft Json?
+  studioPhotos String[] @default([])
   invitationDraft Json?
   waTemplate String?
   waFallbackPhone String?
@@ -476,4 +477,16 @@ model EventSection {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([eventId, sortOrder])
+}
+
+/// Desain undangan Javiera Studio yang disimpan sebagai tema untuk dipakai ulang di acara lain.
+model InvitationDesign {
+  id          String   @id @default(cuid())
+  name        String
+  doc         Json
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([updatedAt])
 }

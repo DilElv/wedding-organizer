@@ -18,7 +18,7 @@ export default async function InvitationTab({ params }: { params: Promise<{ id: 
   if (!event) notFound();
 
   const raw = event.canvasDraft ?? event.canvas;
-  const photos = [...new Set([event.coverImage, event.groomPhoto, event.bridePhoto, ...event.galleryImages].filter((x): x is string => Boolean(x)))];
+  const photos = [...event.studioPhotos].reverse();
   return (
     <StudioEditor
       eventId={event.id}

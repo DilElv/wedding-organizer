@@ -127,9 +127,9 @@ function Decor({ o }: { o: Opening }) {
   }
 }
 
-type Props = { opening: Opening; vars: TextVars; titleFont: string; onOpen?: () => void; onDone?: () => void };
+type Props = { opening: Opening; vars: TextVars; titleFont: string; cover?: string | null; onOpen?: () => void; onDone?: () => void };
 
-export function OpeningScreen({ opening: o, vars, titleFont, onOpen, onDone }: Props) {
+export function OpeningScreen({ opening: o, vars, titleFont, cover, onOpen, onDone }: Props) {
   const [phase, setPhase] = useState<"closed" | "open" | "gone">("closed");
 
   // Halaman tidak bisa digulir sampai undangan dibuka.
@@ -156,7 +156,12 @@ export function OpeningScreen({ opening: o, vars, titleFont, onOpen, onDone }: P
       <div className="relative h-[100dvh] w-full max-w-[430px] overflow-hidden" style={{ containerType: "inline-size", ["--u" as string]: `calc(100cqw / ${BASE_W})` } as CSSProperties}>
         <Decor o={o} />
         <div className={`op-content absolute inset-x-0 z-[2] flex flex-col items-center px-[calc(28*var(--u))] text-center ${env ? "top-[9%]" : "top-1/2 -translate-y-1/2"}`} style={{ color: ink }}>
-          {o.asset && o.preset !== "gunungan" && <Ornament id={o.asset} c1={o.color2} c2={light ? shade(o.color2, -0.3) : shade(o.color2, 0.4)} size={env ? 110 : 150} />}
+          {o.photo && cover && (
+            <div className="overflow-hidden border-[calc(3*var(--u))] shadow-xl" style={{ width: u(env ? 120 : 170), height: u(env ? 150 : 220), borderRadius: `${u(100)} ${u(100)} ${u(14)} ${u(14)}`, borderColor: o.color2 }}>
+              <img src={cover} alt="" className="h-full w-full object-cover" />
+            </div>
+          )}
+          {!(o.photo && cover) && o.asset && o.preset !== "gunungan" && <Ornament id={o.asset} c1={o.color2} c2={light ? shade(o.color2, -0.3) : shade(o.color2, 0.4)} size={env ? 110 : 150} />}
           <p className="mt-[calc(18*var(--u))] text-[calc(12*var(--u))] uppercase tracking-[.3em] opacity-80">The Wedding of</p>
           <h1 className="mt-[calc(8*var(--u))] text-[calc(44*var(--u))] leading-[1.1]" style={{ fontFamily: `"${titleFont}", cursive` }}>{fillText(o.title, vars)}</h1>
           <p className="mt-[calc(22*var(--u))] text-[calc(12*var(--u))] opacity-80">Kepada Yth. Bapak/Ibu/Saudara/i</p>

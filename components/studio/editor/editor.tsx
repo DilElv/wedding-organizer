@@ -4,9 +4,8 @@
 // tengah = halaman seukuran HP, kanan = pengaturan elemen terpilih. Di layar sempit panel menjadi lembar bawah.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import Link from "next/link";
 import {
-  ArrowDown, ArrowUp, Check, DoorOpen, ClipboardList, Play, CopyPlus, Eye, Flower2, Image as ImageIcon, LayoutGrid, Loader2, Palette, Plus, Redo2, Rocket, Shapes, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
+  ArrowDown, ArrowUp, Check, DoorOpen, LayoutTemplate, ClipboardList, Play, CopyPlus, Eye, Flower2, Image as ImageIcon, LayoutGrid, Loader2, Palette, Plus, Redo2, Rocket, Shapes, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ASSET_MAP } from "../assets";
@@ -15,20 +14,24 @@ import { studioFontsHref, themeVars, makeVars } from "../render";
 import { saveCanvas } from "@/app/(dashboard)/events/canvas-actions";
 import { BASE_H, BASE_W, TRANSITIONS, newId, type Background, type Doc, type El, type Page, type Theme, type WidgetKind } from "@/lib/canvas/schema";
 import { starterDoc } from "@/lib/canvas/starter";
+import { applyTheme } from "@/lib/canvas/recolor";
+import { sanitizeDoc } from "@/lib/canvas/schema";
 import type { InvitationEvent } from "@/components/invitation/types";
 import { useHistory } from "./use-history";
 import { Stage, type DropPayload, type Preview } from "./stage";
 import { AssetsPanel, BackgroundPanel, OpeningPanel, PhotosPanel, TextPanel, ThemePanel, WidgetsPanel } from "./panels";
 import { OpeningScreen } from "../opening";
+import { DesignsPanel } from "./designs";
 import { Inspector } from "./inspector";
 import { TEXT_PRESETS } from "./presets";
 import { EventDataEditor, type EventData } from "@/components/admin/invite/event-data";
 import type { EnvelopeRow, StoryRow } from "@/app/(dashboard)/events/data-actions";
 
-type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "pembuka" | "data";
+type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "pembuka" | "data" | "desain";
 const TABS: { id: Tab; label: string; icon: typeof Flower2 }[] = [
   { id: "elemen", label: "Elemen", icon: Flower2 }, { id: "teks", label: "Teks", icon: Type }, { id: "foto", label: "Foto", icon: ImageIcon },
   { id: "latar", label: "Latar", icon: Palette }, { id: "widget", label: "Widget", icon: LayoutGrid }, { id: "tema", label: "Tema", icon: Shapes },
+  { id: "desain", label: "Desain", icon: LayoutTemplate },
   { id: "pembuka", label: "Pembuka", icon: DoorOpen },
   { id: "data", label: "Data", icon: ClipboardList },
 ];
@@ -72,7 +75,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   const { doc, set, live, commit, undo, redo, canUndo, canRedo } = useHistory<Doc>(startDoc);
   const [pageId, setPageId] = useState(startDoc.pages[0]?.id ?? "");
   const [sel, setSel] = useState<string[]>([]);
-  const [tab, setTab] = useState<Tab>("elemen");
+  const [tab, setTab] = useState<Tab>(initial ? "elemen" : "desain");
   const [sheet, setSheet] = useState(false);
   const [editingText, setEditingText] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview>(null);
@@ -92,6 +95,13 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     if (lastDoc.current && lastDoc.current !== doc) setPlaying(null);
     lastDoc.current = doc;
   }, [doc]);
+  // Foto dari tab Data (sampul, mempelai, galeri) langsung bisa dipakai di kanvas tanpa unggah ulang.
+  const eventPhotos = useMemo(() => [
+    ...(event.coverImage ? [{ src: event.coverImage, label: "Sampul" }] : []),
+    ...(event.groomPhoto ? [{ src: event.groomPhoto, label: "Mempelai pria" }] : []),
+    ...(event.bridePhoto ? [{ src: event.bridePhoto, label: "Mempelai wanita" }] : []),
+    ...event.galleryImages.map((src, i) => ({ src, label: `Galeri ${i + 1}` })),
+  ], [event.coverImage, event.groomPhoto, event.bridePhoto, event.galleryImages]);
   const page = doc.pages.find((p) => p.id === pageId) ?? doc.pages[0];
   const selected = sel.length === 1 ? page?.els.find((e) => e.id === sel[0]) : undefined;
   const ctx = useMemo(() => ({ event, guest: null, editing: true }), [event]);
@@ -126,6 +136,16 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [save]);
+
+  // Keluar: simpan draf yang belum tersimpan dulu, lalu kembali ke dashboard admin (navigasi penuh, lepas dari layar penuh editor).
+  const exit = async () => {
+    if (save === "dirty" || save === "error") {
+      setSave("saving");
+      const r = await saveCanvas(eventId, doc, false);
+      if (!r.ok && !window.confirm("Draf gagal disimpan. Tetap keluar?")) { setSave("error"); return; }
+    }
+    window.location.assign("/dashboard");
+  };
 
   const publish = async () => {
     setSave("saving");
@@ -255,7 +275,13 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   };
   const setPageHeight = (h: number) => live((d) => mapPage(d, pageId, (p) => ({ ...p, h })));
   const setBg = (bg: Background) => set((d) => mapPage(d, pageId, (p) => ({ ...p, bg })));
-  const setTheme = (patch: Partial<Theme>) => set((d) => ({ ...d, theme: { ...d.theme, ...patch } }));
+  const setTheme = (patch: Partial<Theme>) => set((d) => applyTheme(d, patch));
+  const applyDesign = (raw: unknown, name: string) => {
+    if (!window.confirm(`Ganti desain sekarang dengan "${name}"? Bisa dibatalkan dengan Undo (Ctrl+Z).`)) return;
+    const next = sanitizeDoc(JSON.parse(JSON.stringify(raw)));
+    set(next); setPageId(next.pages[0].id); setSel([]);
+    toast.success(`Desain "${name}" dipakai. Ubah teks, warna, dan foto sesuai acara.`);
+  };
   const resetStarter = () => {
     if (!window.confirm("Ganti seluruh desain dengan desain awal? Bisa dibatalkan dengan Undo.")) return;
     const s = starterDoc(doc.theme);
@@ -267,10 +293,11 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     <>
       {tab === "elemen" && <AssetsPanel onAdd={(p) => add(p)} onPreview={previewFor} />}
       {tab === "teks" && <TextPanel onAdd={(p) => add(p)} onPreview={previewFor} theme={doc.theme} />}
-      {tab === "foto" && <PhotosPanel eventId={eventId} photos={photos} onAdd={(p) => add(p)} onPreview={previewFor} onUploaded={(url) => setPhotos((list) => [url, ...list.filter((x) => x !== url)])} />}
-      {tab === "latar" && page && <BackgroundPanel current={page.bg} photos={photos} onPick={setBg} onPreview={(bg) => setPreview(bg ? { pageId: page.id, bg } : null)} />}
+      {tab === "foto" && <PhotosPanel eventId={eventId} photos={photos} eventPhotos={eventPhotos} onOpenData={() => setTab("data")} onAdd={(p) => add(p)} onPreview={previewFor} onUploaded={(url) => setPhotos((list) => [url, ...list.filter((x) => x !== url)])} />}
+      {tab === "latar" && page && <BackgroundPanel current={page.bg} photos={[...eventPhotos.map((p) => p.src), ...photos]} onPick={setBg} onPreview={(bg) => setPreview(bg ? { pageId: page.id, bg } : null)} />}
       {tab === "widget" && <WidgetsPanel onAdd={(p) => add(p)} onPreview={previewFor} />}
       {tab === "tema" && <ThemePanel doc={doc} onTheme={setTheme} />}
+      {tab === "desain" && <DesignsPanel doc={doc} vars={vars} ctx={ctx} onApply={applyDesign} />}
       {tab === "pembuka" && <OpeningPanel opening={doc.opening} onChange={(o) => set((d) => ({ ...d, opening: o }))} onTry={() => setTryOpening((n) => n + 1)} />}
       {/* Tetap terpasang agar isian yang sedang diketik tidak hilang saat pindah tab. */}
       <div hidden={tab !== "data"}>
@@ -285,12 +312,12 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-100 text-slate-800" style={themeVars(doc.theme) as CSSProperties} data-lenis-prevent>
       {fonts && <link rel="stylesheet" href={fonts} />}
       {tryOpening > 0 && doc.opening && doc.opening.preset !== "none" && (
-        <OpeningScreen key={tryOpening} opening={doc.opening} vars={vars} titleFont={doc.theme.script} onDone={() => setTryOpening(0)} />
+        <OpeningScreen key={tryOpening} opening={doc.opening} vars={vars} titleFont={doc.theme.script} cover={event.coverImage} onDone={() => setTryOpening(0)} />
       )}
 
       {/* Bilah atas */}
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3">
-        <Link href={`/events/${eventId}`} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Kembali ke proyek"><X size={18} /></Link>
+        <button type="button" onClick={exit} className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-600 hover:bg-slate-100" aria-label="Keluar ke dashboard"><X size={18} /> <span className="hidden sm:inline">Keluar</span></button>
         <p className="hidden truncate text-sm font-bold sm:block">Javiera Studio <span className="font-normal text-slate-400">· {event.groomName} & {event.brideName}</span></p>
         <div className="ml-auto flex items-center gap-1">
           <button type="button" onClick={undo} disabled={!canUndo} title="Urungkan (Ctrl+Z)" aria-label="Urungkan" className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100 disabled:opacity-30"><Undo2 size={18} /></button>
