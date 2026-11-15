@@ -56,7 +56,10 @@ export function SiteFooter({ site }: { site: SiteData }) {
           </div>
         </div>
 
-        <p className="border-t border-white/10 pt-6 text-sm text-pearl/45">© {new Date().getFullYear()} {site.brandName}</p>
+        <div className="flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-pearl/45 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} {site.brandName} · Platform oleh <a href="https://bikinsaas.com" target="_blank" rel="noopener" className="underline-offset-2 hover:text-pearl/80 hover:underline">bikinsaas.com</a></p>
+          <a href="https://bikinsaas.com" target="_blank" rel="noopener" className="text-xs text-pearl/35 transition hover:text-pearl/70">Made with bikinsaas.com</a>
+        </div>
       </div>
     </footer>
   );
