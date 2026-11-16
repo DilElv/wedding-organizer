@@ -43,7 +43,7 @@ export function guestWhere(eventId: string, f: GuestFilters): Prisma.GuestWhereI
   if (f.rsvp) and.push({ rsvp: f.rsvp });
   if (f.source) and.push({ source: f.source });
   if (f.checkin === "yes") and.push({ checkin: { isNot: null } });
-  if (f.checkin === "no") and.push({ checkin: null });
+  if (f.checkin === "no") and.push({ rsvp: "ATTENDING", checkin: null });
   if (f.wa === "unsent") and.push({ waSentAt: null, phone: { not: null }, NOT: { phone: "" } });
   if (f.wa === "sent") and.push({ waSentAt: { not: null } });
   if (f.wa === "nophone") and.push({ OR: [{ phone: null }, { phone: "" }] });

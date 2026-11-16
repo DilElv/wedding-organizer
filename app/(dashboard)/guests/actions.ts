@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import * as XLSX from "xlsx";
 import { prisma } from "@/lib/prisma";
-import { requireSession } from "@/lib/access";
+import { canAccessEvent, requireSession } from "@/lib/access";
 import { guestSchema, guestUpdateSchema } from "@/lib/validation";
 import { normalizePhone } from "@/lib/whatsapp";
 
@@ -35,16 +35,22 @@ export async function updateGuest(form: FormData) {
     category: form.get("category") || undefined, pax: form.get("pax") || 1, rsvp: form.get("rsvp") || "PENDING",
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Data tamu tidak valid.");
-  const current = await prisma.guest.findUnique({ where: { id: parsed.data.guestId }, select: { rsvp: true, respondedAt: true, eventId: true } });
+  const current = await prisma.guest.findUnique({ where: { id: parsed.data.guestId }, select: { rsvp: true, respondedAt: true, eventId: true, checkin: { select: { id: true } } } });
   if (!current) throw new Error("Tamu tidak ditemukan.");
   const changed = current.rsvp !== parsed.data.rsvp;
-  await prisma.guest.update({
+  // Tamu yang sudah check-in lalu diubah menjadi tidak hadir/menunggu dianggap salah catat: check-in ikut dibatalkan
+  // supaya Sudah check-in dan Total pax tidak menghitung orang yang tidak datang.
+  const dropCheckin = parsed.data.rsvp !== "ATTENDING" && current.checkin;
+  await prisma.$transaction(async (tx) => {
+  if (dropCheckin) await tx.checkin.delete({ where: { id: current.checkin!.id } });
+  await tx.guest.update({
     where: { id: parsed.data.guestId },
     data: {
       name: parsed.data.name, phone: parsed.data.phone || null, category: parsed.data.category || null, pax: parsed.data.pax, rsvp: parsed.data.rsvp,
       // Mengubah status secara manual dianggap sebagai jawaban baru; kembali ke Menunggu menghapus waktu jawabannya.
       respondedAt: parsed.data.rsvp === "PENDING" ? null : changed || !current.respondedAt ? new Date() : current.respondedAt,
     },
+  });
   });
   refresh(current.eventId);
 }
@@ -59,11 +65,13 @@ export async function deleteGuest(form: FormData) {
   refresh(guest.eventId);
 }
 
+// Batalkan check-in yang salah input. Boleh dilakukan admin dan petugas (usher) yang ditugaskan di acara itu.
 export async function undoCheckin(form: FormData) {
-  await admin();
+  const user = await requireSession();
   const guestId = String(form.get("guestId") || "");
   const checkin = await prisma.checkin.findUnique({ where: { guestId }, select: { id: true, eventId: true } });
   if (!checkin) throw new Error("Tamu ini belum check-in.");
+  if (!(await canAccessEvent(user.id, user.role, checkin.eventId))) throw new Error("Akses event ditolak.");
   await prisma.checkin.delete({ where: { id: checkin.id } });
   refresh(checkin.eventId);
 }
@@ -83,7 +91,11 @@ export async function bulkGuests(eventId: string, ids: string[], action: "delete
       const skipped = selected.length - result.count;
       return { ok: true, message: `${result.count} tamu dihapus${skipped ? `, ${skipped} dilewati karena sudah check-in` : ""}.` };
     }
-    const result = await prisma.guest.updateMany({ where, data: { rsvp: action, respondedAt: action === "PENDING" ? null : new Date() } });
+    // Status selain Hadir membatalkan check-in tamu terpilih, sama seperti ubah satu per satu.
+    const [, result] = await prisma.$transaction([
+      prisma.checkin.deleteMany({ where: action === "ATTENDING" ? { id: "-" } : { guestId: { in: selected }, eventId } }),
+      prisma.guest.updateMany({ where, data: { rsvp: action, respondedAt: action === "PENDING" ? null : new Date() } }),
+    ]);
     refresh(eventId);
     return { ok: true, message: `${result.count} tamu diperbarui.` };
   } catch (error) {

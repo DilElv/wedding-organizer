@@ -48,28 +48,13 @@ export default async function GuestbookTab({ params, searchParams }: { params: P
   const base = `/events/${id}/guestbook`;
   const activeFilters = [f.rsvp, f.source, f.checkin, f.wa, f.category, f.from, f.to].filter(Boolean).length;
   const exportQuery = filterQuery({ ...f, page: 1 }, {});
-  const quick: [string, string, number, Partial<GuestFilters>][] = [
-    ["Semua", "", stats.total, { rsvp: "", checkin: "" }], ["Hadir", "text-emerald-700", stats.attending, { rsvp: "ATTENDING", checkin: "" }],
-    ["Tidak hadir", "text-rose-700", stats.declined, { rsvp: "DECLINED", checkin: "" }], ["Menunggu", "", stats.pending, { rsvp: "PENDING", checkin: "" }],
-    ["Sudah check-in", "text-gold-deep", stats.checkedIn, { rsvp: "", checkin: "yes" }], ["Belum check-in", "", stats.total - stats.checkedIn, { rsvp: "", checkin: "no" }],
-  ];
+  // Kartu angka sekaligus filter cepat; kartu aktif bila filter status sama persis.
+  const activeCard = f.rsvp && !f.checkin ? `rsvp=${f.rsvp}` : f.checkin && !f.rsvp ? `checkin=${f.checkin}` : !f.rsvp && !f.checkin ? "" : "-";
 
   return (
     <div className="grid min-w-0 gap-5 [&>*]:min-w-0">
-      <GuestStatGrid stats={stats} base={base} />
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div role="group" aria-label="Filter cepat" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-          {quick.map(([label, tone, value, patch]) => {
-            const on = (patch.rsvp ?? "") === f.rsvp && (patch.checkin ?? "") === f.checkin;
-            return (
-              <Link key={label} href={`${base}?${filterQuery({ ...f, ...patch, page: 1 } as GuestFilters)}`} aria-current={on ? "true" : undefined}
-                className={`flex min-h-12 shrink-0 flex-col justify-center rounded-xl border px-4 transition-colors ${on ? "border-ink bg-ink text-pearl" : "bg-white hover:border-gold"}`}>
-                <span className={`text-lg font-bold leading-tight tabular-nums ${on ? "" : tone}`}>{value.toLocaleString("id-ID")}</span>
-                <span className={`mt-1 text-xs ${on ? "text-pearl/70" : "text-slate-500"}`}>{label}</span>
-              </Link>
-            );
-          })}
-        </div>
+      <GuestStatGrid stats={stats} base={base} active={activeCard} />
+      <div className="flex flex-wrap items-start justify-end gap-4">
         <GuestTools eventId={id} admin={admin} query={exportQuery} wa={wa} />
       </div>
 

@@ -67,7 +67,8 @@ export default async function EventOverview({ params }: { params: Promise<{ id: 
                 { label: "Tidak hadir", value: declined, color: "#e11d48" },
                 { label: "Belum menjawab", value: pending, color: "#cbd5e1" },
               ]} />
-              <div className="mt-6 border-t pt-5"><Progress value={checkedIn} total={attending} label="Tamu yang sudah datang" /></div>
+              <div className="mt-6 border-t pt-5"><Progress value={checkedIn} total={attending} label="Tamu hadir yang sudah datang" />
+              <p className="mt-2 text-xs text-slate-500">{stats.paxIn.toLocaleString("id-ID")} orang sudah masuk · {stats.notCheckedIn.toLocaleString("id-ID")} tamu hadir belum check-in</p></div>
             </>
           )}
         </Panel>

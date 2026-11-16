@@ -5,6 +5,7 @@ import autoTable from "jspdf-autotable";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { canAccessEvent } from "@/lib/access";
+import { getGuestStats } from "@/lib/guest-stats";
 import { guestOrder, guestWhere, parseGuestFilters, rsvpLabel, sourceLabel } from "@/lib/guestbook";
 
 export const runtime = "nodejs";
@@ -29,16 +30,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const format = ["xlsx", "csv", "pdf"].includes(url.searchParams.get("format") || "") ? url.searchParams.get("format")! : "xlsx";
   const filters = parseGuestFilters(Object.fromEntries(url.searchParams));
   const where = guestWhere(id, filters);
-  const [guests, totals] = await Promise.all([
+  const [guests, stats] = await Promise.all([
     prisma.guest.findMany({ where, orderBy: guestOrder(filters), take: 5000, include: { checkin: true } }),
-    prisma.guest.groupBy({ by: ["rsvp"], where: { eventId: id }, _count: { _all: true } }),
+    getGuestStats(id),
   ]);
-  const count = (status: "ATTENDING" | "DECLINED" | "PENDING") => totals.find((t) => t.rsvp === status)?._count._all ?? 0;
-  const checkedIn = await prisma.checkin.count({ where: { eventId: id } });
+  // Ringkasan sama persis dengan kartu di dashboard guestbook.
+  const summary: [string, number][] = [
+    ["Total undangan", stats.total], ["Total hadir", stats.attending], ["Total tidak hadir", stats.declined], ["Total menunggu", stats.pending],
+    ["Total sudah check-in", stats.checkedIn], ["Total belum check-in", stats.notCheckedIn], ["Total pax", stats.paxIn],
+  ];
   const filtered = Boolean(filters.q || filters.rsvp || filters.source || filters.checkin || filters.category || filters.from || filters.to);
 
-  const head = ["No", "Nama", "WhatsApp", "Keterangan", "Orang", "Status RSVP", "Sumber", "Waktu RSVP", "Check-in"];
-  const body = guests.map((g, i) => [i + 1, g.name, g.phone || "", g.category || "", g.pax, rsvpLabel[g.rsvp], sourceLabel[g.source], stamp(g.respondedAt), g.checkin ? stamp(g.checkin.checkedInAt) : ""]);
+  const head = ["No", "Nama", "WhatsApp", "Keterangan", "Orang", "Status RSVP", "Sumber", "Waktu RSVP", "Check-in", "Pax datang"];
+  const body = guests.map((g, i) => [i + 1, g.name, g.phone || "", g.category || "", g.pax, rsvpLabel[g.rsvp], sourceLabel[g.source], stamp(g.respondedAt), g.checkin ? stamp(g.checkin.checkedInAt) : "", g.checkin ? g.pax : ""]);
   const base = `guestbook-${event.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40) || "proyek"}`;
 
   if (format === "pdf") {
@@ -59,8 +63,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     doc.setFontSize(8.5);
     doc.text(`Dicetak ${stamp(new Date())}${filtered ? "  |  Sebagian data (filter aktif)" : ""}`, width - 14, 25.5, { align: "right" });
 
-    const summary: [string, number][] = [["Total tamu", count("ATTENDING") + count("DECLINED") + count("PENDING")], ["Hadir", count("ATTENDING")], ["Tidak hadir", count("DECLINED")], ["Menunggu", count("PENDING")], ["Sudah check-in", checkedIn]];
-    const boxW = (width - 28 - 4 * 4) / 5;
+    const boxW = (width - 28 - 4 * (summary.length - 1)) / summary.length;
     summary.forEach(([label, value], i) => {
       const x = 14 + i * (boxW + 4);
       doc.setDrawColor(...GOLD);
@@ -73,7 +76,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
       doc.setTextColor(100, 100, 100);
-      doc.text(label, x + 4, 47.5);
+      doc.text(label.replace(/^Total /, ""), x + 4, 47.5);
     });
 
     autoTable(doc, {
@@ -109,8 +112,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return new NextResponse(doc.output("arraybuffer"), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${base}.pdf"`, "Cache-Control": "no-store" } });
   }
 
-  const sheet = XLSX.utils.aoa_to_sheet([head, ...body]);
-  sheet["!cols"] = [{ wch: 5 }, { wch: 30 }, { wch: 16 }, { wch: 18 }, { wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 18 }];
+  const sheet = XLSX.utils.aoa_to_sheet([[`Guestbook ${event.title}`], ...summary, [], head, ...body]);
+  sheet["!cols"] = [{ wch: 22 }, { wch: 30 }, { wch: 16 }, { wch: 18 }, { wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 11 }];
   if (format === "csv") {
     return new NextResponse("﻿" + XLSX.utils.sheet_to_csv(sheet), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${base}.csv"`, "Cache-Control": "no-store" } });
   }

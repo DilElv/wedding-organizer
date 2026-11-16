@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Camera, UserCheck, Users, UsersRound, CameraOff, CheckCircle2, Loader2, Search, UserPlus, Volume2, VolumeX, XCircle } from "lucide-react";
+import { cancelCheckin, setArrivedPax } from "./actions";
+import { AlertTriangle, Minus, Plus, Undo2, Camera, UserCheck, Users, UsersRound, CameraOff, CheckCircle2, Loader2, Search, UserPlus, Volume2, VolumeX, XCircle } from "lucide-react";
 
 type EventOption = { id: string; title: string };
 type Live = {
-  total: number; attending: number; declined: number; pending: number; checkedIn: number; paxExpected: number; paxIn: number; paxAll: number;
+  total: number; attending: number; declined: number; pending: number; checkedIn: number; notCheckedIn: number; paxExpected: number; paxIn: number; paxAll: number;
   categories: { name: string; guests: number; checkedIn: number; paxIn: number }[];
   recent: { id: string; guestId: string; name: string; pax: number; category: string | null; at: string }[];
 };
@@ -98,8 +99,24 @@ export function CheckinClient({ events }: { events: EventOption[] }) {
     }
   }, [eventId, beep, refresh]);
 
-  // Target kedatangan: tamu yang konfirmasi hadir; bila belum ada RSVP, seluruh undangan.
-  const guestTarget = live ? live.attending || live.total : 0;
+  // Redo: batalkan check-in yang salah input. Total pax ikut berkurang.
+  const undo = useCallback(async (guestId: string, name: string) => {
+    if (!window.confirm(`Batalkan check-in ${name}? Tamu kembali ke Belum check-in.`)) return;
+    const res = await cancelCheckin(guestId);
+    if (res.ok) { toast.success(res.message); setResult((r) => (r && r.kind !== "error" && r.detail.id === guestId ? null : r)); }
+    else toast.error(res.message);
+    void refresh();
+  }, [refresh]);
+
+  const updatePax = useCallback(async (guestId: string, pax: number) => {
+    const res = await setArrivedPax(guestId, pax);
+    if (res.ok) setResult((r) => (r && r.kind !== "error" && r.detail.id === guestId ? { ...r, detail: { ...r.detail, pax } } as Result : r));
+    else toast.error(res.message);
+    void refresh();
+  }, [refresh]);
+
+  // Target kedatangan: tamu yang konfirmasi hadir.
+  const guestTarget = live ? live.attending : 0;
   const paxTarget = live ? live.paxExpected || live.paxAll : 0;
 
   return (
@@ -119,15 +136,15 @@ export function CheckinClient({ events }: { events: EventOption[] }) {
           </div>
         </div>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
-          <Meter icon={UserCheck} label="Tamu sudah check-in" hint="Jumlah undangan (QR) yang sudah masuk" value={live?.checkedIn} target={guestTarget} targetLabel={live?.attending ? "konfirmasi hadir" : "undangan"} />
+          <Meter icon={UserCheck} label="Tamu sudah check-in" hint="Jumlah undangan (QR) yang sudah masuk" value={live?.checkedIn} target={guestTarget} targetLabel="konfirmasi hadir" />
           <Meter icon={UsersRound} label="Total pax masuk" hint="Jumlah orang yang masuk, termasuk yang dibawa tiap tamu" value={live?.paxIn} target={paxTarget} targetLabel="orang ditargetkan" />
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-slate-200 sm:grid-cols-3 lg:grid-cols-6">
-          <Small label="Total tamu" value={live?.total} />
+          <Small label="Semua undangan" value={live?.total} />
           <Small label="Hadir (RSVP)" value={live?.attending} tone="text-emerald-700" />
           <Small label="Tidak hadir" value={live?.declined} tone="text-rose-700" />
           <Small label="Menunggu" value={live?.pending} />
-          <Small label="Belum datang" value={live ? Math.max(0, guestTarget - live.checkedIn) : undefined} tone="text-amber-700" />
+          <Small label="Belum check-in" value={live?.notCheckedIn} tone="text-amber-700" />
           <Small label="Sisa pax" value={live ? Math.max(0, paxTarget - live.paxIn) : undefined} />
         </dl>
         {live && live.categories.length > 1 && (
@@ -149,13 +166,13 @@ export function CheckinClient({ events }: { events: EventOption[] }) {
       <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
         <div className="grid content-start gap-5">
           <Scanner active={Boolean(eventId)} onCode={(code) => submit({ token: code })} />
-          <ResultCard result={result} busy={busy} onConfirm={(payload) => submit({ ...payload, force: true })} onClear={() => setResult(null)} />
+          <ResultCard result={result} busy={busy} onConfirm={(payload) => submit({ ...payload, force: true })} onClear={() => setResult(null)} onUndo={undo} onPax={updatePax} />
           <ResultPopup key={popup} show={popup > 0} result={result} onConfirm={(payload) => submit({ ...payload, force: true })} onClose={closePopup} />
         </div>
         <div className="grid content-start gap-5">
           <ManualSearch eventId={eventId} onPick={(id) => submit({ guestId: id })} />
           <WalkIn onAdd={(name, pax) => submit({ walkIn: { name, pax } })} disabled={busy} />
-          <Recent items={live?.recent ?? []} />
+          <Recent items={live?.recent ?? []} onUndo={undo} />
         </div>
       </div>
     </div>
@@ -243,7 +260,7 @@ function ResultPopup({ show, result, onConfirm, onClose }: { show: boolean; resu
   );
 }
 
-function ResultCard({ result, busy, onConfirm, onClear }: { result: Result | null; busy: boolean; onConfirm: (payload: Payload) => void; onClear: () => void }) {
+function ResultCard({ result, busy, onConfirm, onClear, onUndo, onPax }: { result: Result | null; busy: boolean; onConfirm: (payload: Payload) => void; onClear: () => void; onUndo: (guestId: string, name: string) => void; onPax: (guestId: string, pax: number) => void }) {
   if (busy) return <div className="card grid min-h-44 place-items-center p-6 text-slate-500" role="status"><Loader2 className="animate-spin" /> <span className="sr-only">Memeriksa</span></div>;
   if (!result) return <div className="card grid min-h-44 place-items-center border-dashed p-6 text-center text-slate-400"><p>Hasil scan tampil di sini.<br /><span className="text-sm">Arahkan QR tamu ke kamera atau cari namanya.</span></p></div>;
   const tones = {
@@ -269,6 +286,17 @@ function ResultCard({ result, busy, onConfirm, onClear }: { result: Result | nul
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="button" onClick={() => onConfirm(result.payload)} className="btn-primary !min-h-12 flex-1">Tetap check-in, ubah jadi hadir</button>
           <button type="button" onClick={onClear} className="btn-secondary !min-h-12">Batal</button>
+        </div>
+      )}
+      {(result.kind === "ok" || result.kind === "dup") && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-current/15 pt-4">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold">Orang datang</span>
+            <button type="button" aria-label="Kurangi" disabled={result.detail.pax <= 1} onClick={() => onPax(result.detail.id, result.detail.pax - 1)} className="grid h-11 w-11 place-items-center rounded-xl border bg-white text-ink disabled:opacity-40"><Minus size={17} /></button>
+            <span className="min-w-8 text-center text-xl font-bold tabular-nums" aria-live="polite">{result.detail.pax}</span>
+            <button type="button" aria-label="Tambah" disabled={result.detail.pax >= 50} onClick={() => onPax(result.detail.id, result.detail.pax + 1)} className="grid h-11 w-11 place-items-center rounded-xl border bg-white text-ink disabled:opacity-40"><Plus size={17} /></button>
+          </div>
+          <button type="button" onClick={() => onUndo(result.detail.id, result.detail.name)} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-2 hover:underline"><Undo2 size={16} /> Batalkan check-in</button>
         </div>
       )}
     </div>
@@ -435,7 +463,7 @@ function WalkIn({ onAdd, disabled }: { onAdd: (name: string, pax: number) => voi
   );
 }
 
-function Recent({ items }: { items: Live["recent"] }) {
+function Recent({ items, onUndo }: { items: Live["recent"]; onUndo: (guestId: string, name: string) => void }) {
   return (
     <section className="card p-4 sm:p-5" aria-label="Check-in terbaru">
       <h3 className="font-bold">Baru masuk</h3>
@@ -444,7 +472,10 @@ function Recent({ items }: { items: Live["recent"] }) {
           {items.map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
               <span className="min-w-0"><span className="block truncate font-medium">{item.name}</span><span className="block text-xs text-slate-500"><span className="font-semibold text-slate-700">{item.pax} pax</span>{item.category ? ` · ${item.category}` : ""}</span></span>
-              <span className="shrink-0 text-xs tabular-nums text-slate-500">{time(item.at)}</span>
+              <span className="flex shrink-0 items-center gap-1">
+                <span className="text-xs tabular-nums text-slate-500">{time(item.at)}</span>
+                <button type="button" onClick={() => onUndo(item.guestId, item.name)} aria-label={`Batalkan check-in ${item.name}`} title="Batalkan check-in" className="grid h-10 w-10 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Undo2 size={16} /></button>
+              </span>
             </li>
           ))}
         </ul>

@@ -38,6 +38,7 @@ export function GuestTable({ rows, eventId, eventSlug, eventTitle, origin, admin
   const toggle = (id: string) => setSelected((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
   const runBulk = (action: "delete" | "ATTENDING" | "DECLINED" | "PENDING") => {
+    if ((action === "DECLINED" || action === "PENDING") && !window.confirm(`Ubah ${selected.size} tamu terpilih? Tamu yang sudah check-in akan dibatalkan check-in-nya.`)) return;
     if (action === "delete" && !window.confirm(`Hapus ${selected.size} tamu terpilih? Tamu yang sudah check-in akan dilewati.`)) return;
     start(async () => {
       const result = await bulkGuests(eventId, [...selected], action);
@@ -130,7 +131,9 @@ export function GuestTable({ rows, eventId, eventSlug, eventTitle, origin, admin
       <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} title="Edit tamu" description="Ubah data atau atur kehadiran secara manual.">
         {editing && (
           <div className="grid gap-5">
-            <ActionForm action={async (form) => { await updateGuest(form); setEditing(null); router.refresh(); }} submitLabel="Simpan perubahan" successMessage="Tamu diperbarui." className="grid gap-4">
+            <ActionForm action={async (form) => {
+              if (editing.checkedInAt && form.get("rsvp") !== "ATTENDING" && !window.confirm(`${editing.name} sudah check-in. Mengubah status menjadi ${rsvpText[form.get("rsvp") as "DECLINED"]} akan membatalkan check-in-nya, sehingga Sudah check-in dan Total pax berkurang. Lanjutkan?`)) throw new Error("Perubahan tidak disimpan.");
+              await updateGuest(form); setEditing(null); router.refresh(); }} submitLabel="Simpan perubahan" successMessage="Tamu diperbarui." className="grid gap-4">
               <input type="hidden" name="guestId" value={editing.id} />
               <label className="text-sm font-medium">Nama<input className="field mt-1.5" name="name" defaultValue={editing.name} required maxLength={100} /></label>
               <label className="text-sm font-medium">WhatsApp<input className="field mt-1.5" name="phone" defaultValue={editing.phone || ""} inputMode="tel" /></label>
@@ -152,7 +155,7 @@ export function GuestTable({ rows, eventId, eventSlug, eventTitle, origin, admin
             </ActionForm>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
               {editing.checkedInAt ? (
-                <form action={async (form) => { try { await undoCheckin(form); toast.success("Check-in dibatalkan."); setEditing(null); router.refresh(); } catch (e) { toast.error(e instanceof Error ? e.message : "Gagal."); } }}>
+                <form action={async (form) => { if (!window.confirm(`Batalkan check-in ${editing.name}? Tamu kembali ke Belum check-in dan Total pax berkurang ${editing.pax}.`)) return; try { await undoCheckin(form); toast.success("Check-in dibatalkan."); setEditing(null); router.refresh(); } catch (e) { toast.error(e instanceof Error ? e.message : "Gagal."); } }}>
                   <input type="hidden" name="guestId" value={editing.id} />
                   <button className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-ink"><Undo2 size={16} /> Batalkan check-in</button>
                 </form>
