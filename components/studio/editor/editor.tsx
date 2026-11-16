@@ -11,8 +11,8 @@ import { toast } from "sonner";
 import { ASSET_MAP } from "../assets";
 import { WIDGET_INFO } from "../widgets";
 import { studioFontsHref, themeVars, makeVars } from "../render";
-import { saveCanvas } from "@/app/(dashboard)/events/canvas-actions";
-import { BASE_H, BASE_W, TRANSITIONS, newId, type Background, type Doc, type El, type Page, type Theme, type WidgetKind } from "@/lib/canvas/schema";
+import { saveCanvas, uploadCanvasImage } from "@/app/(dashboard)/events/canvas-actions";
+import { BASE_H, BASE_W, PHOTO_FRAMES, TRANSITIONS, newId, type Background, type Doc, type El, type Page, type Theme, type WidgetKind } from "@/lib/canvas/schema";
 import { starterDoc } from "@/lib/canvas/starter";
 import { applyTheme } from "@/lib/canvas/recolor";
 import { sanitizeDoc } from "@/lib/canvas/schema";
@@ -57,7 +57,11 @@ function buildEl(payload: DropPayload, x: number, y: number, theme: Theme): El |
     if (!t) return null;
     return { ...base, ...at(t.w, t.h), type: "text", props: { text: "Teks", font: "body", size: 16, color: theme.ink, weight: 400, align: "center", lineHeight: 1.35, letterSpacing: 0, italic: false, upper: false, ...t.props } };
   }
-  if (payload.kind === "image") return { ...base, ...at(240, 300), type: "image", props: { src: payload.src, mask: "rounded", radius: 18, posX: 50, posY: 50, zoom: 1, border: 0, borderColor: "#ffffff" } };
+  if (payload.kind === "image") {
+    // Bingkai foto: ornamen menempel di tepi foto, bentuk potongan mengikuti bingkainya.
+    const frame = PHOTO_FRAMES.find((f) => f.style === payload.frameStyle);
+    return { ...base, ...at(frame?.w ?? 240, frame?.h ?? 300), type: "image", props: { src: payload.src, mask: frame?.mask ?? "rounded", frameStyle: frame?.style ?? "none", radius: 18, posX: 50, posY: 50, zoom: 1, border: 0, borderColor: "#ffffff" } };
+  }
   if (payload.kind === "shape") {
     const shape = payload.shape === "circle" ? "circle" : payload.shape === "line" ? "line" : "rect";
     const [w, h] = shape === "line" ? [200, 12] : shape === "circle" ? [140, 140] : [240, 160];
@@ -276,6 +280,15 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   const setPageHeight = (h: number) => live((d) => mapPage(d, pageId, (p) => ({ ...p, h })));
   const setBg = (bg: Background) => set((d) => mapPage(d, pageId, (p) => ({ ...p, bg })));
   const setTheme = (patch: Partial<Theme>) => set((d) => applyTheme(d, patch));
+  const uploadSelectedPhoto = async (file: File) => {
+    const form = new FormData(); form.set("file", file);
+    const result = await uploadCanvasImage(eventId, form);
+    if (!result.ok || !result.url) { toast.error(result.message || "Unggah foto gagal."); return; }
+    setPhotos((list) => [result.url!, ...list.filter((src) => src !== result.url)]);
+    updateProps({ src: result.url });
+    toast.success("Foto dimasukkan ke bingkai.");
+  };
+  const photoChoices = [...eventPhotos, ...photos.map((src) => ({ src, label: "Unggahan desain" }))];
   const applyDesign = (raw: unknown, name: string) => {
     if (!window.confirm(`Ganti desain sekarang dengan "${name}"? Bisa dibatalkan dengan Undo (Ctrl+Z).`)) return;
     const next = sanitizeDoc(JSON.parse(JSON.stringify(raw)));
@@ -293,7 +306,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     <>
       {tab === "elemen" && <AssetsPanel onAdd={(p) => add(p)} onPreview={previewFor} />}
       {tab === "teks" && <TextPanel onAdd={(p) => add(p)} onPreview={previewFor} theme={doc.theme} />}
-      {tab === "foto" && <PhotosPanel eventId={eventId} photos={photos} eventPhotos={eventPhotos} onOpenData={() => setTab("data")} onAdd={(p) => add(p)} onPreview={previewFor} onUploaded={(url) => setPhotos((list) => [url, ...list.filter((x) => x !== url)])} />}
+      {tab === "foto" && <PhotosPanel eventId={eventId} photos={photos} eventPhotos={eventPhotos} onOpenData={() => setTab("data")} onAdd={(p) => add(p)} onPreview={previewFor} onUploaded={(url) => setPhotos((list) => [url, ...list.filter((x) => x !== url)])} onRemoved={(url) => setPhotos((list) => list.filter((x) => x !== url))} />}
       {tab === "latar" && page && <BackgroundPanel current={page.bg} photos={[...eventPhotos.map((p) => p.src), ...photos]} onPick={setBg} onPreview={(bg) => setPreview(bg ? { pageId: page.id, bg } : null)} />}
       {tab === "widget" && <WidgetsPanel onAdd={(p) => add(p)} onPreview={previewFor} />}
       {tab === "tema" && <ThemePanel doc={doc} onTheme={setTheme} />}
@@ -382,7 +395,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
           {selected ? (
             <Inspector el={selected} theme={doc.theme} pageH={page.h}
               onChange={(patch) => updateEl(patch, "opacity" in patch || "rot" in patch ? "live" : "set")}
-              onProps={(patch) => updateProps(patch)} onLiveProps={(patch) => updateProps(patch, "live")} onCommit={commit} onAction={action} onPlay={play} />
+              onProps={(patch) => updateProps(patch)} onLiveProps={(patch) => updateProps(patch, "live")} onCommit={commit} onAction={action} onPlay={play} photoChoices={photoChoices} onUploadPhoto={uploadSelectedPhoto} />
           ) : sel.length > 1 ? (
             <div className="grid gap-3">
               <p className="text-sm font-bold">{sel.length} elemen dipilih</p>
@@ -423,7 +436,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
           {sheet ? <div className="lg:hidden">{panel}</div> : selected && (
             <Inspector el={selected} theme={doc.theme} pageH={page.h}
               onChange={(patch) => updateEl(patch, "opacity" in patch || "rot" in patch ? "live" : "set")}
-              onProps={(patch) => updateProps(patch)} onLiveProps={(patch) => updateProps(patch, "live")} onCommit={commit} onAction={action} onPlay={play} />
+              onProps={(patch) => updateProps(patch)} onLiveProps={(patch) => updateProps(patch, "live")} onCommit={commit} onAction={action} onPlay={play} photoChoices={photoChoices} onUploadPhoto={uploadSelectedPhoto} />
           )}
         </div>
       )}

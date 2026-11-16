@@ -4,12 +4,12 @@
 // diputar, dan menempel ke garis bantu (tengah halaman, tepi, dan elemen lain). Aset dari panel bisa diseret ke sini.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { BASE_W, type Background, type Doc, type El, type Page, type TextVars } from "@/lib/canvas/schema";
+import { BASE_W, type Background, type Doc, type El, type FrameStyle, type Page, type TextVars } from "@/lib/canvas/schema";
 import { ElementBody, PageCanvas, autoHeight, elementBox, fontFamily } from "../render";
 import { MOTION_CSS, MotionLayers } from "../motion";
 import type { WidgetCtx } from "../widgets";
 
-export type DropPayload = { kind: "asset"; asset: string } | { kind: "text"; preset: number } | { kind: "image"; src: string } | { kind: "widget"; widget: string } | { kind: "shape"; shape: string };
+export type DropPayload = { kind: "asset"; asset: string } | { kind: "text"; preset: number } | { kind: "image"; src: string; frameStyle?: FrameStyle } | { kind: "widget"; widget: string } | { kind: "shape"; shape: string };
 export type Preview = { pageId: string; el?: El; bg?: Background } | null;
 
 type Drag =
@@ -283,4 +283,3 @@ function TextEditor({ el, onDone }: { el: El; onDone: (text: string) => void }) 
     </div>
   );
 }
-

@@ -46,6 +46,18 @@ export async function uploadCanvasImage(eventId: string, form: FormData): Promis
   }
 }
 
+/** Menghapus foto dari daftar unggahan Studio. Berkasnya tidak dihapus karena mungkin masih dipakai di halaman. */
+export async function deleteCanvasImage(eventId: string, url: string): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await guard(eventId);
+    const event = await prisma.event.findUnique({ where: { id: eventId }, select: { studioPhotos: true } });
+    await prisma.event.update({ where: { id: eventId }, data: { studioPhotos: (event?.studioPhotos ?? []).filter((x) => x !== url) } });
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Gagal menghapus foto." };
+  }
+}
+
 // ---------- Desain tersimpan (tema undangan) ----------
 
 export type SavedDesign = { id: string; name: string; doc: unknown; mine: boolean; updatedAt: string };

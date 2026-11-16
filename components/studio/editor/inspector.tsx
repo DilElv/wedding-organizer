@@ -2,15 +2,15 @@
 
 // Panel kanan: pengaturan elemen terpilih. Kontrol yang sering dipakai di atas, detail di bawah.
 
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   AlignCenter, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignLeft, AlignRight, AlignStartHorizontal, AlignStartVertical,
-  ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronUp, Copy, FlipHorizontal2, Italic, Lock, Trash2, Unlock,
+  ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronUp, Copy, FlipHorizontal2, ImagePlus, Italic, Loader2, Lock, Trash2, Unlock,
 } from "lucide-react";
 import { FONTS } from "@/components/invitation/design";
 import { ASSET_MAP } from "../assets";
 import { WIDGET_INFO } from "../widgets";
-import { ANIM_IN, ANIM_LOOP, ANIM_SCROLL, BLENDS, DEFAULT_ANIM, DEFAULT_FX, TEXT_TOKENS, type Anim, type El, type Fx, type ImageMask, type Theme } from "@/lib/canvas/schema";
+import { ANIM_IN, ANIM_LOOP, ANIM_SCROLL, BLENDS, DEFAULT_ANIM, DEFAULT_FX, PHOTO_FRAMES, TEXT_TOKENS, type Anim, type El, type Fx, type ImageMask, type Theme } from "@/lib/canvas/schema";
 import { autoHeight } from "../render";
 import { ANIM_IN_LABEL, ANIM_LOOP_LABEL, ANIM_SCROLL_LABEL } from "../motion";
 import { Play, Sparkles } from "lucide-react";
@@ -25,6 +25,8 @@ type Props = {
   onCommit: () => void;
   onAction: (a: "delete" | "duplicate" | "front" | "back" | "up" | "down") => void;
   onPlay: () => void;
+  photoChoices: { src: string; label: string }[];
+  onUploadPhoto: (file: File) => Promise<void>;
 };
 
 const BLEND_LABEL: Record<Fx["blend"], string> = { normal: "Normal", multiply: "Multiply (gelap menyatu)", screen: "Screen (terang menyatu)", overlay: "Overlay", "soft-light": "Cahaya lembut" };
@@ -61,7 +63,9 @@ const Btn = ({ title, onClick, children, active = false }: { title: string; onCl
 
 const MASKS: [ImageMask, string][] = [["none", "Kotak"], ["rounded", "Sudut bulat"], ["circle", "Bulat"], ["oval", "Oval"], ["arch", "Lengkung"], ["heart", "Hati"], ["frame", "Bingkai foto"]];
 
-export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, onCommit, onAction, onPlay }: Props) {
+export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, onCommit, onAction, onPlay, photoChoices, onUploadPhoto }: Props) {
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const anim = el.anim ?? DEFAULT_ANIM;
   const fx = el.fx ?? DEFAULT_FX;
   const setAnim = (patch: Partial<Anim>, live = false) => onChange({ anim: { ...anim, ...patch }, ...(live ? { __live: true } : {}) } as Partial<El>);
@@ -141,6 +145,19 @@ export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, on
 
       {el.type === "image" && (
         <div className="grid gap-3">
+          <section className="grid gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+            <p className="text-xs font-bold text-amber-900">Foto di dalam bingkai</p>
+            <p className="text-xs text-amber-800">Pilih foto yang sudah ada atau impor foto baru.</p>
+            {photoChoices.length > 0 && <div className="grid grid-cols-4 gap-1.5">{photoChoices.slice(0, 8).map((photo) => <button key={photo.src} type="button" title={photo.label} onClick={() => onProps({ src: photo.src })} className={`aspect-square overflow-hidden rounded-md border-2 ${el.props.src === photo.src ? "border-amber-500" : "border-transparent"}`}><img src={photo.src} alt={photo.label} className="h-full w-full object-cover" /></button>)}</div>}
+            <button type="button" disabled={uploadingPhoto} onClick={() => photoInput.current?.click()} className="btn-secondary !min-h-9 text-xs">{uploadingPhoto ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />}{uploadingPhoto ? "Mengimpor..." : "Impor foto baru"}</button>
+            <input ref={photoInput} type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; setUploadingPhoto(true); await onUploadPhoto(file); setUploadingPhoto(false); }} />
+          </section>
+          <Row label="Bingkai">
+            <select className="field !min-h-9 text-sm" value={el.props.frameStyle ?? "none"} onChange={(e) => { const f = PHOTO_FRAMES.find((x) => x.style === e.target.value); onProps(f ? { frameStyle: f.style, mask: f.mask } : { frameStyle: "none" }); }}>
+              <option value="none">Tanpa bingkai</option>
+              {PHOTO_FRAMES.map((f) => <option key={f.style} value={f.style}>{f.label}</option>)}
+            </select>
+          </Row>
           <Row label="Bentuk foto">
             <div className="grid grid-cols-4 gap-1.5">
               {MASKS.map(([m, label]) => (

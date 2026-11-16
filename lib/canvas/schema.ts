@@ -26,7 +26,25 @@ export type TextProps = {
 export type AssetProps = { asset: string; color: string; color2: string; flipX: boolean };
 
 export type ImageMask = "none" | "rounded" | "circle" | "arch" | "oval" | "heart" | "frame";
-export type ImageProps = { src: string; mask: ImageMask; radius: number; posX: number; posY: number; zoom: number; border: number; borderColor: string };
+/** Bingkai dekoratif yang menyatu dengan foto, bukan elemen terpisah. */
+export type FrameStyle = "none" | "klasik" | "lengkung" | "ukir" | "floral" | "renda" | "polaroid" | "mawar" | "hati" | "oval" | "deco" | "daun" | "bulat" | "film";
+/** Bingkai foto siap pakai: aset ornamen yang menutup tepi foto, bentuk potongan foto, dan ukuran awal. */
+export const PHOTO_FRAMES: { style: Exclude<FrameStyle, "none">; label: string; asset: string; mask: ImageMask; w: number; h: number }[] = [
+  { style: "polaroid", label: "Polaroid", asset: "bingkai-polaroid", mask: "none", w: 220, h: 264 },
+  { style: "mawar", label: "Mawar", asset: "bingkai-mawar", mask: "none", w: 230, h: 291 },
+  { style: "lengkung", label: "Lengkung", asset: "bingkai-lengkung", mask: "arch", w: 230, h: 320 },
+  { style: "oval", label: "Oval emas", asset: "bingkai-oval-emas", mask: "oval", w: 220, h: 283 },
+  { style: "hati", label: "Hati", asset: "bingkai-hati", mask: "heart", w: 240, h: 224 },
+  { style: "daun", label: "Lingkar daun", asset: "bingkai-daun", mask: "circle", w: 240, h: 240 },
+  { style: "bulat", label: "Bulat emas", asset: "bingkai-bulat", mask: "circle", w: 220, h: 220 },
+  { style: "deco", label: "Art deco", asset: "bingkai-deco", mask: "none", w: 230, h: 291 },
+  { style: "klasik", label: "Klasik", asset: "bingkai-ganda", mask: "none", w: 230, h: 300 },
+  { style: "ukir", label: "Ukir", asset: "bingkai-ukir", mask: "none", w: 230, h: 300 },
+  { style: "floral", label: "Floral", asset: "bingkai-bunga", mask: "none", w: 230, h: 322 },
+  { style: "renda", label: "Renda", asset: "bingkai-renda", mask: "none", w: 230, h: 300 },
+  { style: "film", label: "Film", asset: "bingkai-film", mask: "none", w: 220, h: 279 },
+];
+export type ImageProps = { src: string; mask: ImageMask; frameStyle: FrameStyle; radius: number; posX: number; posY: number; zoom: number; border: number; borderColor: string };
 
 export type ShapeProps = { shape: "rect" | "circle" | "line"; fill: string; stroke: string; strokeWidth: number; radius: number };
 
@@ -99,15 +117,16 @@ const id = (v: unknown) => (typeof v === "string" && /^[a-zA-Z0-9_-]{1,40}$/.tes
 export const safeUrl = (v: unknown) => (typeof v === "string" && (PHOTO_TOKEN.test(v) || (/^(\/uploads\/[\w./-]+|https:\/\/[^\s"'<>]+)$/.test(v) && !v.includes(".."))) ? v : "");
 
 /** Foto otomatis: diisi dari data acara (sampul, foto mempelai, galeri) saat ditampilkan. */
-export const PHOTO_TOKEN = /^\{(sampul|foto_pria|foto_wanita|galeri[1-9])\}$/;
+export const PHOTO_TOKEN = /^\{(foto|sampul|foto_pria|foto_wanita|galeri[1-9])\}$/;
 export const PHOTO_SLOTS: { token: string; label: string }[] = [
-  { token: "{sampul}", label: "Foto sampul" }, { token: "{foto_pria}", label: "Foto mempelai pria" }, { token: "{foto_wanita}", label: "Foto mempelai wanita" },
+  { token: "{foto}", label: "Pilih foto" }, { token: "{sampul}", label: "Foto sampul" }, { token: "{foto_pria}", label: "Foto mempelai pria" }, { token: "{foto_wanita}", label: "Foto mempelai wanita" },
   ...Array.from({ length: 6 }, (_, i) => ({ token: `{galeri${i + 1}}`, label: `Galeri ${i + 1}` })),
 ];
 export function resolvePhoto(src: string, photos: { cover?: string | null; groom?: string | null; bride?: string | null; gallery: string[] }): string | null {
   const m = PHOTO_TOKEN.exec(src);
   if (!m) return src;
   const k = m[1];
+  if (k === "foto") return null;
   if (k === "sampul") return photos.cover || null;
   if (k === "foto_pria") return photos.groom || null;
   if (k === "foto_wanita") return photos.bride || null;
@@ -123,6 +142,7 @@ const FONT_NAME = /^[A-Za-z0-9 ]{2,40}$/;
 const font = (v: unknown, d: string) => (typeof v === "string" && FONT_NAME.test(v) ? v : d);
 const WIDGETS: WidgetKind[] = ["countdown", "event", "map", "rsvp", "wishes", "gift", "gallery", "music", "guest"];
 const MASKS: ImageMask[] = ["none", "rounded", "circle", "arch", "oval", "heart", "frame"];
+const FRAME_STYLES: FrameStyle[] = ["none", ...PHOTO_FRAMES.map((f) => f.style)];
 
 function sanitizeAnim(input: unknown): Anim | undefined {
   if (!input) return undefined;
@@ -176,7 +196,7 @@ function sanitizeEl(input: unknown): El | null {
       const src = safeUrl(p.src);
       if (!src) return null;
       return { ...base, type: "image", props: {
-        src, mask: oneOf(p.mask, MASKS, "none"), radius: num(p.radius, 0, 200, 0), posX: num(p.posX, 0, 100, 50), posY: num(p.posY, 0, 100, 50),
+        src, mask: oneOf(p.mask, MASKS, "none"), frameStyle: oneOf(p.frameStyle, FRAME_STYLES, "none"), radius: num(p.radius, 0, 200, 0), posX: num(p.posX, 0, 100, 50), posY: num(p.posY, 0, 100, 50),
         zoom: num(p.zoom, 1, 4, 1), border: num(p.border, 0, 40, 0), borderColor: hex(p.borderColor, "#ffffff"),
       } };
     }

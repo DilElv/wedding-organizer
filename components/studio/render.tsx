@@ -10,7 +10,7 @@ import { patternCss } from "./patterns";
 import { AUTO_HEIGHT_WIDGETS, Widget, type WidgetCtx } from "./widgets";
 import { Letters, MotionLayers } from "./motion";
 import { shade } from "./assets/kit";
-import { BASE_W, PHOTO_SLOTS, fillText, resolvePhoto, type Doc, type El, type ImageEl, type Page, type TextVars, type Theme } from "@/lib/canvas/schema";
+import { BASE_W, PHOTO_FRAMES, PHOTO_SLOTS, fillText, resolvePhoto, type Doc, type El, type ImageEl, type Page, type TextVars, type Theme } from "@/lib/canvas/schema";
 
 const KNOWN = new Set(FONTS.map((f) => f.family));
 
@@ -73,11 +73,20 @@ export const photoOf = (src: string, ctx: WidgetCtx) =>
 
 function PhotoSlot({ el }: { el: ImageEl }) {
   const label = PHOTO_SLOTS.find((s) => s.token === el.props.src)?.label ?? "Foto";
+  const instruction = el.props.src === "{foto}" ? "pilih di panel kanan" : "isi di tab Data";
   return (
     <div className="grid h-full w-full place-items-center overflow-hidden text-center" style={{ ...maskStyle(el), background: "repeating-linear-gradient(135deg, #00000014 0 10px, #00000008 10px 20px)", border: "2px dashed #0000003a" }}>
-      <span className="px-2 text-[calc(12*var(--u))] font-semibold opacity-70">{label}<br /><span className="font-normal">isi di tab Data</span></span>
+      <span className="px-2 text-[calc(12*var(--u))] font-semibold opacity-70">{label}<br /><span className="font-normal">{instruction}</span></span>
     </div>
   );
+}
+
+function FrameOverlay({ el }: { el: ImageEl }) {
+  if (!el.props.frameStyle || el.props.frameStyle === "none") return null;
+  const asset = ASSET_MAP.get(PHOTO_FRAMES.find((f) => f.style === el.props.frameStyle)?.asset ?? "");
+  if (!asset) return null;
+  const color = el.props.borderColor === "#ffffff" ? asset.c1 ?? "#b08a4a" : el.props.borderColor;
+  return <svg viewBox={`0 0 ${asset.w} ${asset.h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>{asset.draw(color, asset.c2 ?? "#7d8f6a", `f${el.id}`)}</svg>;
 }
 
 export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: WidgetCtx }): ReactNode {
@@ -112,11 +121,16 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
       const p = el.props;
       const src = photoOf(p.src, ctx);
       // Foto otomatis yang datanya belum diisi: penanda di editor, kosong di undangan tayang.
-      if (!src) return ctx.editing ? <PhotoSlot el={el} /> : null;
+      if (!src) return ctx.editing ? <div className="relative h-full w-full"><div className="h-full w-full" style={el.props.frameStyle && el.props.frameStyle !== "none" ? { transform: "scale(.9)" } : undefined}><PhotoSlot el={el} /></div><FrameOverlay el={el} /></div> : null;
       const frame = p.mask === "frame";
+      // Ornamen bingkai berada di luar potongan foto supaya tidak ikut terpotong bentuk lengkung/oval/hati.
+      const framed = p.frameStyle && p.frameStyle !== "none";
       return (
-        <div className="h-full w-full overflow-hidden" style={{ ...maskStyle(el), border: p.border || frame ? `${u(p.border || 8)} solid ${p.borderColor}` : undefined, boxShadow: frame ? "0 10px 30px -12px rgb(0 0 0 / .35)" : undefined }}>
-          <img src={src} alt="" draggable={false} className="h-full w-full object-cover" style={{ objectPosition: `${p.posX}% ${p.posY}%`, transform: p.zoom > 1 ? `scale(${p.zoom})` : undefined }} />
+        <div className="relative h-full w-full">
+          <div className="h-full w-full overflow-hidden" style={{ ...maskStyle(el), ...(framed ? { transform: "scale(.9)" } : {}), border: p.border || frame ? `${u(p.border || 8)} solid ${p.borderColor}` : undefined, boxShadow: frame ? "0 10px 30px -12px rgb(0 0 0 / .35)" : undefined }}>
+            <img src={src} alt="" draggable={false} className="h-full w-full object-cover" style={{ objectPosition: `${p.posX}% ${p.posY}%`, transform: p.zoom > 1 ? `scale(${p.zoom})` : undefined }} />
+          </div>
+          <FrameOverlay el={el} />
         </div>
       );
     }

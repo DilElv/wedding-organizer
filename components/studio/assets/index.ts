@@ -4,7 +4,8 @@ import { FLOWER_ASSETS } from "./flowers";
 import { CULTURE_ASSETS } from "./culture";
 import { ORNAMENT_ASSETS } from "./ornaments";
 import { EXTRA_ASSETS } from "./extras";
+import { WEDDING_ASSETS } from "./wedding";
 
-export const ASSETS: AssetDef[] = [...FLOWER_ASSETS, ...CULTURE_ASSETS, ...ORNAMENT_ASSETS, ...EXTRA_ASSETS];
+export const ASSETS: AssetDef[] = [...FLOWER_ASSETS, ...CULTURE_ASSETS, ...ORNAMENT_ASSETS, ...EXTRA_ASSETS, ...WEDDING_ASSETS];
 export const ASSET_MAP = new Map(ASSETS.map((a) => [a.id, a]));
 export { CATEGORY_LABEL, type AssetDef, type AssetCategory } from "./kit";

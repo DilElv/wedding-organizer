@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 
 export type Draw = (c1: string, c2: string, uid: string) => ReactNode;
-export type AssetCategory = "bunga" | "daun" | "rangkaian" | "budaya" | "islami" | "bingkai" | "pemisah" | "hiasan";
+export type AssetCategory = "pernikahan" | "bunga" | "daun" | "rangkaian" | "budaya" | "islami" | "bingkai" | "pemisah" | "hiasan";
 export type AssetDef = {
   id: string;
   name: string;
@@ -20,7 +20,7 @@ export type AssetDef = {
 };
 
 export const CATEGORY_LABEL: Record<AssetCategory, string> = {
-  bunga: "Bunga", daun: "Daun", rangkaian: "Rangkaian", budaya: "Budaya Nusantara", islami: "Islami", bingkai: "Bingkai", pemisah: "Pemisah", hiasan: "Hiasan",
+  pernikahan: "Pernikahan", bunga: "Bunga", daun: "Daun", rangkaian: "Rangkaian", budaya: "Budaya Nusantara", islami: "Islami", bingkai: "Bingkai", pemisah: "Pemisah", hiasan: "Hiasan",
 };
 
 /** Mencampur warna hex dengan putih (t > 0) atau hitam (t < 0). Dipakai untuk gradasi kelopak. */

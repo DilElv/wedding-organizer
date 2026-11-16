@@ -4,14 +4,14 @@
 // dan diarahkan kursor untuk melihat pratinjau langsung di halaman sebelum dipakai.
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { ImagePlus, Loader2, Search } from "lucide-react";
+import { ImagePlus, Loader2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { FONTS } from "@/components/invitation/design";
-import { ASSETS, CATEGORY_LABEL, type AssetCategory } from "../assets";
+import { ASSETS, ASSET_MAP, CATEGORY_LABEL, type AssetCategory } from "../assets";
 import { PATTERNS, patternCss } from "../patterns";
 import { WIDGET_INFO } from "../widgets";
-import { uploadCanvasImage } from "@/app/(dashboard)/events/canvas-actions";
-import { DEFAULT_OPENING, OPENINGS, PHOTO_SLOTS, type Background, type Doc, type Opening, type Theme, type WidgetKind } from "@/lib/canvas/schema";
+import { deleteCanvasImage, uploadCanvasImage } from "@/app/(dashboard)/events/canvas-actions";
+import { DEFAULT_OPENING, OPENINGS, PHOTO_FRAMES, type Background, type Doc, type Opening, type Theme, type WidgetKind } from "@/lib/canvas/schema";
 import { OPENING_LABEL } from "../opening";
 import { BG_TEMPLATES, GRADIENTS, PALETTES, SOLIDS, TEXT_PRESETS } from "./presets";
 import type { DropPayload } from "./stage";
@@ -54,6 +54,26 @@ export function AssetsPanel({ onAdd, onPreview }: { onAdd: (p: DropPayload) => v
           </button>
         ))}
       </div>
+      {(cat === "semua" || cat === "bingkai") && !q.trim() && (
+        <section className="grid gap-2 rounded-xl border border-amber-200 bg-amber-50/50 p-2.5">
+          <p className="text-xs font-bold text-amber-900">Bingkai foto</p>
+          <p className="text-xs text-amber-800">Taruh bingkai, klik di kanvas, lalu unggah atau pilih fotonya di panel kanan.</p>
+          <div className="grid grid-cols-3 gap-2">
+            {PHOTO_FRAMES.map((f) => {
+              const a = ASSET_MAP.get(f.asset);
+              return (
+                <Item key={f.style} payload={{ kind: "image", src: "{foto}", frameStyle: f.style }} onAdd={onAdd} onPreview={onPreview} label={`Bingkai foto ${f.label}`} className="grid gap-1 p-1.5 text-center">
+                  <span className="relative block" style={{ aspectRatio: `${f.w} / ${f.h}` }}>
+                    <span className="absolute inset-[8%] bg-gradient-to-br from-rose-100 to-amber-100" style={{ borderRadius: f.mask === "circle" || f.mask === "oval" ? "50%" : f.mask === "arch" ? "999px 999px 0 0" : 4 }} />
+                    {a && <svg viewBox={`0 0 ${a.w} ${a.h}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>{a.draw(a.c1 ?? "#b08a4a", a.c2 ?? "#7d8f6a", `pf${f.style}`)}</svg>}
+                  </span>
+                  <span className="truncate text-[10px] font-semibold text-slate-600">{f.label}</span>
+                </Item>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <p className="text-xs text-slate-500">Klik untuk menambah, atau seret ke halaman. Arahkan kursor untuk pratinjau.</p>
       <div className="grid grid-cols-3 gap-2">
         {list.map((a) => (
@@ -92,7 +112,7 @@ export function TextPanel({ onAdd, onPreview, theme }: { onAdd: (p: DropPayload)
   );
 }
 
-export function PhotosPanel({ eventId, photos, eventPhotos, onOpenData, onAdd, onPreview, onUploaded }: { eventId: string; photos: string[]; eventPhotos: { src: string; label: string }[]; onOpenData: () => void; onAdd: (p: DropPayload) => void; onPreview: (p: DropPayload | null) => void; onUploaded: (url: string) => void }) {
+export function PhotosPanel({ eventId, photos, eventPhotos, onOpenData, onAdd, onPreview, onUploaded, onRemoved }: { eventId: string; photos: string[]; eventPhotos: { src: string; label: string }[]; onOpenData: () => void; onAdd: (p: DropPayload) => void; onPreview: (p: DropPayload | null) => void; onUploaded: (url: string) => void; onRemoved: (url: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   async function upload(files: FileList | null) {
@@ -108,13 +128,19 @@ export function PhotosPanel({ eventId, photos, eventPhotos, onOpenData, onAdd, o
     setBusy(false);
     if (input.current) input.current.value = "";
   }
+  async function remove(src: string) {
+    if (!window.confirm("Hapus foto ini dari unggahan desain? Foto yang sudah dipakai di halaman tetap tampil.")) return;
+    const r = await deleteCanvasImage(eventId, src);
+    if (r.ok) { onRemoved(src); toast.success("Foto dihapus dari unggahan."); }
+    else toast.error(r.message || "Gagal menghapus foto.");
+  }
   return (
     <div className="grid gap-3">
       <button type="button" onClick={() => input.current?.click()} disabled={busy} className="btn-primary w-full">
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <ImagePlus size={16} aria-hidden />} {busy ? "Mengunggah..." : "Unggah foto"}
       </button>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => upload(e.target.files)} />
-      <p className="text-xs text-slate-500">Klik foto untuk menaruhnya di halaman, lalu pilih bentuk bingkai (bulat, lengkung, hati) di panel kanan. Foto otomatis dikompres.</p>
+      <p className="text-xs text-slate-500">Klik foto untuk menaruhnya di halaman. Foto otomatis dikompres; bentuk, crop, dan bingkai dapat diatur di panel kanan.</p>
       <section className="grid gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Foto acara</p>
         <p className="text-xs text-slate-500">Sampul, foto mempelai, dan galeri dari tab Data. Galeri juga tampil di widget Galeri, sampul bisa dipakai di layar Pembuka.</p>
@@ -131,24 +157,16 @@ export function PhotosPanel({ eventId, photos, eventPhotos, onOpenData, onAdd, o
           </div>
         )}
       </section>
-      <section className="grid gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Foto otomatis</p>
-        <p className="text-xs text-slate-500">Bingkai foto yang terisi sendiri dari data acara. Cocok untuk tema yang dipakai ulang: foto berganti mengikuti tiap acara.</p>
-        <div className="grid grid-cols-3 gap-2">
-          {PHOTO_SLOTS.map((slot) => (
-            <Item key={slot.token} payload={{ kind: "image", src: slot.token }} onAdd={onAdd} onPreview={onPreview} label={slot.label} className="grid aspect-square place-items-center p-1 text-center text-[10px] font-semibold leading-tight text-slate-600">
-              <span>{slot.label}</span>
-            </Item>
-          ))}
-        </div>
-      </section>
       <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Unggahan desain</p>
       {photos.length === 0 ? <p className="py-3 text-center text-sm text-slate-500">Belum ada. Unggah gambar tambahan khusus desain ini (tekstur, ilustrasi, foto lain).</p> : (
         <div className="grid grid-cols-2 gap-2">
           {photos.map((src) => (
-            <Item key={src} payload={{ kind: "image", src }} onAdd={onAdd} onPreview={onPreview} label="Foto" className="aspect-square overflow-hidden p-0">
-              <img src={src} alt="" className="h-full w-full rounded-xl object-cover" loading="lazy" />
-            </Item>
+            <div key={src} className="relative">
+              <Item payload={{ kind: "image", src }} onAdd={onAdd} onPreview={onPreview} label="Foto" className="block aspect-square w-full overflow-hidden p-0">
+                <img src={src} alt="" className="h-full w-full rounded-xl object-cover" loading="lazy" />
+              </Item>
+              <button type="button" onClick={() => remove(src)} aria-label="Hapus foto unggahan" title="Hapus foto" className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white hover:bg-rose-600"><X size={15} /></button>
+            </div>
           ))}
         </div>
       )}

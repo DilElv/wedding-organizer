@@ -3,6 +3,7 @@
 
 import type { Background, Doc, Fx, Theme } from "./schema";
 import { cx, kit } from "./kit";
+import { dress, keratonDress } from "./dress";
 import { NUSANTARA } from "./examples-nusantara";
 import { starterDoc } from "./starter";
 
@@ -19,7 +20,7 @@ export function keratonEmas(): Doc {
   const glow: Background = { kind: "gradient", color: "#1b3d36", color2: "#0e221e", angle: 180 };
   const goldText: Partial<Fx> = { gold: true };
 
-  return {
+  return dress({
     v: 1,
     theme,
     opening: { preset: "gunungan", color: deep, color2: gold, ink: cream, asset: "", title: "{pria} & {wanita}", button: "Buka Undangan", photo: true },
@@ -134,7 +135,7 @@ export function keratonEmas(): Doc {
         widget("gift", cx(340), 910, 340, 280, { anim: { in: "rise", delay: 0.3 } }),
       ], batik, "rise", 1220),
     ],
-  };
+  }, keratonDress(gold, leaf, jasmine));
 }
 
 export const EXAMPLES: { id: string; name: string; note: string; build: () => Doc }[] = [

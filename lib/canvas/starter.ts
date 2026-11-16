@@ -1,6 +1,7 @@
 // Desain awal "Mulai cepat": undangan lengkap dan rapi yang langsung bisa disunting,
 // supaya pengguna tidak pernah mulai dari halaman kosong.
 
+import { dress, kremDress } from "./dress";
 import { BASE_H, BASE_W, DEFAULT_ANIM, DEFAULT_OPENING, DEFAULT_THEME, newId, type Anim, type ImageMask, type Doc, type El, type Page, type TextProps, type Theme, type WidgetKind } from "./schema";
 
 const text = (x: number, y: number, w: number, h: number, t: string, p: Partial<TextProps> = {}): El => ({
@@ -103,7 +104,7 @@ export function starterDoc(theme: Theme = DEFAULT_THEME): Doc {
       ], cream),
     ],
   };
-  return withMotion(doc);
+  return dress(withMotion(doc), kremDress(rose, leaf, gold));
 }
 
 /** Gerak bawaan yang anggun: teks naik bergantian, bunga mekar lalu bergoyang, widget muncul pelan. */

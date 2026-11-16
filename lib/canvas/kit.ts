@@ -26,9 +26,8 @@ export function kit(t: Theme, surface: string) {
   });
   const photo = (src: string, x: number, y: number, w: number, h: number, mask: ImageMask, border: number, borderColor: string, e: Extra = {}): El => ({
     id: newId(), type: "image", x, y, w, h, rot: e.rot ?? 0, opacity: e.opacity ?? 1, locked: false, anim: A(e.anim), fx: F(e.fx ?? { shadow: 18, shadowColor: "#00000070" }),
-    props: { src, mask, radius: 20, posX: 50, posY: 40, zoom: 1, border, borderColor },
+    props: { src, mask, frameStyle: "none", radius: 20, posX: 50, posY: 40, zoom: 1, border, borderColor },
   });
   const page = (els: El[], bg: Background, transition: Page["transition"] = "none", h = BASE_H): Page => ({ id: newId(), h, bg, els, transition });
   return { text, asset, widget, shape, photo, page };
 }
-

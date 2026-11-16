@@ -6,6 +6,7 @@
 
 import type { Background, Doc, El, Theme } from "./schema";
 import { cx, kit } from "./kit";
+import { baliDress, dress, megaDress, minangDress, zamrudDress } from "./dress";
 
 const tint = (el: El, color: string, surface: string): El => (el.type === "widget" ? { ...el, props: { ...el.props, color, surface } } : el);
 
@@ -25,7 +26,7 @@ export function minangSongket(): Doc {
     asset("tumpal", 0, 790, 390, 54, gold, red, { anim: { in: "rise", delay } }),
   ];
 
-  return {
+  return dress({
     v: 1, theme,
     opening: { preset: "tirai", color: "#6b1d28", color2: gold, ink: cream, asset: "rumah-gadang", title: "{pria} & {wanita}", button: "Buka Undangan", photo: false },
     pages: [
@@ -107,7 +108,7 @@ export function minangSongket(): Doc {
         widget("gift", cx(340), 400, 340, 300, { anim: { in: "rise", delay: 0.6 } }),
       ], songket, "stack"),
     ],
-  };
+  }, minangDress(gold, red, cream));
 }
 
 /** Bali: pasir hangat, hijau tua dan kamboja. Asimetris, rata kiri, penjor menjulang di tepi. */
@@ -124,7 +125,7 @@ export function baliKamboja(): Doc {
   const frangipani = (x: number, y: number, w: number, delay: number, rot = 0) =>
     asset("kamboja", x, y, w, w, frangi, gold, { rot, anim: { in: "bloom", delay, loop: "float", speed: 0.4 + (delay % 0.3) }, fx: { shadow: 8, shadowColor: "#2d3a3230" } });
 
-  return {
+  return dress({
     v: 1, theme,
     opening: { preset: "bunga", color: "#e2b04a", color2: leaf, ink: green, asset: "candi-bentar", title: "{pria} & {wanita}", button: "Buka Undangan", photo: true },
     pages: [
@@ -206,7 +207,7 @@ export function baliKamboja(): Doc {
         widget("gift", cx(340), 380, 340, 300, { anim: { in: "rise", delay: 0.7 } }),
       ], sandBg, "zoom"),
     ],
-  };
+  }, baliDress(gold, leaf, frangi));
 }
 
 /** Cirebon: biru indigo dan putih, mega mendung. Editorial modern, huruf besar, halaman bergantian gelap-terang. */
@@ -225,7 +226,7 @@ export function megaMendung(): Doc {
   const cloud = (x: number, y: number, w: number, amount: number, delay = 0, flip = false) =>
     asset("mega-mendung", x, y, w, w / 2, sky, mist, { flipX: flip, opacity: 0.85, anim: { in: flip ? "right" : "left", dur: 1.6, delay, loop: "float", speed: 0.3, scroll: "parallax", amount } });
 
-  return {
+  return dress({
     v: 1, theme,
     opening: { preset: "amplop", color: indigo, color2: sky, ink: indigo, asset: "mega-mendung", title: "{pria} & {wanita}", button: "Buka Undangan", photo: false },
     pages: [
@@ -297,7 +298,7 @@ export function megaMendung(): Doc {
         dark(widget("gift", cx(340), 420, 340, 300, { anim: { in: "rise", delay: 0.5 } })),
       ], nightCloud, "stack"),
     ],
-  };
+  }, megaDress(sky, mist, indigo));
 }
 
 /** Islami: zamrud dan emas, lentera bergantung, jendela lengkung sebagai bingkai foto. */
@@ -317,7 +318,7 @@ export function zamrudLentera(): Doc {
     asset("jendela-islami", x, y, w, w * 1.444, gold, emerald, { anim: { in: "fade", dur: 1.2, delay: delay + 0.2 } }),
   ];
 
-  return {
+  return dress({
     v: 1, theme,
     opening: { preset: "kelopak", color: emerald, color2: gold, ink: cream, asset: "bulan-bintang", title: "{pria} & {wanita}", button: "Buka Undangan", photo: true },
     pages: [
@@ -395,7 +396,7 @@ export function zamrudLentera(): Doc {
         widget("gift", cx(340), 450, 340, 300, { anim: { in: "rise", delay: 0.6 } }),
       ], stars, "fade"),
     ],
-  };
+  }, zamrudDress(gold, emerald));
 }
 
 export const NUSANTARA: { id: string; name: string; note: string; build: () => Doc }[] = [
