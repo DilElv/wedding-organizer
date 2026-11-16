@@ -96,7 +96,23 @@ const bool = (v: unknown) => v === true;
 const oneOf = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
 const id = (v: unknown) => (typeof v === "string" && /^[a-zA-Z0-9_-]{1,40}$/.test(v) ? v : newId());
 /** Hanya berkas unggahan situs ini atau https. Menolak javascript:, data:, dan lainnya. */
-export const safeUrl = (v: unknown) => (typeof v === "string" && /^(\/uploads\/[\w./-]+|https:\/\/[^\s"'<>]+)$/.test(v) && !v.includes("..") ? v : "");
+export const safeUrl = (v: unknown) => (typeof v === "string" && (PHOTO_TOKEN.test(v) || (/^(\/uploads\/[\w./-]+|https:\/\/[^\s"'<>]+)$/.test(v) && !v.includes(".."))) ? v : "");
+
+/** Foto otomatis: diisi dari data acara (sampul, foto mempelai, galeri) saat ditampilkan. */
+export const PHOTO_TOKEN = /^\{(sampul|foto_pria|foto_wanita|galeri[1-9])\}$/;
+export const PHOTO_SLOTS: { token: string; label: string }[] = [
+  { token: "{sampul}", label: "Foto sampul" }, { token: "{foto_pria}", label: "Foto mempelai pria" }, { token: "{foto_wanita}", label: "Foto mempelai wanita" },
+  ...Array.from({ length: 6 }, (_, i) => ({ token: `{galeri${i + 1}}`, label: `Galeri ${i + 1}` })),
+];
+export function resolvePhoto(src: string, photos: { cover?: string | null; groom?: string | null; bride?: string | null; gallery: string[] }): string | null {
+  const m = PHOTO_TOKEN.exec(src);
+  if (!m) return src;
+  const k = m[1];
+  if (k === "sampul") return photos.cover || null;
+  if (k === "foto_pria") return photos.groom || null;
+  if (k === "foto_wanita") return photos.bride || null;
+  return photos.gallery[Number(k.slice(6)) - 1] || null;
+}
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 export function newId() {

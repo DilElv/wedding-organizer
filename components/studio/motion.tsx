@@ -126,10 +126,11 @@ export function useScrollMotion(root: RefObject<HTMLElement | null>, ready = tru
           const inner = sec.querySelector<HTMLElement>("[data-tr-inner]") ?? sec;
           const st = { trigger: sec, start: "top bottom", end: "top 25%", scrub: 0.5 };
           switch (sec.dataset.tr) {
-            case "fade": gsap.fromTo(inner, { opacity: 0.15 }, { opacity: 1, ease: "none", scrollTrigger: st }); break;
-            case "rise": gsap.fromTo(inner, { yPercent: 12, opacity: 0.4 }, { yPercent: 0, opacity: 1, ease: "none", scrollTrigger: st }); break;
-            case "zoom": gsap.fromTo(inner, { scale: 0.86, opacity: 0.5 }, { scale: 1, opacity: 1, ease: "none", scrollTrigger: st }); break;
-            case "curtain": gsap.fromTo(inner, { clipPath: "inset(14% 8% 0% 8% round 28px)" }, { clipPath: "inset(0% 0% 0% 0% round 0px)", ease: "none", scrollTrigger: st }); break;
+            case "fade": gsap.fromTo(inner, { opacity: 0 }, { opacity: 1, ease: "none", scrollTrigger: st }); break;
+            case "rise": gsap.fromTo(inner, { y: () => sec.clientHeight * 0.08, opacity: 0.3 }, { y: 0, opacity: 1, ease: "none", scrollTrigger: st }); break;
+            case "zoom": gsap.fromTo(inner, { scale: 0.9, opacity: 0.4, transformOrigin: "50% 0%" }, { scale: 1, opacity: 1, ease: "none", scrollTrigger: st }); break;
+            // Tirai membuka seluruh halaman (latar ikut), halaman sebelumnya terlihat di sisi yang belum terbuka.
+            case "curtain": gsap.fromTo(sec, { clipPath: "inset(0% 12% 0% 12% round 28px)" }, { clipPath: "inset(0% 0% 0% 0% round 0px)", ease: "none", scrollTrigger: st }); break;
           }
         });
       }, node);

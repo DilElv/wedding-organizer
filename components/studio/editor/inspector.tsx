@@ -11,6 +11,7 @@ import { FONTS } from "@/components/invitation/design";
 import { ASSET_MAP } from "../assets";
 import { WIDGET_INFO } from "../widgets";
 import { ANIM_IN, ANIM_LOOP, ANIM_SCROLL, BLENDS, DEFAULT_ANIM, DEFAULT_FX, TEXT_TOKENS, type Anim, type El, type Fx, type ImageMask, type Theme } from "@/lib/canvas/schema";
+import { autoHeight } from "../render";
 import { ANIM_IN_LABEL, ANIM_LOOP_LABEL, ANIM_SCROLL_LABEL } from "../motion";
 import { Play, Sparkles } from "lucide-react";
 
@@ -254,7 +255,7 @@ export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, on
         <div className="grid grid-cols-4 gap-2 text-xs">
           {(["x", "y", "w", "h"] as const).map((k) => (
             <label key={k} className="grid gap-1 font-semibold text-slate-500">{k === "x" ? "X" : k === "y" ? "Y" : k === "w" ? "Lebar" : "Tinggi"}
-              <input type="number" value={Math.round(el[k])} disabled={k === "h" && el.type === "text"} onChange={(e) => onChange({ [k]: Number(e.target.value) })} className="field !min-h-9 !px-2 !py-1 text-sm" />
+              <input type="number" value={Math.round(el[k])} disabled={k === "h" && autoHeight(el)} onChange={(e) => onChange({ [k]: Number(e.target.value) })} className="field !min-h-9 !px-2 !py-1 text-sm" />
             </label>
           ))}
         </div>

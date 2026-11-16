@@ -3,14 +3,14 @@
 // Renderer Javiera Studio. Satu komponen dipakai editor dan undangan publik, jadi hasil sunting = hasil tayang.
 // Semua ukuran memakai satuan --u (= lebar halaman / 390), sehingga desain tetap proporsional di HP mana pun.
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { FONTS } from "@/components/invitation/design";
 import { ASSET_MAP } from "./assets";
 import { patternCss } from "./patterns";
-import { Widget, type WidgetCtx } from "./widgets";
+import { AUTO_HEIGHT_WIDGETS, Widget, type WidgetCtx } from "./widgets";
 import { Letters, MotionLayers } from "./motion";
 import { shade } from "./assets/kit";
-import { BASE_W, fillText, type Doc, type El, type ImageEl, type Page, type TextVars, type Theme } from "@/lib/canvas/schema";
+import { BASE_W, PHOTO_SLOTS, fillText, resolvePhoto, type Doc, type El, type ImageEl, type Page, type TextVars, type Theme } from "@/lib/canvas/schema";
 
 const KNOWN = new Set(FONTS.map((f) => f.family));
 
@@ -68,6 +68,18 @@ function maskStyle(el: ImageEl): CSSProperties {
   }
 }
 
+export const photoOf = (src: string, ctx: WidgetCtx) =>
+  resolvePhoto(src, { cover: ctx.event.coverImage, groom: ctx.event.groomPhoto, bride: ctx.event.bridePhoto, gallery: ctx.event.galleryImages });
+
+function PhotoSlot({ el }: { el: ImageEl }) {
+  const label = PHOTO_SLOTS.find((s) => s.token === el.props.src)?.label ?? "Foto";
+  return (
+    <div className="grid h-full w-full place-items-center overflow-hidden text-center" style={{ ...maskStyle(el), background: "repeating-linear-gradient(135deg, #00000014 0 10px, #00000008 10px 20px)", border: "2px dashed #0000003a" }}>
+      <span className="px-2 text-[calc(12*var(--u))] font-semibold opacity-70">{label}<br /><span className="font-normal">isi di tab Data</span></span>
+    </div>
+  );
+}
+
 export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: WidgetCtx }): ReactNode {
   switch (el.type) {
     case "text": {
@@ -98,10 +110,13 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
     }
     case "image": {
       const p = el.props;
+      const src = photoOf(p.src, ctx);
+      // Foto otomatis yang datanya belum diisi: penanda di editor, kosong di undangan tayang.
+      if (!src) return ctx.editing ? <PhotoSlot el={el} /> : null;
       const frame = p.mask === "frame";
       return (
         <div className="h-full w-full overflow-hidden" style={{ ...maskStyle(el), border: p.border || frame ? `${u(p.border || 8)} solid ${p.borderColor}` : undefined, boxShadow: frame ? "0 10px 30px -12px rgb(0 0 0 / .35)" : undefined }}>
-          <img src={p.src} alt="" draggable={false} className="h-full w-full object-cover" style={{ objectPosition: `${p.posX}% ${p.posY}%`, transform: p.zoom > 1 ? `scale(${p.zoom})` : undefined }} />
+          <img src={src} alt="" draggable={false} className="h-full w-full object-cover" style={{ objectPosition: `${p.posX}% ${p.posY}%`, transform: p.zoom > 1 ? `scale(${p.zoom})` : undefined }} />
         </div>
       );
     }
@@ -115,26 +130,52 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
   }
 }
 
+/** Teks dan widget formulir: tinggi mengikuti isi, bukan tinggi tersimpan. */
+export const autoHeight = (el: El) => el.type === "text" || (el.type === "widget" && AUTO_HEIGHT_WIDGETS.includes(el.props.widget));
+
 /** Posisi elemen di halaman dalam satuan desain. */
 export function elementBox(el: El): CSSProperties {
   // Teks tingginya mengikuti isi; elemen lain memakai tinggi tersimpan.
   const fx = el.fx;
   const filters = fx ? [fx.shadow ? `drop-shadow(0 ${u(fx.shadow / 3)} ${u(fx.shadow)} ${fx.shadowColor})` : "", fx.blur ? `blur(${u(fx.blur)})` : ""].filter(Boolean).join(" ") : "";
   return {
-    position: "absolute", left: u(el.x), top: u(el.y), width: u(el.w), height: el.type === "text" ? undefined : u(el.h),
+    position: "absolute", left: u(el.x), top: u(el.y), width: u(el.w), height: autoHeight(el) ? undefined : u(el.h),
     transform: el.rot ? `rotate(${el.rot}deg)` : undefined, opacity: el.opacity,
     filter: filters || undefined, mixBlendMode: fx && fx.blend !== "normal" ? fx.blend : undefined,
   };
 }
 
 export function PageCanvas({ page, vars, ctx, children, className = "", id, style }: { page: Page; vars: TextVars; ctx: WidgetCtx; children?: ReactNode; className?: string; id?: string; style?: CSSProperties }) {
+  if (page.bg.kind === "image") {
+    const img = photoOf(page.bg.image, ctx);
+    page = img ? { ...page, bg: { ...page.bg, image: img } } : { ...page, bg: { kind: "color", color: page.bg.color } };
+  }
+  const ref = useRef<HTMLElement>(null);
+  // Halaman memanjang sendiri bila isi bertinggi otomatis (ucapan, RSVP, teks) melewati batas bawah,
+  // jadi tidak ada konten terpotong dan tidak perlu gulir di dalam widget.
+  useEffect(() => {
+    const sec = ref.current;
+    if (!sec) return;
+    const fit = () => {
+      let bottom = 0;
+      sec.querySelectorAll<HTMLElement>(":scope > [data-tr-inner] > [data-el]").forEach((n) => { bottom = Math.max(bottom, n.offsetTop + n.offsetHeight); });
+      const pad = sec.clientWidth * (24 / BASE_W);
+      sec.style.minHeight = bottom + pad > sec.clientWidth * (page.h / BASE_W) ? `${bottom + pad}px` : "";
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(sec);
+    sec.querySelectorAll(":scope > [data-tr-inner] > [data-el]").forEach((n) => ro.observe(n));
+    return () => ro.disconnect();
+  }, [page.h, page.els]);
   const pattern = page.bg.kind === "pattern";
   const tr = page.transition && page.transition !== "none" && page.transition !== "stack" ? page.transition : undefined;
   return (
-    <section id={id} data-page={page.id} data-tr={tr} className={`relative w-full overflow-hidden ${className}`} style={{ height: u(page.h), ...style }}>
-      {/* Lapisan isi terpisah agar transisi halaman tidak mengganggu posisi sticky di luar. */}
-      <div data-tr-inner className="absolute inset-0" style={pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)}>
-        {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
+    <section ref={ref} id={id} data-page={page.id} data-tr={tr} className={`relative w-full overflow-hidden ${className}`}
+      style={{ height: u(page.h), ...(pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)), ...style }}>
+      {/* Latar tetap di section (tidak ikut transisi), jadi saat isi membesar/naik tidak ada celah yang memperlihatkan halaman lain. */}
+      {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
+      <div data-tr-inner className="absolute inset-0">
         {children ?? page.els.map((el) => (
           <div key={el.id} data-el={el.id} style={elementBox(el)}>
             <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>

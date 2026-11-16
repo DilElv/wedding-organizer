@@ -3,7 +3,7 @@
 // Widget fungsional yang bisa ditaruh bebas di kanvas: hitung mundur, detail acara, peta, RSVP, ucapan, amplop, galeri, musik, nama tamu.
 // Ukuran isi mengikuti satuan desain (--u) supaya proporsinya sama dengan elemen lain di layar mana pun.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Copy, MapPin, Music2, Pause } from "lucide-react";
 import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
 import { ZONE_LABEL } from "@/lib/datetime";
@@ -97,7 +97,7 @@ function Gift({ ctx }: { ctx: WidgetCtx }) {
   const accounts = ctx.event.envelopeAccounts;
   if (!accounts.length) return <div className="grid h-full place-items-center rounded-[calc(18*var(--u))] p-4 text-center text-[calc(13*var(--u))] opacity-70" style={{ background: "var(--w-surface)" }}>Tambahkan rekening di data acara untuk menampilkan amplop digital.</div>;
   return (
-    <div className="grid h-full content-center gap-[calc(10*var(--u))] overflow-auto">
+    <div className="grid content-center gap-[calc(10*var(--u))]">
       {accounts.map((a) => (
         <div key={a.id} className="rounded-[calc(16*var(--u))] p-[calc(16*var(--u))]" style={{ background: "var(--w-surface)" }}>
           <p className="text-[calc(12*var(--u))] uppercase tracking-[.14em]" style={{ color: "var(--w-accent)" }}>{a.provider}</p>
@@ -119,8 +119,8 @@ function Gallery({ ctx }: { ctx: WidgetCtx }) {
   const imgs = ctx.event.galleryImages;
   if (!imgs.length) return <div className="grid h-full place-items-center rounded-[calc(18*var(--u))] text-center text-[calc(13*var(--u))] opacity-70" style={{ background: "var(--w-surface)" }}>Unggah foto galeri di data acara.</div>;
   return (
-    <div className="grid h-full grid-cols-2 gap-[calc(6*var(--u))] overflow-auto rounded-[calc(14*var(--u))]">
-      {imgs.map((src, i) => <img key={src + i} src={src} alt={`Foto ${i + 1}`} loading="lazy" className={`h-full w-full rounded-[calc(10*var(--u))] object-cover ${i % 3 === 0 ? "col-span-2 aspect-[16/10]" : "aspect-square"}`} />)}
+    <div className="grid grid-cols-2 gap-[calc(6*var(--u))] rounded-[calc(14*var(--u))]">
+      {imgs.slice(0, 12).map((src, i) => <img key={src + i} src={src} alt={`Foto ${i + 1}`} loading="lazy" className={`w-full rounded-[calc(10*var(--u))] object-cover ${i % 3 === 0 ? "col-span-2 aspect-[16/10]" : "aspect-square"}`} />)}
     </div>
   );
 }
@@ -155,6 +155,33 @@ function GuestName({ ctx }: { ctx: WidgetCtx }) {
   );
 }
 
+/** Widget yang tingginya mengikuti isi: tidak pernah ada gulir di dalam undangan. */
+export const AUTO_HEIGHT_WIDGETS: WidgetEl["props"]["widget"][] = ["rsvp", "wishes", "gift", "gallery"];
+
+/**
+ * Formulir RSVP dan ucapan memakai ukuran piksel biasa. Dirender selebar desain (w) lalu diskalakan ke lebar
+ * kotak sebenarnya, jadi tampil proporsional di editor (zoom berapa pun) dan di HP, tanpa gulir di dalam.
+ */
+function FitWidth({ w, children }: { w: number; children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ s: number; h?: number }>({ s: 1 });
+  useLayoutEffect(() => {
+    const o = outer.current, i = inner.current;
+    if (!o || !i) return;
+    const measure = () => { const s = o.clientWidth / w || 1; setFit({ s, h: i.offsetHeight * s }); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(o); ro.observe(i);
+    return () => ro.disconnect();
+  }, [w]);
+  return (
+    <div ref={outer} className="w-full overflow-hidden" style={{ height: fit.h }}>
+      <div ref={inner} style={{ width: w, transform: `scale(${fit.s})`, transformOrigin: "0 0" }}>{children}</div>
+    </div>
+  );
+}
+
 export function Widget({ el, ctx }: { el: WidgetEl; ctx: WidgetCtx }) {
   const p = el.props;
   const style = { color: p.color, "--w-accent": p.accent, "--w-surface": p.surface, "--inv-ink": p.color, "--inv-accent": p.accent, "--inv-surface": p.surface, textAlign: p.align } as React.CSSProperties;
@@ -168,11 +195,11 @@ export function Widget({ el, ctx }: { el: WidgetEl; ctx: WidgetCtx }) {
       case "music": return <MusicButton ctx={ctx} />;
       case "guest": return <GuestName ctx={ctx} />;
       case "rsvp":
-        return <div className="h-full overflow-auto rounded-[calc(18*var(--u))] p-[calc(18*var(--u))]" style={{ background: p.surface }} data-lenis-prevent><RsvpPanel event={ctx.event} guest={ctx.guest} /></div>;
+        return <FitWidth w={el.w}><div className="rounded-[18px] p-[18px]" style={{ background: p.surface }}><RsvpPanel event={ctx.event} guest={ctx.guest} /></div></FitWidth>;
       case "wishes":
-        return <div className="h-full overflow-auto rounded-[calc(18*var(--u))] p-[calc(18*var(--u))]" style={{ background: p.surface }} data-lenis-prevent><WishesPanel slug={ctx.event.slug} initial={ctx.event.wishes} defaultName={ctx.guest?.name} /></div>;
+        return <FitWidth w={el.w}><div className="rounded-[18px] p-[18px]" style={{ background: p.surface }}><WishesPanel slug={ctx.event.slug} initial={ctx.event.wishes} defaultName={ctx.guest?.name} /></div></FitWidth>;
     }
   })();
   // Saat menyunting, widget tidak bisa diklik supaya bisa dipilih dan digeser seperti elemen lain.
-  return <div className={`h-full w-full font-[family-name:var(--inv-body)] ${ctx.editing ? "pointer-events-none select-none" : ""}`} style={style}>{body}</div>;
+  return <div className={`${AUTO_HEIGHT_WIDGETS.includes(p.widget) ? "" : "h-full"} w-full font-[family-name:var(--inv-body)] ${ctx.editing ? "pointer-events-none select-none" : ""}`} style={style}>{body}</div>;
 }

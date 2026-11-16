@@ -1,3 +1,4 @@
+import { DragRail } from "@/components/site/drag-rail";
 import Link from "next/link";
 import { ArrowUpRight, Clock, Images, MapPin, MessageCircle, Package, Quote, Sparkles } from "lucide-react";
 import { JAVIERA_DEFAULTS, albumCover, getSite, parseStats, parseSteps, text, toGalleryItem } from "@/lib/javiera";
@@ -126,17 +127,17 @@ export default async function HomePage() {
       {show.services && (
         <section id="layanan" data-bg="soft" className="surface-soft scroll-mt-20 overflow-hidden">
           {/* Pin di elemen dalam: pembungkus pin GSAP tidak boleh mengapit node yang dilepas React saat pindah halaman. */}
-          <div data-hpin className="py-[4.5rem] md:py-28 lg:flex lg:min-h-screen lg:flex-col lg:justify-center lg:py-20">
+          <div className="py-[4.5rem] md:py-28">
             <div className="wrap flex flex-wrap items-end justify-between gap-6">
               <SectionHead title={text(site.servicesTitle, "Satu tim untuk seluruh persiapan")} intro={text(site.servicesIntro, "Pilih satu layanan, atau serahkan semuanya kepada kami.")} />
               <Link href="/layanan" className="link-line reveal">Semua layanan <ArrowUpRight size={16} aria-hidden /></Link>
             </div>
-            <div className="wrap mt-10 sm:mt-14">
-              <ul data-htrack className="rail lg:mx-0 lg:gap-8 lg:overflow-visible lg:px-0">
+            <div className="mt-10 sm:mt-14">
+              <DragRail label="Daftar layanan">
                 {site.services.map((service, i) => (
-                  <li key={service.id} className="reveal w-[80%] sm:w-[46%] lg:w-[24rem]" style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
+                  <li key={service.id} className="reveal w-[80%] sm:w-[46%] lg:w-[clamp(18rem,26vw,23rem)]" style={{ ["--d" as string]: `${(i % 3) * 80}ms` }}>
                     <Link href={`/layanan/${service.slug}`} className="group block" data-cursor="Lihat">
-                      <Photo src={service.imageUrl} alt={service.title} className="aspect-[4/5] rounded-[24px]" imgClassName="transition-transform duration-[1200ms] ease-out group-hover:scale-[1.06]" sizes="(min-width: 1024px) 24rem, 80vw" />
+                      <Photo src={service.imageUrl} alt={service.title} className="aspect-[4/5] rounded-[24px]" imgClassName="transition-transform duration-[1200ms] ease-out group-hover:scale-[1.06]" sizes="(min-width: 1024px) 23rem, 80vw" />
                       <div className="mt-5 flex items-baseline justify-between gap-4">
                         <h3 className="text-2xl leading-snug">{service.title}</h3>
                         <span className="shrink-0 text-sm tabular-nums text-ink/50">{String(i + 1).padStart(2, "0")} / {String(site.services.length).padStart(2, "0")}</span>
@@ -149,7 +150,7 @@ export default async function HomePage() {
                     </Link>
                   </li>
                 ))}
-              </ul>
+              </DragRail>
             </div>
           </div>
         </section>

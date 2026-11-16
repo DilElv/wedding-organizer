@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { BASE_W, type Background, type Doc, type El, type Page, type TextVars } from "@/lib/canvas/schema";
-import { ElementBody, PageCanvas, elementBox, fontFamily } from "../render";
+import { ElementBody, PageCanvas, autoHeight, elementBox, fontFamily } from "../render";
 import { MOTION_CSS, MotionLayers } from "../motion";
 import type { WidgetCtx } from "../widgets";
 
@@ -58,7 +58,7 @@ export function Stage(props: Props) {
       const node = pageRefs.current.get(page.id);
       if (!node) continue;
       for (const el of page.els) {
-        if (el.type !== "text") continue;
+        if (!autoHeight(el)) continue;
         const box = node.querySelector<HTMLElement>(`[data-el="${el.id}"]`);
         if (!box) continue;
         const h = Math.round((box.offsetHeight / scale) * 10) / 10;
@@ -118,7 +118,7 @@ export function Stage(props: Props) {
           const k = Math.max(w / o.w, h / o.h);
           w = Math.max(8, o.w * k); h = Math.max(8, o.h * k);
         }
-        if (o.type === "text") h = o.h * (corner ? w / o.w : 1);
+        if (autoHeight(o)) h = o.h * (corner ? w / o.w : 1);
         // Titik seberang pegangan tetap diam.
         const ax = (-d.hx * o.w) / 2, ay = (-d.hy * o.h) / 2;
         const cx0 = o.x + o.w / 2, cy0 = o.y + o.h / 2;
@@ -234,7 +234,7 @@ export function Stage(props: Props) {
               {/* Pegangan ubah ukuran dan putar */}
               {active && single && editingText !== single.id && (
                 <div className="pointer-events-none absolute border-2 border-sky-500" style={{ left: single.x * scale, top: single.y * scale, width: single.w * scale, height: single.h * scale, transform: `rotate(${single.rot}deg)` }}>
-                  {!single.locked && HANDLES.filter(([hx, hy]) => single.type !== "text" || hy === 0 || hx !== 0).map(([hx, hy]) => (
+                  {!single.locked && HANDLES.filter(([hx, hy]) => !autoHeight(single) || hy === 0 || hx !== 0).map(([hx, hy]) => (
                     <span key={`${hx},${hy}`} role="presentation"
                       className={`pointer-events-auto absolute border-2 border-sky-500 bg-white shadow ${hx && hy ? "h-3.5 w-3.5 rounded-full" : hx ? "h-5 w-2 rounded-full" : "h-2 w-5 rounded-full"}`}
                       style={{ left: `${(hx + 1) * 50}%`, top: `${(hy + 1) * 50}%`, transform: "translate(-50%,-50%)", cursor: CURSOR[`${hx},${hy}`], touchAction: "none" }}

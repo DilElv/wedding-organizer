@@ -29,7 +29,13 @@ export function StudioInvitation({ doc, event, guest, guestName }: { doc: Doc; e
         {doc.pages.map((page, i) => {
           // Transisi "bertumpuk": halaman sebelumnya menempel di layar lalu ditutup halaman berikutnya seperti kartu.
           const stackNext = doc.pages[i + 1]?.transition === "stack";
-          const style: CSSProperties = { zIndex: i + 1, ...(stackNext ? { position: "sticky", top: `min(0px, calc(100dvh - ${page.h} * var(--u)))` } : {}) };
+          // Halaman yang menumpuk tampil seperti kartu: sudut atas membulat dan bayangan di atasnya.
+          const stacking = page.transition === "stack" && i > 0;
+          const style: CSSProperties = {
+            zIndex: i + 1,
+            ...(stackNext ? { position: "sticky", top: `min(0px, calc(100dvh - ${page.h} * var(--u)))` } : {}),
+            ...(stacking ? { borderRadius: "calc(28 * var(--u)) calc(28 * var(--u)) 0 0", boxShadow: "0 -24px 48px -24px rgb(0 0 0 / .45)" } : {}),
+          };
           return <PageCanvas key={page.id} id={`hal-${page.id}`} page={page} vars={vars} ctx={ctx} style={style} />;
         })}
       </main>

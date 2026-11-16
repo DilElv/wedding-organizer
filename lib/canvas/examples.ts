@@ -1,7 +1,7 @@
 // Contoh undangan jadi yang selalu tersedia di tab "Desain". Dibuat lengkap (aset, animasi, transisi, pembuka)
 // supaya pengguna baru bisa melihat semua fitur bekerja, lalu tinggal mengganti isi dan warnanya.
 
-import { BASE_H, BASE_W, DEFAULT_ANIM, newId, type Anim, type Background, type Doc, type El, type Fx, type Page, type TextProps, type Theme, type WidgetKind } from "./schema";
+import { BASE_H, BASE_W, DEFAULT_ANIM, newId, type Anim, type Background, type Doc, type El, type Fx, type ImageMask, type Page, type TextProps, type Theme, type WidgetKind } from "./schema";
 import { starterDoc } from "./starter";
 
 type Extra = { anim?: Partial<Anim>; fx?: Partial<Fx>; rot?: number; opacity?: number; flipX?: boolean };
@@ -26,8 +26,12 @@ function kit(t: Theme, surface: string) {
     id: newId(), type: "shape", x, y, w, h, rot: e.rot ?? 0, opacity: e.opacity ?? 1, locked: false, anim: A(e.anim),
     props: { shape: "rect", fill: "#ffffff00", stroke, strokeWidth: 1, radius: 0 },
   });
+  const photo = (src: string, x: number, y: number, w: number, h: number, mask: ImageMask, border: number, borderColor: string, e: Extra = {}): El => ({
+    id: newId(), type: "image", x, y, w, h, rot: e.rot ?? 0, opacity: e.opacity ?? 1, locked: false, anim: A(e.anim), fx: F(e.fx ?? { shadow: 18, shadowColor: "#00000070" }),
+    props: { src, mask, radius: 20, posX: 50, posY: 40, zoom: 1, border, borderColor },
+  });
   const page = (els: El[], bg: Background, transition: Page["transition"] = "none", h = BASE_H): Page => ({ id: newId(), h, bg, els, transition });
-  return { text, asset, widget, shape, page };
+  return { text, asset, widget, shape, photo, page };
 }
 
 /** Keraton Emas: Jawa klasik, hijau tua dan emas, pembuka gunungan terbelah. */
@@ -37,7 +41,7 @@ export function keratonEmas(): Doc {
     ink: "#f5ecd7", muted: "#cfc3a5", accent: "#c9a24a", bg: "#14302b", surface: "#1d3d37", btn: "#c9a24a", onBtn: "#14302b",
   };
   const gold = "#c9a24a", deep = "#14302b", cream = "#f5ecd7", jasmine = "#fbf7ee", leaf = "#5f7d5a";
-  const { text, asset, widget, shape, page } = kit(theme, "#1d3d37e6");
+  const { text, asset, widget, shape, photo, page } = kit(theme, "#1d3d37e6");
   const batik: Background = { kind: "pattern", color: deep, pattern: "kawung", patternColor: gold, scale: 0.9, opacity: 0.1 };
   const parang: Background = { kind: "pattern", color: "#102722", pattern: "parang", patternColor: gold, scale: 1, opacity: 0.08 };
   const glow: Background = { kind: "gradient", color: "#1b3d36", color2: "#0e221e", angle: 180 };
@@ -63,6 +67,16 @@ export function keratonEmas(): Doc {
         widget("guest", cx(280), 640, 280, 110, { anim: { in: "rise", delay: 2 } }),
       ], batik),
 
+      // 1b. Foto sampul dalam gapura lengkung
+      page([
+        photo("{sampul}", cx(256), 124, 256, 392, "arch", 0, gold, { anim: { in: "wipe", dur: 1.6, scroll: "parallax", amount: 16 } }),
+        asset("lengkung-islami", cx(326), 62, 326, 435, gold, "#2c5a50", { anim: { in: "fade", dur: 1.4, delay: 0.3 } }),
+        asset("bunga-mendatar", cx(320), 470, 320, 93, "#e9c46a", leaf, { anim: { in: "rise", delay: 0.6, loop: "sway", speed: 0.4 } }),
+        text(cx(330), 590, 330, "Dua hati, satu tujuan", { font: "script", size: 42, color: gold }, { anim: { in: "blur", delay: 0.8 }, fx: goldText }),
+        text(cx(320), 664, 320, "Dengan penuh syukur kami mengundang Anda menjadi saksi hari bahagia kami.", { size: 14, lineHeight: 1.7, color: theme.muted }, { anim: { in: "rise", delay: 1 } }),
+        asset("bintang-gugus", 300, 40, 70, 56, gold, deep, { anim: { in: "fade", loop: "twinkle", speed: 0.5 } }),
+      ], glow, "rise"),
+
       // 2. Ayat
       page([
         asset("mandala-kawung", cx(340), 120, 340, 340, gold, "#2c5a50", { opacity: 0.22, anim: { in: "fade", dur: 2, loop: "spin", speed: 0.5 } }),
@@ -73,19 +87,21 @@ export function keratonEmas(): Doc {
         text(cx(320), 610, 320, "Atas berkat rahmat Allah SWT, kami bermaksud menyelenggarakan pernikahan putra-putri kami dan memohon doa restu Bapak/Ibu/Saudara/i.", { size: 14, lineHeight: 1.7, color: theme.muted }, { anim: { in: "rise", delay: 1.3 } }),
       ], glow, "fade"),
 
-      // 3. Mempelai
+      // 3. Mempelai: foto bulat berbingkai mutiara, nama dan orang tua
       page([
-        text(cx(320), 60, 320, "Mempelai", { font: "display", size: 26, letterSpacing: 20, upper: true, color: gold }, { anim: { in: "letters" }, fx: goldText }),
-        asset("roset-8", cx(150), 120, 150, 150, gold, "#2c5a50", { anim: { in: "bloom", loop: "spin", speed: 0.4 } }),
-        text(cx(340), 158, 340, "{pria}", { font: "script", size: 46, color: cream }, { anim: { in: "blur", delay: 0.3 } }),
-        text(cx(300), 284, 300, "Putra dari\n{ortu_pria}", { size: 14, lineHeight: 1.6, color: theme.muted }, { anim: { in: "rise", delay: 0.5 } }),
-        asset("cincin", cx(120), 372, 120, 84, gold, cream, { anim: { in: "zoom", delay: 0.6, loop: "pulse", speed: 0.6 }, fx: { shadow: 12, shadowColor: "#c9a24a55" } }),
-        asset("roset-8", cx(150), 490, 150, 150, gold, "#2c5a50", { anim: { in: "bloom", delay: 0.7, loop: "spin", speed: 0.4 } }),
-        text(cx(340), 528, 340, "{wanita}", { font: "script", size: 46, color: cream }, { anim: { in: "blur", delay: 0.9 } }),
-        text(cx(300), 656, 300, "Putri dari\n{ortu_wanita}", { size: 14, lineHeight: 1.6, color: theme.muted }, { anim: { in: "rise", delay: 1.1 } }),
-        asset("sulur-jawa", -40, 760, 230, 92, gold, leaf, { opacity: 0.8, anim: { in: "left", delay: 1.2 } }),
-        asset("sulur-jawa", 200, 760, 230, 92, gold, leaf, { opacity: 0.8, flipX: true, anim: { in: "right", delay: 1.2 } }),
-      ], batik, "rise"),
+        text(cx(320), 44, 320, "Mempelai", { font: "display", size: 24, letterSpacing: 20, upper: true, color: gold }, { anim: { in: "letters" }, fx: goldText }),
+        photo("{foto_pria}", cx(160), 104, 160, 160, "circle", 3, gold, { anim: { in: "zoom", dur: 1.2 } }),
+        asset("bingkai-mutiara", cx(196), 86, 196, 196, gold, leaf, { anim: { in: "fade", delay: 0.2, loop: "spin", speed: 0.15 } }),
+        text(cx(340), 292, 340, "{pria}", { font: "script", size: 42, color: cream }, { anim: { in: "blur", delay: 0.3 } }),
+        text(cx(300), 352, 300, "Putra dari {ortu_pria}", { size: 13, lineHeight: 1.6, color: theme.muted }, { anim: { in: "rise", delay: 0.4 } }),
+        asset("cincin", cx(92), 400, 92, 64, gold, cream, { anim: { in: "zoom", delay: 0.5, loop: "pulse", speed: 0.6 }, fx: { shadow: 12, shadowColor: "#c9a24a55" } }),
+        photo("{foto_wanita}", cx(160), 486, 160, 160, "circle", 3, gold, { anim: { in: "zoom", dur: 1.2, delay: 0.5 } }),
+        asset("bingkai-mutiara", cx(196), 468, 196, 196, gold, leaf, { anim: { in: "fade", delay: 0.6, loop: "spin", speed: 0.15 } }),
+        text(cx(340), 674, 340, "{wanita}", { font: "script", size: 42, color: cream }, { anim: { in: "blur", delay: 0.7 } }),
+        text(cx(300), 734, 300, "Putri dari {ortu_wanita}", { size: 13, lineHeight: 1.6, color: theme.muted }, { anim: { in: "rise", delay: 0.8 } }),
+        asset("sulur-jawa", -60, 790, 230, 92, gold, leaf, { opacity: 0.7, anim: { in: "left", delay: 1 } }),
+        asset("sulur-jawa", 220, 790, 230, 92, gold, leaf, { opacity: 0.7, flipX: true, anim: { in: "right", delay: 1 } }),
+      ], batik, "rise", 900),
 
       // 4. Hitung mundur dan acara
       page([
@@ -105,6 +121,18 @@ export function keratonEmas(): Doc {
         asset("payung", 280, 640, 90, 135, gold, "#8a2b2b", { flipX: true, anim: { in: "right", delay: 0.6, loop: "sway", speed: 0.45 } }),
         text(cx(170), 690, 170, "Merupakan suatu kehormatan atas kehadiran Anda", { size: 13, lineHeight: 1.6, italic: true, color: theme.muted }, { anim: { in: "fade", delay: 0.9 } }),
       ], glow, "curtain"),
+
+      // 5b. Galeri kolase dengan parallax berlapis
+      page([
+        text(cx(320), 44, 320, "Galeri Kenangan", { font: "script", size: 44, color: gold }, { anim: { in: "blur" }, fx: goldText }),
+        asset("mega-mendung", 210, 110, 190, 95, gold, "#2c5a50", { opacity: 0.35, anim: { in: "right", scroll: "parallax", amount: 40 } }),
+        photo("{galeri1}", 22, 128, 206, 300, "arch", 3, gold, { anim: { in: "wipe", dur: 1.4, scroll: "parallax", amount: 18 } }),
+        photo("{galeri2}", 240, 150, 128, 168, "rounded", 3, gold, { anim: { in: "zoom", delay: 0.2, scroll: "parallax", amount: 34 } }),
+        photo("{galeri3}", 240, 334, 128, 128, "circle", 3, gold, { anim: { in: "zoom", delay: 0.35 } }),
+        photo("{galeri4}", 22, 448, 160, 214, "rounded", 3, gold, { anim: { in: "left", delay: 0.2, scroll: "parallax", amount: 24 } }),
+        photo("{galeri5}", 196, 482, 172, 240, "arch", 3, gold, { anim: { in: "right", delay: 0.3, scroll: "parallax", amount: 12 } }),
+        asset("mega-mendung", -20, 700, 190, 95, gold, "#2c5a50", { opacity: 0.35, flipX: true, anim: { in: "left", scroll: "parallax", amount: 40 } }),
+      ], parang, "zoom"),
 
       // 6. RSVP
       page([

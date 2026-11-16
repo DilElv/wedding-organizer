@@ -11,7 +11,7 @@ import { ASSETS, CATEGORY_LABEL, type AssetCategory } from "../assets";
 import { PATTERNS, patternCss } from "../patterns";
 import { WIDGET_INFO } from "../widgets";
 import { uploadCanvasImage } from "@/app/(dashboard)/events/canvas-actions";
-import { DEFAULT_OPENING, OPENINGS, type Background, type Doc, type Opening, type Theme, type WidgetKind } from "@/lib/canvas/schema";
+import { DEFAULT_OPENING, OPENINGS, PHOTO_SLOTS, type Background, type Doc, type Opening, type Theme, type WidgetKind } from "@/lib/canvas/schema";
 import { OPENING_LABEL } from "../opening";
 import { BG_TEMPLATES, GRADIENTS, PALETTES, SOLIDS, TEXT_PRESETS } from "./presets";
 import type { DropPayload } from "./stage";
@@ -130,6 +130,17 @@ export function PhotosPanel({ eventId, photos, eventPhotos, onOpenData, onAdd, o
             ))}
           </div>
         )}
+      </section>
+      <section className="grid gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Foto otomatis</p>
+        <p className="text-xs text-slate-500">Bingkai foto yang terisi sendiri dari data acara. Cocok untuk tema yang dipakai ulang: foto berganti mengikuti tiap acara.</p>
+        <div className="grid grid-cols-3 gap-2">
+          {PHOTO_SLOTS.map((slot) => (
+            <Item key={slot.token} payload={{ kind: "image", src: slot.token }} onAdd={onAdd} onPreview={onPreview} label={slot.label} className="grid aspect-square place-items-center p-1 text-center text-[10px] font-semibold leading-tight text-slate-600">
+              <span>{slot.label}</span>
+            </Item>
+          ))}
+        </div>
       </section>
       <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Unggahan desain</p>
       {photos.length === 0 ? <p className="py-3 text-center text-sm text-slate-500">Belum ada. Unggah gambar tambahan khusus desain ini (tekstur, ilustrasi, foto lain).</p> : (
