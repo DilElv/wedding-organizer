@@ -12,9 +12,9 @@ const siteScript = Pinyon_Script({ subsets: ["latin"], weight: "400", variable: 
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
-  title: { default: "BikinSaaS | Wedding Guestbook & QR Check-in", template: "%s | BikinSaaS" },
-  description: "Kelola undangan digital, RSVP, guestbook, dan QR check-in pernikahan dalam satu tempat.",
-  openGraph: { type: "website", locale: "id_ID", siteName: "BikinSaaS", title: "BikinSaaS | Wedding Guestbook & QR Check-in", description: "Solusi undangan digital dan check-in acara yang rapi, cepat, dan terukur." },
+  title: { default: "Javiera Wedding", template: "%s | Javiera Wedding" },
+  description: "Javiera Wedding merancang perayaan pernikahan yang personal, elegan, dan penuh makna.",
+  openGraph: { type: "website", locale: "id_ID", siteName: "Javiera Wedding", title: "Javiera Wedding", description: "Javiera Wedding merancang perayaan pernikahan yang personal, elegan, dan penuh makna." },
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

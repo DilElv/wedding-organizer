@@ -11,7 +11,7 @@ type Card = { key: string; label: string; value: number; hint: string; icon: Luc
 //  Total pax = jumlah orang yang benar-benar masuk (pax tamu yang sudah check-in).
 export function GuestStatGrid({ stats, base, active }: { stats: GuestStats; base?: string; active?: string }) {
   const cards: Card[] = [
-    { key: "all", label: "Semua undangan", value: stats.total, hint: "Import, form & manual", icon: Users, tone: "bg-slate-100 text-slate-600", query: "" },
+    { key: "all", label: "Total undangan", value: stats.total, hint: "Import, form & manual", icon: Users, tone: "bg-slate-100 text-slate-600", query: "" },
     { key: "rsvp=ATTENDING", label: "Hadir", value: stats.attending, hint: `${n(stats.paxExpected)} orang konfirmasi`, icon: CheckCircle2, tone: "bg-emerald-50 text-emerald-700", query: "rsvp=ATTENDING" },
     { key: "rsvp=DECLINED", label: "Tidak hadir", value: stats.declined, hint: `${percent(stats.declined, stats.total)}% dari undangan`, icon: XCircle, tone: "bg-rose-50 text-rose-700", query: "rsvp=DECLINED" },
     { key: "rsvp=PENDING", label: "Menunggu", value: stats.pending, hint: "Belum menjawab", icon: Clock, tone: "bg-slate-100 text-slate-600", query: "rsvp=PENDING" },

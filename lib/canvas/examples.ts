@@ -138,7 +138,122 @@ export function keratonEmas(): Doc {
   }, keratonDress(gold, leaf, jasmine));
 }
 
+/** Enchanted Garden: taman malam editorial, kaya bunga, foto bertumpuk, dan hijau hutan. */
+export function enchantedGarden(): Doc {
+  const theme: Theme = {
+    display: "Cormorant Garamond", body: "Mulish", script: "Pinyon Script",
+    ink: "#f8f0df", muted: "#c9c4ad", accent: "#d5ae61", bg: "#173a31", surface: "#23493d", btn: "#d5ae61", onBtn: "#173a31",
+  };
+  const forest = "#173a31", night = "#0d2822", ivory = "#f8f0df", gold = "#d5ae61", rose = "#ca8693", sage = "#8da18a";
+  const { text, asset, widget, shape, photo, page } = kit(theme, "#23493df2");
+  const garden: Background = { kind: "pattern", color: forest, pattern: "bunga", patternColor: sage, scale: 0.65, opacity: 0.13 };
+  const paper: Background = { kind: "gradient", color: "#36564b", color2: night, angle: 165 };
+  const soft: Background = { kind: "gradient", color: "#f3e6d2", color2: "#d9b7ac", angle: 145 };
+  const goldFx: Partial<Fx> = { gold: true };
+
+  return dress({
+    v: 1,
+    theme,
+    opening: { preset: "amplop", color: night, color2: gold, ink: ivory, asset: "karangan-bulat", title: "{pria} & {wanita}", button: "Buka Undangan", photo: true },
+    pages: [
+      // Cover: bingkai editorial dan bunga berlapis.
+      page([
+        asset("bingkai-ukir", 16, 22, 358, 800, gold, sage, { anim: { in: "fade", dur: 1.5 } }),
+        asset("buket-sudut", -36, -24, 230, 230, rose, sage, { anim: { in: "bloom", dur: 1.3, loop: "sway", speed: 0.5 } }),
+        asset("buket-sudut", 196, 624, 230, 230, rose, sage, { rot: 180, anim: { in: "bloom", dur: 1.3, delay: 0.2, loop: "sway", speed: 0.5 } }),
+        asset("karangan-bulat", 92, 104, 206, 206, gold, sage, { opacity: 0.82, anim: { in: "bloom", dur: 1.4, delay: 0.25, loop: "float", speed: 0.5 } }),
+        text(cx(320), 336, 320, "THE WEDDING OF", { size: 12, upper: true, letterSpacing: 26, color: theme.muted }, { anim: { in: "letters", delay: 0.3 } }),
+        text(cx(350), 374, 350, "{pria}", { font: "script", size: 64, color: ivory }, { anim: { in: "blur", delay: 0.5 }, fx: goldFx }),
+        text(cx(70), 456, 70, "&", { font: "display", size: 35, color: gold }, { anim: { in: "zoom", delay: 0.7 } }),
+        text(cx(350), 490, 350, "{wanita}", { font: "script", size: 64, color: ivory }, { anim: { in: "blur", delay: 0.8 }, fx: goldFx }),
+        asset("pemisah-sulur", cx(240), 600, 240, 44, gold, sage, { anim: { in: "wipe", delay: 1 } }),
+        text(cx(300), 660, 300, "{hari}, {tanggal}", { font: "display", size: 19, letterSpacing: 5, color: ivory }, { anim: { in: "rise", delay: 1.1 } }),
+        widget("guest", cx(280), 716, 280, 82, { anim: { in: "rise", delay: 1.3 } }),
+      ], garden, "curtain"),
+
+      // Couple: split portrait with floating botanical layers.
+      page([
+        photo("{foto_pria}", 24, 74, 184, 304, "arch", 0, gold, { anim: { in: "wipe", scroll: "parallax", amount: 22 } }),
+        asset("bingkai-lengkung", 8, 48, 216, 346, gold, sage, { anim: { in: "fade", delay: 0.2 } }),
+        photo("{foto_wanita}", 182, 278, 184, 304, "arch", 0, gold, { anim: { in: "wipe", delay: 0.35, scroll: "parallax", amount: 30 } }),
+        asset("bingkai-lengkung", 166, 252, 216, 346, gold, sage, { anim: { in: "fade", delay: 0.55 } }),
+        asset("peony", -34, 518, 170, 154, rose, sage, { anim: { in: "left", loop: "sway", speed: 0.5 } }),
+        asset("eukaliptus", 292, 30, 92, 188, gold, sage, { rot: 18, anim: { in: "right", loop: "sway", speed: 0.45 } }),
+        text(cx(320), 626, 320, "Two souls, one garden", { font: "script", size: 44, color: gold }, { anim: { in: "blur", delay: 0.7 }, fx: goldFx }),
+        text(cx(320), 686, 320, "{pria} & {wanita}", { font: "display", size: 27, color: ivory }, { anim: { in: "rise", delay: 0.9 } }),
+        text(cx(300), 734, 300, "Putra dari {ortu_pria}\nPutri dari {ortu_wanita}", { size: 13, lineHeight: 1.65, color: theme.muted }, { anim: { in: "rise", delay: 1 } }),
+      ], paper, "stack"),
+
+      // Love story: teks sengaja dapat diedit penuh dari editor.
+      page([
+        asset("sulur-daun", -14, 26, 260, 100, gold, sage, { anim: { in: "left", loop: "sway", speed: 0.5 } }),
+        asset("sulur-daun", 144, 698, 260, 100, gold, sage, { flipX: true, anim: { in: "right", loop: "sway", speed: 0.5 } }),
+        text(cx(330), 80, 330, "Our Love Story", { font: "script", size: 50, color: gold }, { anim: { in: "blur" }, fx: goldFx }),
+        text(46, 186, 90, "01", { font: "display", size: 36, color: gold }, { anim: { in: "zoom", delay: 0.2 } }),
+        text(126, 184, 220, "Awal Bertemu\nTulis kisah pertama kalian di sini.", { size: 15, align: "left", lineHeight: 1.55, color: ivory }, { anim: { in: "rise", delay: 0.3 } }),
+        asset("pemisah-daun", cx(190), 294, 190, 36, gold, sage, { anim: { in: "wipe", delay: 0.4 } }),
+        text(46, 364, 90, "02", { font: "display", size: 36, color: gold }, { anim: { in: "zoom", delay: 0.5 } }),
+        text(126, 362, 220, "Menjadi Kita\nTulis momen yang menguatkan cinta kalian.", { size: 15, align: "left", lineHeight: 1.55, color: ivory }, { anim: { in: "rise", delay: 0.6 } }),
+        photo("{galeri1}", 56, 518, 124, 178, "rounded", 3, gold, { rot: -5, anim: { in: "left", delay: 0.7 } }),
+        photo("{galeri2}", 204, 492, 132, 204, "rounded", 3, gold, { rot: 5, anim: { in: "right", delay: 0.8 } }),
+        asset("kuncup", 292, 630, 74, 148, rose, sage, { anim: { in: "bloom", delay: 0.9 } }),
+      ], garden, "rise"),
+
+      // Details: penghitung, jadwal, dan peta tetap memakai data acara.
+      page([
+        asset("bunga-mendatar", cx(360), 20, 360, 104, rose, sage, { anim: { in: "drop", loop: "sway", speed: 0.4 } }),
+        text(cx(330), 118, 330, "The Celebration", { font: "script", size: 48, color: gold }, { anim: { in: "blur" }, fx: goldFx }),
+        widget("countdown", cx(340), 194, 340, 106, { anim: { in: "zoom", delay: 0.25 } }),
+        widget("event", cx(340), 322, 340, 274, { anim: { in: "rise", delay: 0.45 } }),
+        widget("map", cx(340), 618, 340, 188, { anim: { in: "zoom", delay: 0.65 } }),
+      ], paper, "zoom"),
+
+      // Gallery: kolase foto asimetris dan parallax.
+      page([
+        text(cx(340), 42, 340, "Garden Memories", { font: "script", size: 48, color: gold }, { anim: { in: "blur" }, fx: goldFx }),
+        asset("pakis", -28, 108, 126, 272, gold, sage, { rot: -18, anim: { in: "left", scroll: "parallax", amount: 36 } }),
+        photo("{galeri1}", 28, 138, 202, 278, "arch", 3, gold, { anim: { in: "wipe", scroll: "parallax", amount: 16 } }),
+        photo("{galeri2}", 244, 158, 116, 150, "rounded", 3, gold, { rot: 4, anim: { in: "zoom", delay: 0.2, scroll: "parallax", amount: 28 } }),
+        photo("{galeri3}", 244, 326, 116, 116, "circle", 3, gold, { anim: { in: "zoom", delay: 0.35 } }),
+        photo("{galeri4}", 32, 450, 148, 206, "rounded", 3, gold, { rot: -4, anim: { in: "left", delay: 0.4 } }),
+        photo("{galeri5}", 194, 490, 168, 242, "arch", 3, gold, { anim: { in: "right", delay: 0.5, scroll: "parallax", amount: 14 } }),
+        asset("peony", 276, 686, 126, 116, rose, sage, { anim: { in: "bloom", loop: "float", speed: 0.5 } }),
+      ], garden, "stack"),
+
+      page([
+        asset("karangan-setengah", cx(280), 24, 280, 150, rose, sage, { anim: { in: "drop", loop: "sway", speed: 0.45 } }),
+        text(cx(340), 112, 340, "Will You Join Us?", { font: "script", size: 46, color: gold }, { anim: { in: "blur" }, fx: goldFx }),
+        text(cx(300), 170, 300, "Mohon konfirmasi kehadiran Anda.", { size: 14, color: theme.muted }, { anim: { in: "rise", delay: 0.2 } }),
+        shape(18, 228, 354, 568, gold, { opacity: 0.55, anim: { in: "fade", delay: 0.3 } }),
+        widget("rsvp", 28, 242, 334, 540, { anim: { in: "rise", delay: 0.45 } }),
+      ], paper, "curtain"),
+
+      page([
+        text(cx(340), 52, 340, "Wishes in Bloom", { font: "script", size: 48, color: gold }, { anim: { in: "blur" }, fx: goldFx }),
+        asset("buket-sudut", -30, 668, 190, 190, rose, sage, { anim: { in: "bloom", loop: "sway", speed: 0.5 } }),
+        widget("wishes", cx(350), 132, 350, 570, { anim: { in: "rise", delay: 0.25 } }),
+        text(cx(300), 728, 300, "Doa dan ucapan Anda akan menjadi bunga di hari bahagia kami.", { size: 13, italic: true, lineHeight: 1.5, color: theme.muted }, { anim: { in: "fade", delay: 0.5 } }),
+        widget("gift", cx(340), 796, 340, 280, { anim: { in: "rise", delay: 0.6 } }),
+      ], garden, "fade", 1100),
+
+      page([
+        photo("{sampul}", cx(238), 62, 238, 330, "arch", 0, gold, { anim: { in: "wipe", scroll: "parallax", amount: 14 } }),
+        asset("bingkai-lengkung-bunga", cx(306), 28, 306, 406, gold, sage, { anim: { in: "fade", delay: 0.2 } }),
+        asset("kelopak-jatuh", 0, 0, 390, 390, rose, sage, { opacity: 0.65, anim: { in: "fade", loop: "float", speed: 0.5 } }),
+        text(cx(330), 470, 330, "With Love & Gratitude", { font: "script", size: 48, color: gold }, { anim: { in: "blur", delay: 0.4 }, fx: goldFx }),
+        text(cx(320), 540, 320, "Merupakan kebahagiaan bagi kami apabila Anda berkenan hadir dan memberi doa restu.", { size: 14, lineHeight: 1.7, color: ivory }, { anim: { in: "rise", delay: 0.65 } }),
+        asset("pemisah-sulur", cx(240), 654, 240, 42, gold, sage, { anim: { in: "wipe", delay: 0.85 } }),
+        text(cx(330), 718, 330, "{pria} & {wanita}", { font: "display", size: 27, color: ivory }, { anim: { in: "letters", delay: 1 } }),
+        widget("music", 326, 34, 42, 42, { anim: { in: "zoom", delay: 1.1 } }),
+      ], paper, "rise"),
+    ],
+  }, (i) => [
+    { id: "eukaliptus", x: i % 2 ? -24 : 308, y: 300, w: 106, c1: gold, c2: sage, rot: i % 2 ? -16 : 16, opacity: 0.32, anim: { loop: "sway", speed: 0.45 } },
+  ]);
+}
+
 export const EXAMPLES: { id: string; name: string; note: string; build: () => Doc }[] = [
+  { id: "enchanted-garden", name: "Enchanted Garden", note: "Romantis maksimalis: taman malam, bunga berlapis, kolase editorial, dan foto parallax.", build: enchantedGarden },
   { id: "keraton-emas", name: "Keraton Emas", note: "Jawa klasik, hijau tua & emas, pembuka gunungan. Contoh lengkap semua fitur.", build: keratonEmas },
   { id: "sederhana-krem", name: "Krem Bunga", note: "Krem lembut dengan bunga mawar, pembuka gerbang.", build: () => starterDoc() },
   ...NUSANTARA,

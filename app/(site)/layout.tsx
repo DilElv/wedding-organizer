@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = text(site.seoDescription, JAVIERA_DEFAULTS.seoDescription);
   const images = site.ogImage ? [site.ogImage] : undefined;
   return {
-    title: { default: title, template: `%s | ${site.brandName}` },
+    title: { absolute: title, template: `%s | ${site.brandName}` },
     description,
     openGraph: { type: "website", locale: "id_ID", siteName: site.brandName, title, description, images },
     twitter: { card: "summary_large_image", title, description, images },

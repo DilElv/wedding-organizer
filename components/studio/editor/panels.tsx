@@ -46,7 +46,7 @@ export function AssetsPanel({ onAdd, onPreview }: { onAdd: (p: DropPayload) => v
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari bunga, batik, gunungan..." className="field !pl-9" aria-label="Cari elemen" />
       </label>
-      <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kategori elemen">
         {(["semua", ...CATS] as const).map((c) => (
           <button key={c} type="button" onClick={() => setCat(c)} aria-pressed={cat === c}
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${cat === c ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
