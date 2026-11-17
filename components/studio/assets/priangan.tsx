@@ -83,8 +83,45 @@ const teaBranch: AssetDef = {
   ),
 };
 
+const carvedLintel: AssetDef = {
+  id: "priangan-ukiran-serambi", name: "Ukiran Serambi Sunda", cat: "budaya",
+  tags: "sunda priangan ukiran kayu serambi lisplang tekstur rumah adat", w: 390, h: 110, c1: "#b99160", c2: "#29483b",
+  draw: (wood, green, uid) => (
+    <g>
+      <defs>
+        <pattern id={`${uid}grain`} width="160" height="100" patternUnits="userSpaceOnUse"><image href="/studio/priangan/kayu.webp" width="160" height="100" /></pattern>
+        <linearGradient id={`${uid}shade`} x2="0" y2="1"><stop stopColor="#f7d7a3" stopOpacity=".55" /><stop offset=".5" stopColor={wood} stopOpacity=".12" /><stop offset="1" stopColor="#221b13" stopOpacity=".6" /></linearGradient>
+      </defs>
+      <path d="M0 0H390V68Q340 95 292 73Q244 49 195 92Q146 49 98 73Q50 95 0 68Z" fill={`url(#${uid}grain)`} stroke={shade(wood, -.48)} strokeWidth="4" />
+      <path d="M0 0H390V68Q340 95 292 73Q244 49 195 92Q146 49 98 73Q50 95 0 68Z" fill={`url(#${uid}shade)`} />
+      <path d="M7 15H383M7 24H383" fill="none" stroke={shade(wood, -.5)} strokeWidth="2" />
+      {Array.from({ length: 7 }, (_, i) => <g key={i} transform={`translate(${30 + i * 55} 46)`}>
+        <path d="M-23 0Q-7 -23 0 0Q7 23 23 0M-14 6Q0 -10 14 6" fill="none" stroke={shade(wood, -.55)} strokeWidth="2.5" />
+        <path d="M-20 -3Q-6 -22 0 -2Q6 18 20 -3" fill="none" stroke="#fff1d2" strokeOpacity=".45" strokeWidth="1" />
+        <circle r="3" fill={green} />
+      </g>)}
+      <path d="M85 78Q110 60 140 71M250 71Q280 60 305 78" fill="none" stroke={shade(wood, -.5)} strokeWidth="2" />
+    </g>
+  ),
+};
+
+const wovenBorder: AssetDef = {
+  id: "priangan-pita-anyam", name: "Pita Anyaman Berbingkai Kayu", cat: "budaya",
+  tags: "sunda priangan pita anyaman bambu pinggir tekstur tenun", w: 390, h: 58, c1: "#b99160", c2: "#29483b",
+  draw: (wood, green, uid) => (
+    <g>
+      <defs><clipPath id={`${uid}clip`}><rect x="0" y="7" width="390" height="44" /></clipPath></defs>
+      <rect x="0" y="7" width="390" height="44" fill={wood} />
+      <image href="/studio/priangan/anyaman.webp" width="390" height="82" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${uid}clip)`} />
+      <path d="M0 7H390M0 51H390" stroke={shade(wood, -.5)} strokeWidth="6" />
+      <path d="M0 13H390M0 45H390" stroke="#f6dcab" strokeOpacity=".65" strokeWidth="2" />
+      <path d="M0 29H390" stroke={green} strokeOpacity=".55" strokeWidth="2" />
+    </g>
+  ),
+};
+
 export const PRIANGAN_ASSETS: AssetDef[] = [
-  wovenGate, wovenPanel, timberBeam, teaBranch,
+  wovenGate, wovenPanel, timberBeam, teaBranch, carvedLintel, wovenBorder,
   photo("priangan-kebun-teh", "Kebun Teh Pangalengan", "latar", "sunda priangan pangalengan kebun teh foto asli", "teh-pangalengan", 390, 220),
   photo("priangan-rumah-adat", "Rumah Adat Kampung Naga", "budaya", "sunda rumah adat kampung naga foto asli", "rumah-sunda", 390, 260),
   photo("priangan-rumpun-bambu", "Hutan Bambu", "latar", "sunda bambu hutan foto asli", "bambu", 390, 220),
