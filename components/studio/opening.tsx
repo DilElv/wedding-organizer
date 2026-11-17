@@ -10,7 +10,7 @@ import { BASE_W, fillText, type Opening, type TextVars } from "@/lib/canvas/sche
 import { shade } from "./assets/kit";
 
 export const OPENING_LABEL: Record<Opening["preset"], string> = {
-  none: "Tanpa pembuka", gerbang: "Gerbang berayun", tirai: "Tirai tersibak", amplop: "Amplop & segel lilin", gunungan: "Gunungan terbelah", bunga: "Bunga mekar", kelopak: "Kelopak berguguran",
+  none: "Tanpa pembuka", gerbang: "Gerbang berayun", tirai: "Tirai tersibak", amplop: "Amplop & segel lilin", gunungan: "Gunungan terbelah", bunga: "Bunga mekar", kelopak: "Kelopak berguguran", anyaman: "Anyaman Priangan tersibak",
 };
 
 const CSS = `
@@ -35,6 +35,9 @@ const CSS = `
 .op-root[data-phase=open] .op-corner{transform:var(--out) scale(1.7);opacity:0}
 .op-slide{transition:transform 1.3s cubic-bezier(.7,0,.25,1) .2s}
 .op-root[data-phase=open] .op-slide{transform:translateY(-104%)}
+.op-woven{backface-visibility:hidden;transition:transform 1.65s cubic-bezier(.2,.75,.15,1) .12s,filter 1.3s ease .12s}
+.op-root[data-phase=open] .op-woven.l{transform:perspective(900px) translateX(-105%) rotateY(-24deg);filter:brightness(.7)}
+.op-root[data-phase=open] .op-woven.r{transform:perspective(900px) translateX(105%) rotateY(24deg);filter:brightness(.7)}
 @keyframes op-fall{from{transform:translate3d(0,-12vh,0) rotate(0)}to{transform:translate3d(var(--dx),112vh,0) rotate(var(--r))}}
 .op-petal{position:absolute;top:0;animation:op-fall var(--t) linear var(--d) infinite}
 @keyframes op-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
@@ -58,6 +61,16 @@ function Decor({ o }: { o: Opening }) {
     transformOrigin: side === "l" ? "0 50%" : "100% 50%",
   });
   switch (o.preset) {
+    case "anyaman":
+      return <div className="absolute inset-0 overflow-hidden" style={{ background: `linear-gradient(145deg, ${shade(o.color, .18)}, ${o.color})` }}>
+        <div className="absolute inset-0 opacity-40" style={{ backgroundImage: "url(/studio/priangan/teh-pangalengan.webp)", backgroundSize: "cover", backgroundPosition: "center" }} />
+        {(["l", "r"] as const).map((s) => <div key={s} className={`op-woven ${s} absolute inset-y-0 w-[51%] ${s === "l" ? "left-0" : "right-0"}`}
+          style={{ backgroundImage: `linear-gradient(${s === "l" ? 90 : 270}deg, #00000055, transparent 16%, transparent 84%, #00000055), url(/studio/priangan/anyaman.webp)`, backgroundSize: "cover, 240px 240px", boxShadow: s === "l" ? "8px 0 30px #172c2270" : "-8px 0 30px #172c2270", transformOrigin: s === "l" ? "0 50%" : "100% 50%" }}>
+          <div className="absolute inset-y-[4%] border-y border-[#392d2188]" style={{ left: s === "l" ? u(16) : u(6), right: s === "l" ? u(6) : u(16), borderWidth: u(2) }} />
+          <div className="absolute inset-y-[6%] border-y border-[#f7e4ba8c]" style={{ left: s === "l" ? u(23) : u(12), right: s === "l" ? u(12) : u(23), borderWidth: u(1) }} />
+        </div>)}
+        <div className="absolute left-1/2 top-[12%] h-[32%] w-[70%] -translate-x-1/2 rounded-t-full border-[calc(5*var(--u))] border-[#e6c38b] opacity-45" />
+      </div>;
     case "gerbang":
       return (
         <>
@@ -167,7 +180,7 @@ export function OpeningScreen({ opening: o, vars, titleFont, cover, onOpen, onDo
           <p className="mt-[calc(22*var(--u))] text-[calc(12*var(--u))] opacity-80">Kepada Yth. Bapak/Ibu/Saudara/i</p>
           <p className="mt-[calc(4*var(--u))] text-[calc(20*var(--u))] font-semibold">{vars.tamu}</p>
           {!env && (
-            <button type="button" onClick={open} className="op-btn mt-[calc(26*var(--u))] rounded-full px-[calc(26*var(--u))] py-[calc(12*var(--u))] text-[calc(14*var(--u))] font-semibold shadow-lg" style={{ background: o.color2, color: light ? "#fff" : o.color }}>
+            <button type="button" onClick={open} className="op-btn mt-[calc(26*var(--u))] rounded-full px-[calc(26*var(--u))] py-[calc(12*var(--u))] text-[calc(14*var(--u))] font-semibold shadow-lg" style={{ background: o.color2, color: light ? "#fff" : o.preset === "anyaman" ? o.ink : o.color }}>
               {o.button}
             </button>
           )}

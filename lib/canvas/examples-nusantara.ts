@@ -401,7 +401,5 @@ export function zamrudLentera(): Doc {
 
 export const NUSANTARA: { id: string; name: string; note: string; build: () => Doc }[] = [
   { id: "minang-songket", name: "Songket Minang", note: "Maroon & emas, rumah gadang dan pita tumpal, pembuka tirai. Simetris dan megah.", build: minangSongket },
-  { id: "bali-kamboja", name: "Kamboja Bali", note: "Pasir hangat & hijau, penjor dan kamboja, pembuka bunga. Rata kiri, asimetris.", build: baliKamboja },
-  { id: "mega-mendung", name: "Mega Mendung", note: "Indigo Cirebon, awan bergerak saat digulir, halaman bertumpuk seperti kartu. Editorial modern.", build: megaMendung },
   { id: "zamrud-lentera", name: "Zamrud Lentera", note: "Islami zamrud & emas, lentera berayun, foto dalam jendela lengkung, pembuka kelopak.", build: zamrudLentera },
 ];

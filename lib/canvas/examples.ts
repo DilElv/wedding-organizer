@@ -5,7 +5,8 @@ import type { Background, Doc, Fx, Theme } from "./schema";
 import { cx, kit } from "./kit";
 import { dress, keratonDress } from "./dress";
 import { NUSANTARA } from "./examples-nusantara";
-import { starterDoc } from "./starter";
+import { immersiveExample } from "./immersive";
+import { prianganSenja } from "./priangan";
 
 /** Keraton Emas: Jawa klasik, hijau tua dan emas, pembuka gunungan terbelah. */
 export function keratonEmas(): Doc {
@@ -253,8 +254,8 @@ export function enchantedGarden(): Doc {
 }
 
 export const EXAMPLES: { id: string; name: string; note: string; build: () => Doc }[] = [
+  { id: "priangan-senja", name: "Priangan Senja", note: "Anyaman Sunda membuka kebun teh; potret, gerbang, dan ornamen kayu bergerak berlapis saat digulir.", build: prianganSenja },
   { id: "enchanted-garden", name: "Enchanted Garden", note: "Romantis maksimalis: taman malam, bunga berlapis, kolase editorial, dan foto parallax.", build: enchantedGarden },
-  { id: "keraton-emas", name: "Keraton Emas", note: "Jawa klasik, hijau tua & emas, pembuka gunungan. Contoh lengkap semua fitur.", build: keratonEmas },
-  { id: "sederhana-krem", name: "Krem Bunga", note: "Krem lembut dengan bunga mawar, pembuka gerbang.", build: () => starterDoc() },
-  ...NUSANTARA,
+  { id: "keraton-emas", name: "Keraton Emas", note: "Jawa klasik, hijau tua & emas, pembuka gunungan. Lapisan visual bergerak saat digulir.", build: () => immersiveExample(keratonEmas(), "keraton-emas") },
+  ...NUSANTARA.map((example) => ({ ...example, build: () => immersiveExample(example.build(), example.id) })),
 ];

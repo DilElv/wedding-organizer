@@ -14,7 +14,7 @@ export const ANIM_LOOP_LABEL: Record<AnimLoop, string> = {
   none: "Tanpa efek", float: "Melayang", sway: "Bergoyang (bunga)", pulse: "Berdenyut", spin: "Berputar pelan", shimmer: "Kilau emas", twinkle: "Berkelip", swing: "Berayun (gantung)",
 };
 export const ANIM_SCROLL_LABEL: Record<Anim["scroll"], string> = {
-  none: "Tanpa efek", parallax: "Parallax (bergerak lebih lambat)", fade: "Memudar masuk", scale: "Membesar saat digulir", rotate: "Berputar saat digulir", slide: "Bergeser masuk",
+  none: "Tanpa efek", parallax: "Parallax (bergerak lebih lambat)", fade: "Memudar masuk", scale: "Membesar saat digulir", rotate: "Berputar saat digulir", slide: "Bergeser masuk", depth: "Kedalaman 2.5D saat digulir", unfold: "Terbuka seperti panel saat digulir",
 };
 
 const LOOP_BASE: Record<AnimLoop, number> = { none: 0, float: 4, sway: 5, pulse: 2.4, spin: 24, shimmer: 3, twinkle: 2, swing: 3.2 };
@@ -120,6 +120,8 @@ export function useScrollMotion(root: RefObject<HTMLElement | null>, ready = tru
             case "scale": gsap.fromTo(el, { scale: Math.max(0.2, 1 - amount / 100) }, { scale: 1, ease: "none", scrollTrigger: half }); break;
             case "rotate": gsap.fromTo(el, { rotation: -amount }, { rotation: amount, ease: "none", scrollTrigger: st }); break;
             case "slide": gsap.fromTo(el, { x: () => -amount * 2 * unit(), opacity: 0 }, { x: 0, opacity: 1, ease: "none", scrollTrigger: half }); break;
+            case "depth": gsap.fromTo(el, { z: () => -amount * unit(), y: () => amount * unit() * 0.6, rotationY: -7, rotationX: 5, scale: 0.92, transformPerspective: 900 }, { z: () => amount * unit(), y: () => -amount * unit() * 0.6, rotationY: 7, rotationX: -5, scale: 1.04, ease: "none", scrollTrigger: st }); break;
+            case "unfold": gsap.fromTo(el, { rotationY: -65, z: () => -amount * unit(), opacity: 0.3, transformOrigin: "0% 50%", transformPerspective: 900 }, { rotationY: 0, z: 0, opacity: 1, ease: "none", scrollTrigger: half }); break;
           }
         });
         node.querySelectorAll<HTMLElement>("[data-tr]").forEach((sec) => {

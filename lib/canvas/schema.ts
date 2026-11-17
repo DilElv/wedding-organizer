@@ -54,10 +54,10 @@ export type WidgetProps = { widget: WidgetKind; color: string; accent: string; s
 // ---------- Gerak dan efek ----------
 export const ANIM_IN = ["none", "fade", "rise", "drop", "left", "right", "zoom", "blur", "wipe", "bloom", "letters", "flip"] as const;
 export const ANIM_LOOP = ["none", "float", "sway", "pulse", "spin", "shimmer", "twinkle", "swing"] as const;
-export const ANIM_SCROLL = ["none", "parallax", "fade", "scale", "rotate", "slide"] as const;
+export const ANIM_SCROLL = ["none", "parallax", "fade", "scale", "rotate", "slide", "depth", "unfold"] as const;
 export const BLENDS = ["normal", "multiply", "screen", "overlay", "soft-light"] as const;
 export const TRANSITIONS = ["none", "fade", "rise", "zoom", "curtain", "stack"] as const;
-export const OPENINGS = ["none", "gerbang", "tirai", "amplop", "gunungan", "bunga", "kelopak"] as const;
+export const OPENINGS = ["none", "gerbang", "tirai", "amplop", "gunungan", "bunga", "kelopak", "anyaman"] as const;
 export type AnimIn = (typeof ANIM_IN)[number];
 export type AnimLoop = (typeof ANIM_LOOP)[number];
 export type AnimScroll = (typeof ANIM_SCROLL)[number];

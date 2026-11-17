@@ -6,7 +6,8 @@ import { ORNAMENT_ASSETS } from "./ornaments";
 import { EXTRA_ASSETS } from "./extras";
 import { WEDDING_ASSETS } from "./wedding";
 import { SCENE_ASSETS } from "./scenes";
+import { PRIANGAN_ASSETS } from "./priangan";
 
-export const ASSETS: AssetDef[] = [...FLOWER_ASSETS, ...CULTURE_ASSETS, ...ORNAMENT_ASSETS, ...EXTRA_ASSETS, ...WEDDING_ASSETS, ...SCENE_ASSETS];
+export const ASSETS: AssetDef[] = [...FLOWER_ASSETS, ...CULTURE_ASSETS, ...ORNAMENT_ASSETS, ...EXTRA_ASSETS, ...WEDDING_ASSETS, ...SCENE_ASSETS, ...PRIANGAN_ASSETS];
 export const ASSET_MAP = new Map(ASSETS.map((a) => [a.id, a]));
 export { CATEGORY_LABEL, type AssetDef, type AssetCategory } from "./kit";

@@ -186,7 +186,7 @@ export function PageCanvas({ page, vars, ctx, children, className = "", id, styl
   const tr = page.transition && page.transition !== "none" && page.transition !== "stack" ? page.transition : undefined;
   return (
     <section ref={ref} id={id} data-page={page.id} data-tr={tr} className={`relative w-full overflow-hidden ${className}`}
-      style={{ height: u(page.h), ...(pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)), ...style }}>
+      style={{ height: u(page.h), perspective: page.els.some((el) => el.anim?.scroll === "depth" || el.anim?.scroll === "unfold") ? u(1100) : undefined, ...(pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)), ...style }}>
       {/* Latar tetap di section (tidak ikut transisi), jadi saat isi membesar/naik tidak ada celah yang memperlihatkan halaman lain. */}
       {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
       <div data-tr-inner className="absolute inset-0">
