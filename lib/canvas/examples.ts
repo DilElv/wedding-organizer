@@ -7,6 +7,7 @@ import { dress, keratonDress } from "./dress";
 import { NUSANTARA } from "./examples-nusantara";
 import { immersiveExample } from "./immersive";
 import { prianganSenja } from "./priangan";
+import { REFERENCE_EXAMPLES } from "./examples-reference";
 
 /** Keraton Emas: Jawa klasik, hijau tua dan emas, pembuka gunungan terbelah. */
 export function keratonEmas(): Doc {
@@ -258,4 +259,5 @@ export const EXAMPLES: { id: string; name: string; note: string; build: () => Do
   { id: "enchanted-garden", name: "Enchanted Garden", note: "Romantis maksimalis: taman malam, bunga berlapis, kolase editorial, dan foto parallax.", build: enchantedGarden },
   { id: "keraton-emas", name: "Keraton Emas", note: "Jawa klasik, hijau tua & emas, pembuka gunungan. Lapisan visual bergerak saat digulir.", build: () => immersiveExample(keratonEmas(), "keraton-emas") },
   ...NUSANTARA.map((example) => ({ ...example, build: () => immersiveExample(example.build(), example.id) })),
+  ...REFERENCE_EXAMPLES,
 ];
