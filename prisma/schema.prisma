@@ -50,6 +50,11 @@ enum InvitationTemplate {
   CELESTIAL
   BLOOM
   ART_DECO
+  LACE_RED_CLASSIC
+  GARDEN_TENT_HIJAB
+  DOODLE_HEART_SAVETHEDATE
+  SAGE_BOTANICAL_ARCH
+  MIDNIGHT_GOLD_DECO
 }
 model User {
   id String @id @default(cuid())
