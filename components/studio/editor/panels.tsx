@@ -290,13 +290,14 @@ export function ThemePanel({ doc, onTheme }: { doc: Doc; onTheme: (t: Partial<Th
   );
 }
 
-const OPENING_LOOKS: Record<string, { color: string; color2: string; ink: string; asset: string }> = {
+const OPENING_LOOKS: Record<Exclude<Opening["preset"], "none">, { color: string; color2: string; ink: string; asset: string }> = {
   gerbang: { color: "#3a2a22", color2: "#c9a24a", ink: "#fbf7f1", asset: "monogram" },
   tirai: { color: "#6b1d28", color2: "#d4af5a", ink: "#fbf3ea", asset: "siger" },
   amplop: { color: "#b08a4a", color2: "#8a2b2b", ink: "#3a2a22", asset: "cincin" },
   gunungan: { color: "#1f2a24", color2: "#c9a24a", ink: "#f5f2ea", asset: "" },
   bunga: { color: "#c27b86", color2: "#7d8f6a", ink: "#4a2c33", asset: "karangan-bulat" },
   kelopak: { color: "#3a1f2b", color2: "#e2a9b0", ink: "#fff6f4", asset: "hati" },
+  anyaman: { color: "#4b3327", color2: "#c69a5a", ink: "#fbf3ea", asset: "priangan-gerbang-anyam" },
 };
 
 export function OpeningPanel({ opening, onChange, onTry }: { opening?: Opening; onChange: (o: Opening) => void; onTry: () => void }) {
