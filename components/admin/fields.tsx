@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import type { Field } from "@/lib/cms";
+import { packageBenefitGroups, packageBundles } from "@/lib/package-content";
 
 type Values = Record<string, unknown>;
 
@@ -66,6 +67,79 @@ function MultiImage({ field, value }: { field: Field; value: string[] }) {
 
 const idr = new Intl.NumberFormat("id-ID");
 
+type BenefitDraft = { category: string; items: string };
+type BundleDraft = { name: string; priceAmount: string; discountPercent: string; items: string };
+
+function BenefitGroupsInput({ field, value }: { field: Field; value: unknown }) {
+  const [groups, setGroups] = useState<BenefitDraft[]>(() => packageBenefitGroups(value).map((group) => ({ category: group.category, items: group.items.join("\n") })));
+  const update = (index: number, patch: Partial<BenefitDraft>) => setGroups((current) => current.map((group, i) => i === index ? { ...group, ...patch } : group));
+  const serialized = groups.map((group) => ({ category: group.category, items: group.items.split(/\r?\n/).map((item) => item.trim()).filter(Boolean) }));
+  return (
+    <div className="grid gap-3">
+      <input type="hidden" name={field.key} value={JSON.stringify(serialized)} />
+      {groups.length === 0 && <p className="rounded-xl border border-dashed p-4 text-sm text-slate-500">Belum ada kategori manfaat. Tambahkan kategori seperti Dekorasi atau Konsumsi.</p>}
+      {groups.map((group, index) => (
+        <section key={index} className="rounded-2xl border bg-slate-50/70 p-4">
+          <div className="flex items-start gap-3">
+            <label className="min-w-0 flex-1 text-sm font-medium text-slate-700">
+              Kategori manfaat {index + 1}
+              <input value={group.category} maxLength={80} onChange={(event) => update(index, { category: event.target.value })} placeholder="Contoh: Dekorasi" className={control} />
+            </label>
+            <button type="button" onClick={() => setGroups((current) => current.filter((_, i) => i !== index))} aria-label={`Hapus kategori ${index + 1}`} className="mt-6 grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-white text-rose-600 hover:bg-rose-50"><Trash2 size={17} aria-hidden /></button>
+          </div>
+          <label className="mt-3 block text-sm font-medium text-slate-700">
+            Isi kategori <span className="font-normal text-slate-500">(satu item per baris)</span>
+            <textarea value={group.items} onChange={(event) => update(index, { items: event.target.value })} placeholder={"Pelaminan\nBunga meja\nBackdrop"} rows={3} className={`${control} min-h-24`} />
+          </label>
+        </section>
+      ))}
+      <button type="button" onClick={() => setGroups((current) => [...current, { category: "", items: "" }])} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl border border-dashed px-4 text-sm font-semibold text-gold-deep hover:bg-gold/10"><Plus size={16} aria-hidden /> Tambah kategori manfaat</button>
+      <Hint>{field.hint}</Hint>
+    </div>
+  );
+}
+
+function BundlesInput({ field, value }: { field: Field; value: unknown }) {
+  const [bundles, setBundles] = useState<BundleDraft[]>(() => packageBundles(value).map((bundle) => ({ name: bundle.name, priceAmount: String(bundle.priceAmount), discountPercent: String(bundle.discountPercent), items: bundle.items.join("\n") })));
+  const update = (index: number, patch: Partial<BundleDraft>) => setBundles((current) => current.map((bundle, i) => i === index ? { ...bundle, ...patch } : bundle));
+  const serialized = bundles.map((bundle) => ({
+    name: bundle.name,
+    priceAmount: bundle.priceAmount ? Number(bundle.priceAmount) : null,
+    discountPercent: bundle.discountPercent ? Number(bundle.discountPercent) : 0,
+    items: bundle.items.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+  }));
+  return (
+    <div className="grid gap-3">
+      <input type="hidden" name={field.key} value={JSON.stringify(serialized)} />
+      {bundles.length === 0 && <p className="rounded-xl border border-dashed p-4 text-sm text-slate-500">Belum ada bundle tambahan. Bundle yang dibuat akan tampil pada kartu paket.</p>}
+      {bundles.map((bundle, index) => (
+        <section key={index} className="rounded-2xl border bg-slate-50/70 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <h4 className="pt-2 text-sm font-semibold">Bundle {index + 1}</h4>
+            <button type="button" onClick={() => setBundles((current) => current.filter((_, i) => i !== index))} aria-label={`Hapus bundle ${index + 1}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-white text-rose-600 hover:bg-rose-50"><Trash2 size={17} aria-hidden /></button>
+          </div>
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            <label className="text-sm font-medium text-slate-700">Nama bundle
+              <input value={bundle.name} maxLength={100} onChange={(event) => update(index, { name: event.target.value })} placeholder="Contoh: Bundle Dokumentasi" className={control} />
+            </label>
+            <label className="text-sm font-medium text-slate-700">Harga bundle (Rp)
+              <input type="text" inputMode="numeric" autoComplete="off" value={bundle.priceAmount ? idr.format(Number(bundle.priceAmount)) : ""} onChange={(event) => update(index, { priceAmount: event.target.value.replace(/[^0-9]/g, "").slice(0, 10) })} placeholder="5.000.000" className={`${control} tabular-nums`} />
+            </label>
+            <label className="text-sm font-medium text-slate-700">Diskon (%)
+              <input type="number" min={0} max={100} step={1} inputMode="numeric" value={bundle.discountPercent} onChange={(event) => update(index, { discountPercent: event.target.value })} placeholder="0" className={`${control} tabular-nums`} />
+            </label>
+          </div>
+          <label className="mt-3 block text-sm font-medium text-slate-700">Isi bundle <span className="font-normal text-slate-500">(satu item per baris)</span>
+            <textarea value={bundle.items} onChange={(event) => update(index, { items: event.target.value })} placeholder={"Foto dan video\nAlbum digital"} rows={3} className={`${control} min-h-24`} />
+          </label>
+        </section>
+      ))}
+      <button type="button" onClick={() => setBundles((current) => [...current, { name: "", priceAmount: "", discountPercent: "0", items: "" }])} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl border border-dashed px-4 text-sm font-semibold text-gold-deep hover:bg-gold/10"><Plus size={16} aria-hidden /> Tambah bundle</button>
+      <Hint>{field.hint}</Hint>
+    </div>
+  );
+}
+
 // Ketik angka saja; tampilan langsung jadi "Rp 35.000.000". Nilai yang dikirim tetap angka polos.
 function RupiahInput({ field, value }: { field: Field; value: string }) {
   const [digits, setDigits] = useState(value.replace(/[^0-9]/g, ""));
@@ -86,10 +160,12 @@ export function FieldInputs({ fields, values = {} }: { fields: Field[]; values?:
     <div className="grid gap-4 sm:grid-cols-2">
       {fields.map((field) => {
         const raw = values[field.key];
-        const wide = field.wide || field.type === "textarea" || field.type === "lines" || field.type === "image" || field.type === "images";
+        const wide = field.wide || field.type === "textarea" || field.type === "lines" || field.type === "image" || field.type === "images" || field.type === "benefitGroups" || field.type === "bundles";
         const cell = wide ? "sm:col-span-2" : "";
         if (field.type === "image") return <div key={field.key} className={cell}><SingleImage field={field} value={typeof raw === "string" ? raw : ""} /></div>;
         if (field.type === "images") return <div key={field.key} className={cell}><MultiImage field={field} value={Array.isArray(raw) ? (raw as string[]) : []} /></div>;
+        if (field.type === "benefitGroups") return <div key={field.key} className={`${cell} ${labelClass}`}><span>{field.label}</span><BenefitGroupsInput field={field} value={raw} /></div>;
+        if (field.type === "bundles") return <div key={field.key} className={`${cell} ${labelClass}`}><span>{field.label}</span><BundlesInput field={field} value={raw} /></div>;
         if (field.type === "rupiah") return <div key={field.key} className={cell}><RupiahInput field={field} value={raw == null ? "" : String(raw)} /></div>;
         if (field.type === "percent") {
           return (

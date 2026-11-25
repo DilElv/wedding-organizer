@@ -87,6 +87,40 @@ async function readField(form: FormData, field: Field, folder: string, existing?
       if (field.max && lines.join("\n").length > field.max) throw new Error(`${label} terlalu panjang.`);
       return lines;
     }
+    case "benefitGroups": {
+      let value: unknown;
+      try { value = JSON.parse(String(raw ?? "[]")); } catch { throw new Error(`${label} tidak valid.`); }
+      if (!Array.isArray(value) || value.length > 20) throw new Error(`${label}: maksimal 20 kategori.`);
+      const groups = value.flatMap((entry) => {
+        if (!entry || typeof entry !== "object") return [];
+        const group = entry as { category?: unknown; items?: unknown };
+        const category = String(group.category ?? "").trim().slice(0, 80);
+        const items = Array.isArray(group.items) ? group.items.filter((item: unknown): item is string => typeof item === "string").map((item: string) => item.trim().slice(0, 160)).filter(Boolean).slice(0, 30) : [];
+        if (!category && items.length === 0) return [];
+        if (!category || items.length === 0) throw new Error("Isi nama kategori dan minimal satu manfaat.");
+        return [{ category, items }];
+      });
+      if (JSON.stringify(groups).length > 12_000) throw new Error(`${label} terlalu panjang.`);
+      return groups;
+    }
+    case "bundles": {
+      let value: unknown;
+      try { value = JSON.parse(String(raw ?? "[]")); } catch { throw new Error(`${label} tidak valid.`); }
+      if (!Array.isArray(value) || value.length > 20) throw new Error(`${label}: maksimal 20 bundle.`);
+      return value.flatMap((entry) => {
+        if (!entry || typeof entry !== "object") return [];
+        const bundle = entry as { name?: unknown; priceAmount?: unknown; discountPercent?: unknown; items?: unknown };
+        const name = String(bundle.name ?? "").trim().slice(0, 100);
+        const rawPrice = bundle.priceAmount == null || bundle.priceAmount === "" ? NaN : Number(bundle.priceAmount);
+        const discountPercent = bundle.discountPercent == null || bundle.discountPercent === "" ? 0 : Number(bundle.discountPercent);
+        const items = Array.isArray(bundle.items) ? bundle.items.filter((item: unknown): item is string => typeof item === "string").map((item: string) => item.trim().slice(0, 160)).filter(Boolean).slice(0, 30) : [];
+        if (!name && !Number.isFinite(rawPrice) && items.length === 0) return [];
+        if (!name || !Number.isSafeInteger(rawPrice) || rawPrice < 1 || rawPrice > 2_000_000_000) throw new Error("Setiap bundle harus memiliki nama dan harga yang valid.");
+        if (!Number.isInteger(discountPercent) || discountPercent < 0 || discountPercent > 100) throw new Error(`Diskon bundle ${name} harus antara 0 sampai 100%.`);
+        if (items.length === 0) throw new Error(`Isi bundle ${name} minimal satu item.`);
+        return [{ name, priceAmount: rawPrice, discountPercent, items }];
+      });
+    }
     default: {
       const value = String(raw ?? "").trim();
       if (!value) {

@@ -309,6 +309,7 @@ model CompanyPackage {
   priceLabel String?
   description String?
   benefits Json @default("[]")
+  bundles Json @default("[]")
   badge String?
   coverImage String?
   whatsappMessage String?

@@ -2,6 +2,9 @@ import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_MENU } from "@/lib/cms";
 import { applyDiscount, formatRupiah } from "@/lib/money";
+import { packageBenefits } from "@/lib/package-content";
+
+export { packageBenefits, packageBenefitGroups, packageBundles } from "@/lib/package-content";
 
 export const JAVIERA_SLUG = "javiera-wedding";
 
@@ -70,10 +73,6 @@ export function whatsappLink(number?: string | null, message?: string | null) {
   const normalized = number.replace(/[^0-9]/g, "").replace(/^0/, "62");
   if (normalized.length < 8) return null;
   return `https://wa.me/${normalized}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
-}
-
-export function packageBenefits(value: unknown) {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : [];
 }
 
 // Langkah alur kerja dari dashboard: satu baris "Judul | Penjelasan". Kosong berarti pakai langkah bawaan.

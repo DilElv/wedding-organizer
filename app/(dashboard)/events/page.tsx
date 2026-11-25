@@ -93,7 +93,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                     </div>
                   </div>
                   <div className="mt-5 grid gap-3 border-t pt-4">
-                    <Progress value={event._count.checkins} total={attendingOf(event.id)} label="Check-in dari yang hadir" />
+                    <Progress value={event._count.checkins} total={attendingOf(event.id)} label="Sudah datang / RSVP hadir" />
                     <div className="flex items-center justify-between gap-3 text-sm">
                       <span className="inline-flex items-center gap-1.5 text-slate-600"><Users size={15} aria-hidden /> {event._count.guests} tamu</span>
                       {!event.archivedAt && left >= 0 && <span className="text-slate-500">{left === 0 ? "Hari ini" : `${left} hari lagi`}</span>}

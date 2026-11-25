@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Check, Minus } from "lucide-react";
-import { getSite, packageBenefits, toMatchPackage } from "@/lib/javiera";
+import { getSite, packageBenefits, packageBundles, toMatchPackage } from "@/lib/javiera";
 import { CtaBand, PackageCard, PackagePrice, PageHero, SectionHead } from "@/components/site/blocks";
 import { SearchList } from "@/components/site/search-list";
 import { Faq } from "@/components/site/faq";
@@ -31,7 +31,7 @@ export default async function PackagesPage() {
               listClassName="mt-8 grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3"
               entries={packages.map((item, i) => ({
                 key: item.id,
-                text: [item.title, item.badge, item.description, item.priceLabel, item.discountPercent ? `diskon promo ${item.discountPercent}%` : "", ...packageBenefits(item.benefits)].filter(Boolean).join(" "),
+                text: [item.title, item.badge, item.description, item.priceLabel, item.discountPercent ? `diskon promo ${item.discountPercent}%` : "", ...packageBenefits(item.benefits), ...packageBundles(item.bundles).flatMap((bundle) => [bundle.name, ...bundle.items])].filter(Boolean).join(" "),
                 node: <PackageCard site={site} item={item} featured={highlight >= 0 ? i === highlight : false} />,
               }))} />
           )}

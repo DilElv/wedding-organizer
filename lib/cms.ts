@@ -1,7 +1,7 @@
 // Definisi field CMS company profile. Dipakai oleh form admin dan server action generik,
 // jadi menambah entitas baru cukup menambah satu konfigurasi di sini.
 
-export type FieldType = "text" | "textarea" | "url" | "image" | "images" | "bool" | "number" | "select" | "lines" | "rupiah" | "percent";
+export type FieldType = "text" | "textarea" | "url" | "image" | "images" | "bool" | "number" | "select" | "lines" | "rupiah" | "percent" | "benefitGroups" | "bundles";
 
 export type Field = {
   key: string;
@@ -75,7 +75,8 @@ export const entities: Record<EntityKey, EntityConfig> = {
       { key: "priceLabel", label: "Keterangan harga", type: "text", max: 80, placeholder: "mulai dari" },
       { key: "capacity", label: "Kapasitas tamu maksimal", type: "number", placeholder: "500", hint: "Paket tidak disarankan bila tamu pengunjung melebihi angka ini. Kosongkan bila tidak dibatasi." },
       { key: "description", label: "Deskripsi singkat", type: "textarea", max: 700, wide: true },
-      { key: "benefits", label: "Manfaat paket", type: "lines", max: 3000, hint: "Satu manfaat per baris. Daftar yang sama dipakai untuk tabel perbandingan paket.", wide: true },
+      { key: "benefits", label: "Manfaat paket", type: "benefitGroups", hint: "Kelompokkan isi paket berdasarkan kategori, misalnya Dekorasi, Konsumsi, atau Dokumentasi.", wide: true },
+      { key: "bundles", label: "Bundle tambahan", type: "bundles", hint: "Tambahkan pilihan bundle dengan harga, diskon, dan isi masing-masing.", wide: true },
       { key: "coverImage", label: "Foto paket", type: "image", wide: true },
       { key: "whatsappMessage", label: "Pesan WhatsApp otomatis", type: "textarea", max: 700, wide: true },
     ],

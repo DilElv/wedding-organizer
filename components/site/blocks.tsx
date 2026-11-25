@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Check, MessageCircle } from "lucide-react";
 import type { SiteData } from "@/lib/javiera";
-import { packageBenefits, whatsappLink } from "@/lib/javiera";
-import { formatRupiah, priceOf } from "@/lib/money";
+import { packageBenefitGroups, packageBundles, whatsappLink } from "@/lib/javiera";
+import { applyDiscount, formatRupiah, priceOf } from "@/lib/money";
 import { LeadForm } from "./lead-form";
 
 export type Site = SiteData;
@@ -92,7 +92,8 @@ export function PackagePrice({ item, dark = false, size = "lg" }: { item: Packag
 }
 
 export function PackageCard({ site, item, featured }: { site: Site; item: PackageItem; featured: boolean }) {
-  const benefits = packageBenefits(item.benefits);
+  const benefitGroups = packageBenefitGroups(item.benefits);
+  const bundles = packageBundles(item.bundles);
   const ask = wa(site, packageMessage(site, item));
   return (
     <article className={`relative flex h-full flex-col rounded-[28px] p-7 sm:p-9 ${featured ? "on-dark bg-ink text-pearl" : "bg-white text-ink"}`}>
@@ -102,11 +103,38 @@ export function PackageCard({ site, item, featured }: { site: Site; item: Packag
       <div className={`mt-8 border-t pt-6 ${featured ? "border-white/15" : "border-ink/10"}`}>
         <PackagePrice item={item} dark={featured} />
       </div>
-      <ul className="mt-6 flex-1 space-y-3">
-        {benefits.map((benefit) => (
-          <li key={benefit} className={`flex gap-3 ${featured ? "text-pearl/80" : "text-ink/80"}`}><Check size={18} className={`mt-1 shrink-0 ${featured ? "text-gold" : "text-gold-deep"}`} aria-hidden />{benefit}</li>
+      <div className="mt-6 flex-1 space-y-4">
+        {benefitGroups.map((group, groupIndex) => (
+          <section key={`${group.category}-${groupIndex}`}>
+            <h4 className={`text-sm font-semibold ${featured ? "text-gold-soft" : "text-ink"}`}>{group.category}</h4>
+            <ul className="mt-2 space-y-2">
+              {group.items.map((benefit, itemIndex) => <li key={`${benefit}-${itemIndex}`} className={`flex gap-3 ${featured ? "text-pearl/80" : "text-ink/80"}`}><Check size={18} className={`mt-0.5 shrink-0 ${featured ? "text-gold" : "text-gold-deep"}`} aria-hidden />{benefit}</li>)}
+            </ul>
+          </section>
         ))}
-      </ul>
+        {bundles.length > 0 && (
+          <section className={`rounded-2xl border p-4 ${featured ? "border-white/15 bg-white/5" : "border-gold/30 bg-pearl/50"}`}>
+            <h4 className="text-sm font-bold">Bundle tambahan</h4>
+            <ul className="mt-3 space-y-4">
+              {bundles.map((bundle, bundleIndex) => (
+                <li key={`${bundle.name}-${bundleIndex}`} className="border-t border-current/10 pt-3 first:border-0 first:pt-0">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="font-semibold">{bundle.name}</span>
+                    <span className="text-sm tabular-nums">
+                      {bundle.discountPercent > 0 && <><s className="mr-2 opacity-60">{formatRupiah(bundle.priceAmount)}</s><span className="sr-only">Harga setelah diskon </span></>}
+                      <strong>{formatRupiah(applyDiscount(bundle.priceAmount, bundle.discountPercent))}</strong>
+                      {bundle.discountPercent > 0 && <span className="ml-2 rounded-full bg-gold-soft px-2 py-0.5 text-xs font-semibold text-ink">Diskon {bundle.discountPercent}%</span>}
+                    </span>
+                  </div>
+                  <ul className="mt-2 space-y-1 text-sm opacity-80">
+                    {bundle.items.map((benefit, itemIndex) => <li key={`${benefit}-${itemIndex}`} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0" aria-hidden />{benefit}</li>)}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
       {ask ? (
         <a href={ask} target="_blank" rel="noopener noreferrer" data-track="whatsapp" className={`mt-9 w-full ${featured ? "btn-light" : "btn-solid"}`}>
           <MessageCircle size={18} aria-hidden /> Tanya paket ini

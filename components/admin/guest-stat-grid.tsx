@@ -12,12 +12,12 @@ type Card = { key: string; label: string; value: number; hint: string; icon: Luc
 export function GuestStatGrid({ stats, base, active }: { stats: GuestStats; base?: string; active?: string }) {
   const cards: Card[] = [
     { key: "all", label: "Total undangan", value: stats.total, hint: "Import, form & manual", icon: Users, tone: "bg-slate-100 text-slate-600", query: "" },
-    { key: "rsvp=ATTENDING", label: "Hadir", value: stats.attending, hint: `${n(stats.paxExpected)} orang konfirmasi`, icon: CheckCircle2, tone: "bg-emerald-50 text-emerald-700", query: "rsvp=ATTENDING" },
+    { key: "rsvp=ATTENDING", label: "Konfirmasi hadir", value: stats.attending, hint: `${n(stats.paxExpected)} orang direncanakan`, icon: CheckCircle2, tone: "bg-emerald-50 text-emerald-700", query: "rsvp=ATTENDING" },
     { key: "rsvp=DECLINED", label: "Tidak hadir", value: stats.declined, hint: `${percent(stats.declined, stats.total)}% dari undangan`, icon: XCircle, tone: "bg-rose-50 text-rose-700", query: "rsvp=DECLINED" },
     { key: "rsvp=PENDING", label: "Menunggu", value: stats.pending, hint: "Belum menjawab", icon: Clock, tone: "bg-slate-100 text-slate-600", query: "rsvp=PENDING" },
-    { key: "checkin=yes", label: "Sudah check-in", value: stats.checkedIn, hint: `${Math.min(100, percent(stats.checkedIn, stats.attending))}% dari yang hadir`, icon: UserCheck, tone: "bg-gold/15 text-gold-deep", query: "checkin=yes" },
-    { key: "checkin=no", label: "Belum check-in", value: stats.notCheckedIn, hint: "Hadir tapi belum datang", icon: Hourglass, tone: "bg-amber-50 text-amber-700", query: "checkin=no" },
-    { key: "pax", label: "Total pax", value: stats.paxIn, hint: `orang sudah masuk · target ${n(stats.paxExpected)}`, icon: UsersRound, tone: "bg-gold/15 text-gold-deep" },
+    { key: "checkin=yes", label: "Sudah datang", value: stats.checkedIn, hint: `${n(stats.checkedIn)} dari ${n(stats.attending)} konfirmasi hadir · ${percent(stats.checkedIn, stats.attending)}%`, icon: UserCheck, tone: "bg-gold/15 text-gold-deep", query: "checkin=yes" },
+    { key: "checkin=no", label: "Belum datang", value: stats.notCheckedIn, hint: "Konfirmasi hadir, belum check-in", icon: Hourglass, tone: "bg-amber-50 text-amber-700", query: "checkin=no" },
+    { key: "pax", label: "Orang sudah masuk", value: stats.paxIn, hint: `Target ${n(stats.paxExpected)} orang`, icon: UsersRound, tone: "bg-gold/15 text-gold-deep" },
   ];
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">

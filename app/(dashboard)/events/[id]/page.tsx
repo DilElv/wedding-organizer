@@ -4,7 +4,7 @@ import { CheckCircle2, Circle, Eye, QrCode } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { canAccessEvent, requireSession } from "@/lib/access";
 import { trafficSeries, visitTotals } from "@/lib/analytics";
-import { getGuestStats } from "@/lib/guest-stats";
+import { getGuestStats, percent } from "@/lib/guest-stats";
 import { GuestStatGrid } from "@/components/admin/guest-stat-grid";
 import { AreaChart, Donut, Progress } from "@/components/ui/charts";
 import { EmptyState, Panel } from "@/components/ui/kit";
@@ -59,16 +59,30 @@ export default async function EventOverview({ params }: { params: Promise<{ id: 
             <AreaChart title="Kunjungan undangan per hari" aLabel="Dibuka" bLabel="Tamu unik" data={series.map((d) => ({ label: shortDate(d.date), a: d.views, b: d.visitors }))} />
           )}
         </Panel>
-        <Panel title="Status kehadiran">
+        <Panel title="RSVP & kedatangan" description="RSVP adalah jawaban tamu. Check-in mencatat tamu yang benar-benar sudah datang.">
           {total === 0 ? <p className="py-8 text-center text-sm text-slate-500">Belum ada tamu.</p> : (
             <>
-              <Donut caption="Status RSVP" center={String(total)} segments={[
-                { label: "Hadir", value: attending, color: "#059669" },
+              <Donut caption="Jawaban RSVP" center={String(total)} segments={[
+                { label: "Konfirmasi hadir", value: attending, color: "#059669" },
                 { label: "Tidak hadir", value: declined, color: "#e11d48" },
                 { label: "Belum menjawab", value: pending, color: "#cbd5e1" },
               ]} />
-              <div className="mt-6 border-t pt-5"><Progress value={checkedIn} total={attending} label="Tamu hadir yang sudah datang" />
-              <p className="mt-2 text-xs text-slate-500">{stats.paxIn.toLocaleString("id-ID")} orang sudah masuk · {stats.notCheckedIn.toLocaleString("id-ID")} tamu hadir belum check-in</p></div>
+              <section className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4" aria-label="Ringkasan kedatangan">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-700">Tamu sudah check-in</p>
+                    <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{checkedIn.toLocaleString("id-ID")} <span className="text-base font-medium text-slate-500">/ {attending.toLocaleString("id-ID")} konfirmasi hadir</span></p>
+                  </div>
+                  <span className="rounded-full bg-white px-3 py-1.5 text-sm font-bold tabular-nums text-emerald-800 shadow-sm">{attending > 0 ? `${percent(checkedIn, attending)}% sudah datang` : "Belum ada target"}</span>
+                </div>
+                <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuenow={attending > 0 ? Math.min(100, Math.round((checkedIn / attending) * 100)) : 0} aria-valuemin={0} aria-valuemax={100} aria-label="Persentase tamu konfirmasi hadir yang sudah check-in">
+                  <div className="h-full rounded-full bg-emerald-600 transition-[width]" style={{ width: `${attending > 0 ? Math.min(100, (checkedIn / attending) * 100) : 0}%` }} />
+                </div>
+                <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-slate-600">
+                  <span>{stats.notCheckedIn.toLocaleString("id-ID")} tamu konfirmasi hadir belum check-in</span>
+                  <span>{stats.paxIn.toLocaleString("id-ID")} orang sudah masuk</span>
+                </div>
+              </section>
             </>
           )}
         </Panel>

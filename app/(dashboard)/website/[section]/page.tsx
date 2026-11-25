@@ -18,7 +18,7 @@ const pages: Record<string, Block[]> = {
   beranda: [{ type: "profile", key: "beranda" }, { type: "profile", key: "bagian" }],
   tentang: [{ type: "profile", key: "tentang" }, { type: "entity", key: "values", intro: "Tampil di halaman Tentang Kami sebagai nilai kerja Javiera." }],
   layanan: [{ type: "entity", key: "services", intro: "Tampil di Beranda dan halaman Layanan. Tiap layanan punya halaman detail sendiri (isi lengkap, galeri, harga). Urutan di sini adalah urutan di website." }],
-  paket: [{ type: "entity", key: "packages", intro: "Paket yang ditandai unggulan tampil menonjol. Daftar manfaat otomatis menjadi tabel perbandingan." }],
+  paket: [{ type: "entity", key: "packages", intro: "Kelompokkan manfaat per kategori, lalu tambahkan bundle opsional berisi harga, diskon, dan detailnya. Paket unggulan tampil menonjol di website." }],
   galeri: [
     { type: "profile", key: "galeri" },
     { type: "entity", key: "albums", intro: "Satu album untuk satu acara. Album tampil sebagai kartu di halaman Galeri dan bisa dibuka berisi semua foto dan videonya." },
