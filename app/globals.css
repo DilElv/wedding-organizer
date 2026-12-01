@@ -125,6 +125,8 @@
 .js-motion:not(.motion-failed) .site main :is(h1, h2, h3) { visibility: hidden; }
 .js-motion:not(.motion-failed) .site main .reveal { opacity: 0; }
 .js-motion .site [data-words] { visibility: visible; }
+/* Konten yang dirender belakangan (filter paket, jendela detail) tidak ikut animasi judul. */
+.js-motion:not(.motion-failed) .site main [data-nosplit] :is(h1, h2, h3) { visibility: visible; }
 
 /* Lenis: gulir halus. */
 html.lenis, html.lenis body { height: auto; }

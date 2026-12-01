@@ -65,7 +65,7 @@ export function PackageBrowser({ entries }: { entries: PackageEntry[] }) {
   const chip = (active: boolean) => `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[15px] transition-colors ${active ? "border-ink bg-ink text-pearl" : "border-ink/15 bg-white text-ink hover:border-gold-deep"}`;
 
   return (
-    <div>
+    <div data-nosplit>
       <div className="flex flex-col gap-4">
         <label className="relative block w-full sm:max-w-md">
           <span className="sr-only">Cari paket</span>
