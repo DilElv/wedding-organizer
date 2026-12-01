@@ -5,7 +5,7 @@ import { JAVIERA_DEFAULTS, albumCover, getSite, parseStats, parseSteps, text, to
 import { formatRupiah } from "@/lib/money";
 import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
 import { Photo } from "@/components/site/art";
-import { CtaBand, PackageCard, SectionHead, wa } from "@/components/site/blocks";
+import { CtaBand, PackageSummary, SectionHead, wa } from "@/components/site/blocks";
 import { Faq } from "@/components/site/faq";
 
 // Beranda merangkum seluruh isi situs: tiap bagian punya pratinjau singkat dan tautan langsung ke halamannya,
@@ -15,8 +15,10 @@ export default async function HomePage() {
   const stats = parseStats(site.stats);
   const steps = parseSteps(site.processSteps);
   const link = wa(site);
-  const packages = site.packages.slice(0, 3);
-  const highlight = packages.findIndex((p) => p.isHighlighted);
+  // Beranda menampilkan paket unggulan bila ada, supaya paket dari kategori berbeda bisa tampil bersama.
+  const highlighted = site.packages.filter((p) => p.isHighlighted);
+  const packages = (highlighted.length ? highlighted : site.packages).slice(0, 3);
+  const highlight = highlighted.length ? (packages.length === 3 ? 1 : 0) : packages.findIndex((p) => p.isHighlighted);
   const quotes = site.testimonials;
   const lead = quotes.find((q) => q.isFeatured) ?? quotes[0];
   const restQuotes = quotes.filter((q) => q.id !== lead?.id);
@@ -206,7 +208,9 @@ export default async function HomePage() {
             <div className="rail mt-10 items-stretch sm:mt-14 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:px-0">
               {packages.map((item, i) => (
                 <div key={item.id} className="reveal w-[86%] sm:w-[58%] lg:w-auto" style={{ ["--d" as string]: `${i * 80}ms` }}>
-                  <PackageCard site={site} item={item} featured={highlight >= 0 ? i === highlight : packages.length === 3 && i === 1} />
+                  <Link href={`/paket#paket-${item.slug}`} className="group block h-full rounded-[24px]">
+                    <PackageSummary item={item} featured={highlight >= 0 ? i === highlight : packages.length === 3 && i === 1} />
+                  </Link>
                 </div>
               ))}
             </div>

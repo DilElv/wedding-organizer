@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ExternalLink, MessageCircle } from "lucide-react";
-import { JAVIERA_DEFAULTS, getSite, text } from "@/lib/javiera";
+import { JAVIERA_DEFAULTS, getSite, packageChoices, text } from "@/lib/javiera";
 import { PageHero, wa } from "@/components/site/blocks";
 import { LeadForm } from "@/components/site/lead-form";
 import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
@@ -24,7 +24,7 @@ export default async function ContactPage() {
 
       <section data-bg="pearl" className="wrap section grid gap-12 lg:grid-cols-[1.15fr_.85fr] lg:gap-20">
         <div className="reveal">
-          <LeadForm source="kontak" packages={site.packages.map((p) => p.title)} />
+          <LeadForm source="kontak" packages={packageChoices(site.packages)} />
         </div>
 
         <div className="reveal" style={{ ["--d" as string]: "120ms" }}>

@@ -303,6 +303,7 @@ model CompanyPackage {
   profileId String
   slug String
   title String
+  category String?
   price String?
   priceAmount Int?
   discountPercent Int?

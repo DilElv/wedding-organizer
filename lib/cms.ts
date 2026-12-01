@@ -64,11 +64,12 @@ export const entities: Record<EntityKey, EntityConfig> = {
     ],
   },
   packages: {
-    key: "packages", model: "companyPackage", label: "Paket & harga", singular: "paket", titleKey: "title", subtitleKey: "priceLabel", imageKey: "coverImage",
+    key: "packages", model: "companyPackage", label: "Paket & harga", singular: "paket", titleKey: "title", subtitleKey: "_meta", imageKey: "coverImage",
     published: "isPublished", featured: "isHighlighted", slug: true,
     empty: "Belum ada paket. Tambahkan paket beserta harga dan manfaatnya.",
     fields: [
       { key: "title", label: "Nama paket", type: "text", required: true, max: 100 },
+      { key: "category", label: "Kelompok paket", type: "text", max: 60, placeholder: "Akad & Tasyakuran", hint: "Paket dengan nama kelompok yang sama tampil berdampingan di halaman Paket dan dibandingkan bersama. Tulis sama persis untuk paket sekelompok." },
       { key: "badge", label: "Lencana", type: "text", max: 60, placeholder: "Paling dipilih" },
       { key: "priceAmount", label: "Harga normal", type: "rupiah", placeholder: "Rp 35.000.000", hint: "Ketik angka saja, otomatis jadi format Rupiah. Kosongkan bila harga sesuai kebutuhan." },
       { key: "discountPercent", label: "Diskon (%)", type: "percent", placeholder: "10", hint: "Isi 0 sampai 100. Harga normal tampil dicoret dan harga setelah diskon tampil besar." },

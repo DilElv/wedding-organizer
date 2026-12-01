@@ -14,7 +14,7 @@ export async function GET() {
   const about = text(site.aboutDescription, JAVIERA_DEFAULTS.aboutDescription);
 
   const services = site.services.map((s) => `- ${s.title}`).join("\n");
-  const packages = site.packages.map((p) => `- ${p.title}`).join("\n");
+  const packages = site.packages.map((p) => `- ${p.category ? `${p.category}: ` : ""}${p.title}${p.price ? ` (${p.price})` : ""}`).join("\n");
   const pages = site.menu
     .filter((m) => m.isVisible)
     .map((m) => `- [${m.label}](${base}${m.path === "/" ? "" : m.path})`)

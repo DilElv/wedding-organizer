@@ -129,3 +129,10 @@ export function toMatchPackage(p: { slug: string; title: string; price: string |
     capacity: p.capacity, benefits: packageBenefits(p.benefits),
   };
 }
+
+
+// Pilihan "Paket yang diminati" di formulir kontak: nama kategori bila paket sudah dikelompokkan, supaya pilihan tidak terlalu panjang.
+export function packageChoices(packages: { title: string; category: string | null }[]) {
+  const categories = [...new Set(packages.map((p) => p.category?.trim()).filter((c): c is string => Boolean(c)))];
+  return categories.length ? categories : packages.map((p) => p.title);
+}

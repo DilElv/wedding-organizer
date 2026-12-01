@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { MessageCircle, Search, Trash2, UploadCloud } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { ensureJavieraProfile, statsToLines, whatsappLink } from "@/lib/javiera";
+import { formatRupiah } from "@/lib/money";
 import { entities, profileSections, type EntityKey, type ProfileSectionKey } from "@/lib/cms";
 import { ActionForm } from "@/components/action-form";
 import { CollectionManager } from "@/components/admin/collection";
@@ -50,7 +51,10 @@ export default async function WebsiteSectionPage({ params, searchParams }: { par
     },
   });
   const lists: Record<EntityKey, Record<string, unknown>[]> = {
-    values: full.values, services: full.services, packages: full.packages.map((p) => ({ ...p, benefits: Array.isArray(p.benefits) ? p.benefits : [] })),
+    values: full.values, services: full.services, packages: full.packages.map((p) => ({
+      ...p, benefits: Array.isArray(p.benefits) ? p.benefits : [],
+      _meta: [p.category, p.priceAmount ? formatRupiah(p.priceAmount) : null, p.discountPercent ? `diskon ${p.discountPercent}%` : null].filter(Boolean).join(" · "),
+    })),
     // _title dan _meta hanya untuk baris daftar; tidak ikut ke form karena bukan field.
     albums: full.albums.map(({ _count, ...album }) => ({ ...album, _meta: [album.category, `${_count.items} foto/video`].filter(Boolean).join(" · ") })),
     gallery: full.gallery.map((item) => ({ ...item, _title: item.caption || (item.kind === "VIDEO" ? "Video tanpa keterangan" : "Foto tanpa keterangan"), _meta: [item.kind === "VIDEO" ? "Video" : "Foto", full.albums.find((a) => a.id === item.albumId)?.title, item.category].filter(Boolean).join(" · ") })),
