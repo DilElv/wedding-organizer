@@ -56,7 +56,7 @@ export function PackageFinder({ packages }: { packages: MatchPackage[] }) {
   }
 
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-[1.1fr_.9fr] lg:items-start">
+    <form action={action} className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_.9fr] lg:items-start">
       <input type="hidden" name="source" value="paket_custom" />
       <input type="hidden" name="budgetJuta" value={budget ?? ""} />
       <input type="hidden" name="budget" value={budget ? formatJuta(budget) : ""} />
@@ -65,7 +65,7 @@ export function PackageFinder({ packages }: { packages: MatchPackage[] }) {
       {needs.map((need) => <input key={need} type="hidden" name="needs" value={need} />)}
       <div className="absolute -left-[9999px]" aria-hidden><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
 
-      <div className="grid gap-7 rounded-[24px] bg-white p-5 sm:gap-8 sm:rounded-[28px] sm:p-9">
+      <div className="grid min-w-0 grid-cols-1 gap-7 rounded-[24px] bg-white p-5 sm:gap-8 sm:rounded-[28px] sm:p-9">
         <div role="radiogroup" aria-label="Budget">
           <p className="display text-lg sm:text-xl">Berapa budget Anda?</p>
           <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
@@ -106,7 +106,7 @@ export function PackageFinder({ packages }: { packages: MatchPackage[] }) {
         </div>
       </div>
 
-      <div className="grid gap-5 sm:gap-6 lg:sticky lg:top-28">
+      <div className="grid min-w-0 grid-cols-1 gap-5 sm:gap-6 lg:sticky lg:top-28">
         <div className="on-dark rounded-[24px] bg-ink p-5 text-pearl sm:rounded-[28px] sm:p-8" aria-live="polite">
           <p className="flex items-center gap-2 text-sm text-gold-soft"><Sparkles size={16} aria-hidden /> Saran untuk Anda</p>
           {!budget ? (
@@ -139,9 +139,9 @@ export function PackageFinder({ packages }: { packages: MatchPackage[] }) {
           )}
         </div>
 
-        <div className="grid gap-4 rounded-[24px] bg-white p-5 sm:rounded-[28px] sm:p-8">
+        <div className="grid min-w-0 grid-cols-1 gap-4 rounded-[24px] bg-white p-5 sm:rounded-[28px] sm:p-8">
           <p className="display text-lg sm:text-xl">Kirim ke admin</p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <label className="block text-sm text-ink/65">Nama<input name="name" required maxLength={100} autoComplete="name" placeholder="Nama lengkap" className={field} /></label>
             <label className="block text-sm text-ink/65">Nomor WhatsApp<input name="phone" required type="tel" inputMode="tel" autoComplete="tel" maxLength={30} pattern="[0-9+()\-\s]{8,30}" title="Contoh: 0812 3456 7890" placeholder="0812 3456 7890" className={field} /></label>
           </div>
