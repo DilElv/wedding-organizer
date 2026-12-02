@@ -79,6 +79,12 @@ function DateLine({ event, fullDate, className = "" }: { event: InvitationEvent;
   );
 }
 
+function CoupleHeading({ event, className = "" }: { event: InvitationEvent; className?: string }) {
+  return <h1 className={`inv-couple-heading ${className}`}>
+    <span>{event.groomName}</span><span className="text-[.58em] text-[color:var(--inv-accent)]">&amp;</span><span>{event.brideName}</span>
+  </h1>;
+}
+
 // ---------------- 01 Minangkabau ----------------
 
 function MinangOpening({ section, event, guest, design, fullDate, onOpen }: Props) {
@@ -98,9 +104,7 @@ function MinangOpening({ section, event, guest, design, fullDate, onOpen }: Prop
       </div>
       <div className="inv-seq relative flex w-full flex-col items-center">
         <CulturalEmblem culture="minang" className="w-20 text-[color:var(--inv-accent)] sm:w-24" />
-        <h1 className="mt-3 max-w-[13ch] text-balance text-[clamp(2.6rem,11vw,4.8rem)] leading-[1.02] drop-shadow-[0_2px_22px_rgba(0,0,0,.4)]">
-          {event.groomName}<span className="mx-2 inline-block align-middle text-[0.42em] text-[color:var(--inv-accent)]">&amp;</span>{event.brideName}
-        </h1>
+        <CoupleHeading event={event} className="mt-3 max-w-[13ch] text-balance text-[clamp(2.6rem,11vw,4.8rem)] drop-shadow-[0_2px_22px_rgba(0,0,0,.4)]" />
         <div className="mt-4 flex items-center gap-3 text-[10px] uppercase tracking-[0.32em] text-[color:var(--inv-accent)]">
           <span aria-hidden className="h-px w-8 bg-[color:var(--inv-accent)]/50" /> Minangkabau <span aria-hidden className="h-px w-8 bg-[color:var(--inv-accent)]/50" />
         </div>
@@ -125,9 +129,7 @@ function JawaOpening({ section, event, guest, design, fullDate, onOpen }: Props)
       <div className="relative z-30 flex min-h-[100svh] flex-col items-center justify-center px-8 pb-28 pt-24 text-center sm:pb-16">
         <div className={`inv-seq flex w-full flex-col items-center transition-opacity duration-500 ${leaving ? "opacity-0" : ""}`}>
           <Kicker design={design}>{value(section, "kicker", "The Wedding Of")}</Kicker>
-          <h1 className="mt-6 max-w-[12ch] text-balance text-[clamp(2.5rem,10.5vw,4.5rem)] leading-[1.04] drop-shadow-[0_2px_24px_rgba(0,0,0,.55)]">
-            {event.groomName}<span className="mx-2 inline-block align-middle text-[0.42em] text-[color:var(--inv-accent)]">&amp;</span>{event.brideName}
-          </h1>
+          <CoupleHeading event={event} className="mt-6 max-w-[12ch] text-balance text-[clamp(2.5rem,10.5vw,4.5rem)] drop-shadow-[0_2px_24px_rgba(0,0,0,.55)]" />
           <p className="mt-4 text-[10px] uppercase tracking-[0.34em] text-[color:var(--inv-accent)]">Jawa</p>
           <DateLine event={event} fullDate={fullDate} className="mt-3" />
           <Guest event={event} guest={guest} show={section.content.showGuest !== false} />
@@ -163,9 +165,7 @@ function SundaOpening({ section, event, guest, design, fullDate, onOpen }: Props
           </div>
           <SigerCrown aria-hidden className="absolute -top-10 left-1/2 w-[64%] -translate-x-1/2 text-[color:var(--inv-accent)]" />
         </div>
-        <h1 className="mt-7 max-w-[12ch] text-balance text-[clamp(2.5rem,10vw,4.3rem)] leading-[1.04]">
-          {event.groomName}<span className="mx-2 inline-block align-middle text-[0.42em] text-[color:var(--inv-accent)]">&amp;</span>{event.brideName}
-        </h1>
+        <CoupleHeading event={event} className="mt-7 max-w-[12ch] text-balance text-[clamp(2.5rem,10vw,4.3rem)]" />
         <p className="mt-3 text-[10px] uppercase tracking-[0.34em] text-[color:var(--inv-accent)]">Sunda</p>
         <DateLine event={event} fullDate={fullDate} className="mt-3" />
         <Guest event={event} guest={guest} show={section.content.showGuest !== false} />
@@ -196,9 +196,7 @@ function BetawiOpening({ section, event, guest, design, fullDate, onOpen }: Prop
         <div className="relative mt-8 aspect-[16/9] w-full max-w-sm overflow-hidden border-4 border-[color:var(--inv-accent)]/40" style={{ clipPath: "polygon(0 8%,8% 8%,8% 0,92% 0,92% 8%,100% 8%,100% 92%,92% 92%,92% 100%,8% 100%,8% 92%,0 92%)" }}>
           <Photo src={photo} alt={`${event.groomName} dan ${event.brideName}`} style={{ objectPosition: event.coverFocus || "center" }} />
         </div>
-        <h1 className="mt-4 max-w-[13ch] text-balance text-[clamp(2.5rem,10.5vw,4.5rem)] leading-[1.02]">
-          {event.groomName}<span className="mx-2 inline-block align-middle text-[0.42em] text-[color:var(--inv-accent)]">&amp;</span>{event.brideName}
-        </h1>
+        <CoupleHeading event={event} className="mt-4 max-w-[13ch] text-balance text-[clamp(2.5rem,10.5vw,4.5rem)]" />
         <p className="mt-3 text-[10px] uppercase tracking-[0.34em] text-[color:var(--inv-accent)]">Betawi</p>
         <DateLine event={event} fullDate={fullDate} className="mt-3" />
         <Guest event={event} guest={guest} show={section.content.showGuest !== false} />
@@ -228,9 +226,7 @@ function BaliOpening({ section, event, guest, design, fullDate, onOpen }: Props)
         <div aria-hidden className="mb-5 flex items-center gap-4 text-[color:var(--inv-accent)]">
           <Frangipani className="h-5 w-5 opacity-80" /><Frangipani className="h-4 w-4 opacity-60" /><Frangipani className="h-5 w-5 opacity-80" />
         </div>
-        <h1 className="max-w-[12ch] text-balance text-[clamp(2.6rem,11vw,4.8rem)] leading-[1.02] drop-shadow-[0_2px_24px_rgba(0,0,0,.5)]">
-          {event.groomName}<span className="mx-2 inline-block align-middle text-[0.42em] text-[color:var(--inv-accent)]">&amp;</span>{event.brideName}
-        </h1>
+        <CoupleHeading event={event} className="max-w-[12ch] text-balance text-[clamp(2.6rem,11vw,4.8rem)] drop-shadow-[0_2px_24px_rgba(0,0,0,.5)]" />
         <p className="mt-3 text-[10px] uppercase tracking-[0.34em] text-[color:var(--inv-accent)]">Bali</p>
         <DateLine event={event} fullDate={fullDate} className="mt-3" />
         <Guest event={event} guest={guest} show={section.content.showGuest !== false} />
@@ -261,9 +257,7 @@ function BugisOpening({ section, event, guest, design, fullDate, onOpen }: Props
           <Photo src={photo} alt={`${event.groomName} dan ${event.brideName}`} />
           <div aria-hidden className="absolute inset-0 border border-[color:var(--inv-accent)]/60" />
         </div>
-        <h1 className="max-w-[12ch] text-balance text-[clamp(2.5rem,10.5vw,4.5rem)] leading-[1.02]">
-          {event.groomName}<span className="mx-2 inline-block align-middle text-[0.42em] text-[color:var(--inv-accent)]">&amp;</span>{event.brideName}
-        </h1>
+        <CoupleHeading event={event} className="max-w-[12ch] text-balance text-[clamp(2.5rem,10.5vw,4.5rem)]" />
         <p className="mt-3 text-[10px] uppercase tracking-[0.34em] text-[color:var(--inv-accent)]">Bugis Makassar</p>
         <DateLine event={event} fullDate={fullDate} className="mt-3" />
         <Guest event={event} guest={guest} show={section.content.showGuest !== false} />

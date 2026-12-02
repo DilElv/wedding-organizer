@@ -7,6 +7,7 @@ import { resolveDesign, sanitizeSections } from "./resolve";
 import { SectionView, type Ctx } from "./sections";
 import { SECTION_DEFS } from "./registry";
 import type { InvitationEvent, InvitationGuest } from "./types";
+import { orderSections } from "@/lib/invitation-order";
 
 type EditorMessage =
   | { source: "javiera-editor"; type: "update"; template: string; design: unknown; sections: unknown }
@@ -55,7 +56,7 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
   }, []);
 
   const scrollTo = useCallback((id: string) => window.requestAnimationFrame(() => document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })), []);
-  const visible = useMemo(() => sections.filter((s) => s.visible), [sections]);
+  const visible = useMemo(() => orderSections(sections.filter((s) => s.visible)), [sections]);
   const coverIndex = visible.findIndex((s) => s.type === "cover");
 
   const open = useCallback(() => {

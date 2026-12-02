@@ -14,6 +14,8 @@ import { ANIM_IN, ANIM_LOOP, ANIM_SCROLL, BLENDS, DEFAULT_ANIM, DEFAULT_FX, PHOT
 import { autoHeight } from "../render";
 import { ANIM_IN_LABEL, ANIM_LOOP_LABEL, ANIM_SCROLL_LABEL } from "../motion";
 import { Play, Sparkles } from "lucide-react";
+import { CharacterNote } from "@/components/admin/invite/character-note";
+import { textIdeal } from "@/lib/canvas/layout";
 
 type Props = {
   el: El;
@@ -93,6 +95,8 @@ export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, on
           <Row label="Isi teks">
             <textarea value={el.props.text} rows={3} onChange={(e) => onLiveProps({ text: e.target.value })} onBlur={onCommit} className="field min-h-20 py-2" />
           </Row>
+          <CharacterNote value={el.props.text.replace(/\{[^}]+\}/g, "")} ideal={textIdeal(el)} />
+          <p className="text-xs text-slate-500">Perkiraan dua baris dari lebar dan ukuran font saat ini. Variabel nama/alamat dihitung dari tab Data.</p>
           <div className="flex flex-wrap gap-1">
             {TEXT_TOKENS.map((t) => (
               <button key={t.token} type="button" onClick={() => onProps({ text: `${el.props.text}${el.props.text ? " " : ""}${t.token}` })} className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-amber-100" title={`Sisipkan ${t.label}`}>+ {t.label}</button>

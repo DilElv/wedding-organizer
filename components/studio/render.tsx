@@ -3,14 +3,15 @@
 // Renderer Javiera Studio. Satu komponen dipakai editor dan undangan publik, jadi hasil sunting = hasil tayang.
 // Semua ukuran memakai satuan --u (= lebar halaman / 390), sehingga desain tetap proporsional di HP mana pun.
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FONTS } from "@/components/invitation/design";
 import { ASSET_MAP } from "./assets";
 import { patternCss } from "./patterns";
-import { AUTO_HEIGHT_WIDGETS, Widget, type WidgetCtx } from "./widgets";
+import { Widget, type WidgetCtx } from "./widgets";
 import { Letters, MotionLayers } from "./motion";
 import { shade } from "./assets/kit";
 import { BASE_W, PHOTO_FRAMES, PHOTO_SLOTS, fillText, resolvePhoto, type Doc, type El, type ImageEl, type Page, type TextVars, type Theme } from "@/lib/canvas/schema";
+import { grows, isContent, layerOf, layoutPage, needsQuietZone, ornamentCutout } from "@/lib/canvas/layout";
 
 const KNOWN = new Set(FONTS.map((f) => f.family));
 
@@ -100,8 +101,8 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
         WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent",
       } : {};
       return (
-        <div className="w-full whitespace-pre-wrap break-words" style={{
-          fontFamily: fontFamily(p.font), fontSize: u(p.size), color: p.color, fontWeight: p.weight, textAlign: p.align, lineHeight: p.lineHeight,
+        <div className="w-full whitespace-pre-wrap [overflow-wrap:anywhere]" style={{
+          fontFamily: fontFamily(p.font), fontSize: u(p.size), color: p.color, fontWeight: p.weight, textAlign: p.align, lineHeight: Math.max(p.lineHeight, p.font === "script" ? 1.25 : 1.35),
           letterSpacing: `${p.letterSpacing / 100}em`, fontStyle: p.italic ? "italic" : "normal", textTransform: p.upper ? "uppercase" : "none", ...gold,
         }}>
           {el.anim?.in === "letters" ? <Letters text={text} /> : text}
@@ -112,7 +113,7 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
       const a = ASSET_MAP.get(el.props.asset);
       if (!a) return null;
       return (
-        <svg viewBox={`0 0 ${a.w} ${a.h}`} preserveAspectRatio="none" className="block h-full w-full overflow-visible" style={{ transform: el.props.flipX ? "scaleX(-1)" : undefined }} aria-hidden>
+        <svg viewBox={`0 0 ${a.w} ${a.h}`} preserveAspectRatio="none" className="block h-full w-full overflow-visible" style={{ transform: `${el.rot ? `rotate(${el.rot}deg)` : ""} ${el.props.flipX ? "scaleX(-1)" : ""}`.trim() || undefined }} aria-hidden>
           {a.draw(el.props.color, el.props.color2, `a${el.id}`)}
         </svg>
       );
@@ -145,7 +146,7 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
 }
 
 /** Teks dan widget formulir: tinggi mengikuti isi, bukan tinggi tersimpan. */
-export const autoHeight = (el: El) => el.type === "text" || (el.type === "widget" && AUTO_HEIGHT_WIDGETS.includes(el.props.widget));
+export const autoHeight = grows;
 
 /** Posisi elemen di halaman dalam satuan desain. */
 export function elementBox(el: El): CSSProperties {
@@ -154,44 +155,59 @@ export function elementBox(el: El): CSSProperties {
   const filters = fx ? [fx.shadow ? `drop-shadow(0 ${u(fx.shadow / 3)} ${u(fx.shadow)} ${fx.shadowColor})` : "", fx.blur ? `blur(${u(fx.blur)})` : ""].filter(Boolean).join(" ") : "";
   return {
     position: "absolute", left: u(el.x), top: u(el.y), width: u(el.w), height: autoHeight(el) ? undefined : u(el.h),
-    transform: el.rot ? `rotate(${el.rot}deg)` : undefined, opacity: el.opacity,
+    transform: el.rot && el.type !== "asset" ? `rotate(${el.rot}deg)` : undefined, opacity: el.opacity, zIndex: layerOf(el),
     filter: filters || undefined, mixBlendMode: fx && fx.blend !== "normal" ? fx.blend : undefined,
   };
 }
 
-export function PageCanvas({ page, vars, ctx, children, className = "", id, style }: { page: Page; vars: TextVars; ctx: WidgetCtx; children?: ReactNode; className?: string; id?: string; style?: CSSProperties }) {
+export function QuietZone({ el, els, id }: { el: El; els: El[]; id: string }) {
+  return <svg aria-hidden width="0" height="0" className="absolute"><defs><clipPath id={id} clipPathUnits="objectBoundingBox"><path d={ornamentCutout(el, els.filter(isContent))} clipRule="evenodd" /></clipPath></defs></svg>;
+}
+
+export function PageCanvas({ page, vars, ctx, children, className = "", id, style }: { page: Page; vars: TextVars; ctx: WidgetCtx; children?: ReactNode | ((els: El[]) => ReactNode); className?: string; id?: string; style?: CSSProperties }) {
   if (page.bg.kind === "image") {
     const img = photoOf(page.bg.image, ctx);
     page = img ? { ...page, bg: { ...page.bg, image: img } } : { ...page, bg: { kind: "color", color: page.bg.color } };
   }
   const ref = useRef<HTMLElement>(null);
-  // Halaman memanjang sendiri bila isi bertinggi otomatis (ucapan, RSVP, teks) melewati batas bawah,
-  // jadi tidak ada konten terpotong dan tidak perlu gulir di dalam widget.
-  useEffect(() => {
+  const prefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const [measured, setMeasured] = useState<ReadonlyMap<string, number>>(new Map());
+  const layout = useMemo(() => layoutPage(page, vars, measured), [page, vars, measured]);
+  // Measure untransformed boxes, including webfont changes and live RSVP/wishes updates.
+  // Reflow is shared by the editor, thumbnails and published invitations; the saved document is untouched.
+  useLayoutEffect(() => {
     const sec = ref.current;
     if (!sec) return;
+    let active = true;
     const fit = () => {
-      let bottom = 0;
-      sec.querySelectorAll<HTMLElement>(":scope > [data-tr-inner] > [data-el]").forEach((n) => { bottom = Math.max(bottom, n.offsetTop + n.offsetHeight); });
-      const pad = sec.clientWidth * (24 / BASE_W);
-      sec.style.minHeight = bottom + pad > sec.clientWidth * (page.h / BASE_W) ? `${bottom + pad}px` : "";
+      if (!active || !sec.clientWidth) return;
+      const unit = sec.clientWidth / BASE_W;
+      const next = new Map<string, number>();
+      sec.querySelectorAll<HTMLElement>(":scope > [data-tr-inner] > [data-el]").forEach(n => {
+        const el = page.els.find(e => e.id === n.dataset.el);
+        if (el && grows(el)) next.set(el.id, Math.ceil(n.offsetHeight / unit));
+      });
+      setMeasured(previous => next.size === previous.size && [...next].every(([key, h]) => Math.abs(h - (previous.get(key) ?? 0)) < 1) ? previous : next);
     };
     fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(sec);
-    sec.querySelectorAll(":scope > [data-tr-inner] > [data-el]").forEach((n) => ro.observe(n));
-    return () => ro.disconnect();
-  }, [page.h, page.els]);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    ro?.observe(sec);
+    sec.querySelectorAll(":scope > [data-tr-inner] > [data-el]").forEach(n => ro?.observe(n));
+    void document.fonts?.ready.then(fit);
+    document.fonts?.addEventListener("loadingdone", fit);
+    return () => { active = false; ro?.disconnect(); document.fonts?.removeEventListener("loadingdone", fit); };
+  }, [page.els]);
   const pattern = page.bg.kind === "pattern";
   const tr = page.transition && page.transition !== "none" && page.transition !== "stack" ? page.transition : undefined;
   return (
-    <section ref={ref} id={id} data-page={page.id} data-tr={tr} className={`relative w-full overflow-hidden ${className}`}
-      style={{ height: u(page.h), perspective: page.els.some((el) => el.anim?.scroll === "depth" || el.anim?.scroll === "unfold") ? u(1100) : undefined, ...(pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)), ...style }}>
+    <section ref={ref} id={id} data-page={page.id} data-tr={tr} className={`relative isolate w-full overflow-hidden ${className}`}
+      style={{ height: u(layout.height), perspective: page.els.some((el) => el.anim?.scroll === "depth" || el.anim?.scroll === "unfold") ? u(1100) : undefined, ...(pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)), ...style }}>
       {/* Latar tetap di section (tidak ikut transisi), jadi saat isi membesar/naik tidak ada celah yang memperlihatkan halaman lain. */}
       {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
       <div data-tr-inner className="absolute inset-0">
-        {children ?? page.els.map((el) => (
-          <div key={el.id} data-el={el.id} style={elementBox(el)}>
+        {typeof children === "function" ? children(layout.els) : children ?? layout.els.map((el) => (
+          <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el), ...(needsQuietZone(el) ? { transform: undefined, clipPath: `url(#quiet-${prefix}-${el.id})`, pointerEvents: "none" } : {}) }}>
+            {needsQuietZone(el) && <QuietZone el={el} els={layout.els} id={`quiet-${prefix}-${el.id}`} />}
             <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>
           </div>
         ))}

@@ -6,6 +6,7 @@ import type { SectionData } from "../design";
 import { Architecture, Bouquet } from "./artwork";
 import type { LuxeVariant } from "./catalog";
 import styles from "./presentation.module.css";
+import { invitationTime, parentDescription } from "@/lib/invitation-text";
 
 const text = (s: SectionData, key: string) => s.content[`hide_${key}`] === true ? "" : String(s.content[key] ?? "").trim();
 type Props = { section: SectionData; ctx: Ctx; variant: LuxeVariant };
@@ -84,9 +85,9 @@ export function LuxeBody({ section, ctx, variant }: Props) {
   return <div ref={ref} className={styles.root} data-luxe={variant} data-body={section.type} data-motion={ctx.design.motion}>
     <Title section={section}/>
     {section.type === "couple" && <div className={styles.couple}>
-      {[{ name: e.groomName, parents: e.groomParents, photo: e.groomPhoto }, { name: e.brideName, parents: e.brideParents, photo: e.bridePhoto }].map((person, i) => <article key={i} data-luxe-reveal className={styles.person}>
+       {[{ name: e.groomName, parents: parentDescription(e.groomParents, "pria"), photo: e.groomPhoto }, { name: e.brideName, parents: parentDescription(e.brideParents, "wanita"), photo: e.bridePhoto }].map((person, i) => <article key={i} data-luxe-reveal className={styles.person}>
         {person.photo && <div className={styles.personFrame}><img src={person.photo} alt={person.name} loading="lazy"/>{["luxe-floral", "luxe-garden", "luxe-java", "luxe-islamic"].includes(variant) && <Decoration variant={variant}/>}</div>}
-        <div className={styles.personCopy}><span className={styles.eyebrow}>{i === 0 ? "Mempelai pria" : "Mempelai wanita"}</span><h3>{person.name}</h3>{person.parents && <p>{person.parents}</p>}</div>
+          <div className={styles.personCopy}><span className={styles.eyebrow}>{i === 0 ? "Mempelai pria" : "Mempelai wanita"}</span><h3>{person.name}</h3>{person.parents && <p>{person.parents}</p>}</div>
       </article>)}
     </div>}
     {section.type === "event" && <>
@@ -94,7 +95,7 @@ export function LuxeBody({ section, ctx, variant }: Props) {
         ...(e.akadTime ? [{ title: text(section, "akadTitle"), time: e.akadTime }] : []),
         ...(e.receptionTime ? [{ title: text(section, "receptionTitle"), time: e.receptionTime }] : []),
         ...text(section, "extra").split("\n").filter(Boolean).map(line => { const [title,time] = line.split("|"); return { title: title.trim(), time: time?.trim() || "" }; }),
-      ].map((event, i) => <article data-luxe-reveal className={styles.eventCard} key={i}><span className={styles.number}>{String(i+1).padStart(2,"0")}</span><h3>{event.title}</h3><p>{ctx.fullDate}</p><strong>{event.time}</strong><p className={styles.eyebrow}>{e.timezone}</p><div className={styles.rule}/><h4>{e.venue}</h4><p>{e.address}</p></article>)}</div>
+       ].map((event, i) => <article data-luxe-reveal className={styles.eventCard} key={i}><span className={styles.number}>{String(i+1).padStart(2,"0")}</span><h3>{event.title}</h3><p>{ctx.fullDate}</p><strong>{invitationTime(event.time, e.timezone)}</strong><div className={styles.rule}/><h4>{e.venue}</h4><p>{e.address}</p></article>)}</div>
       {section.content.showCalendar !== false && <a className={styles.button} href={`/api/calendar/${e.slug}`}>Simpan kalender <span aria-hidden>↗</span></a>}
     </>}
     {section.type === "story" && <div className={styles.story}>{e.loveStoryItems.length ? e.loveStoryItems.map((item,i)=><article key={item.id} className={styles.chapter} data-luxe-reveal><span className={styles.number}>{String(i+1).padStart(2,"0")}</span><div><p className={styles.eyebrow}>{item.dateLabel}</p><h3>{item.title}</h3><p>{item.description}</p></div></article>) : <p>{e.loveStory}</p>}</div>}

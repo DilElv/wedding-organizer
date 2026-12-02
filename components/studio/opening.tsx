@@ -8,6 +8,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { ASSET_MAP } from "./assets";
 import { BASE_W, fillText, type Opening, type TextVars } from "@/lib/canvas/schema";
 import { shade } from "./assets/kit";
+import { readableInk } from "@/lib/invitation-text";
 
 export const OPENING_LABEL: Record<Opening["preset"], string> = {
   none: "Tanpa pembuka", gerbang: "Gerbang berayun", tirai: "Tirai tersibak", amplop: "Amplop & segel lilin", gunungan: "Gunungan terbelah", bunga: "Bunga mekar", kelopak: "Kelopak berguguran", anyaman: "Anyaman Priangan tersibak",
@@ -98,7 +99,7 @@ function Decor({ o }: { o: Opening }) {
     case "amplop":
       return (
         <div className="absolute inset-0" style={{ background: shade(o.color2, 0.75) }}>
-          <div className="op-env absolute inset-x-0 bottom-0" style={{ height: "46%", perspective: "900px" }}>
+          <div className="op-env absolute inset-x-0 bottom-0" style={{ height: u(174), perspective: "900px" }}>
             <div className="absolute inset-0" style={{ background: o.color, clipPath: "polygon(0 0, 50% 46%, 100% 0, 100% 100%, 0 100%)" }} />
             <div className="absolute inset-0" style={{ background: shade(o.color, -0.12), clipPath: "polygon(0 100%, 50% 46%, 100% 100%)" }} />
             <div className="op-flap absolute inset-x-0 top-0 h-1/2" style={{ background: shade(o.color, 0.1), clipPath: "polygon(0 0, 100% 0, 50% 92%)" }} />
@@ -161,14 +162,16 @@ export function OpeningScreen({ opening: o, vars, titleFont, cover, onOpen, onDo
   };
   const env = o.preset === "amplop";
   const light = o.preset === "bunga" || o.preset === "amplop";
-  const ink = light ? o.color : o.ink;
+   const paper = light ? shade(o.color2, .75) : o.color;
+   const ink = readableInk(light ? o.color : o.ink, paper);
 
   return (
     <div className="op-root fixed inset-0 z-[90] flex justify-center" data-phase={phase} style={{ background: light ? shade(o.color2, 0.8) : shade(o.color, -0.35) }} role="dialog" aria-label="Pembuka undangan">
       <style>{CSS}</style>
-      <div className="relative h-[100dvh] w-full max-w-[430px] overflow-hidden" style={{ containerType: "inline-size", ["--u" as string]: `calc(100cqw / ${BASE_W})` } as CSSProperties}>
-        <Decor o={o} />
-        <div className={`op-content absolute inset-x-0 z-[2] flex flex-col items-center px-[calc(28*var(--u))] text-center ${env ? "top-[9%]" : "top-1/2 -translate-y-1/2"}`} style={{ color: ink }}>
+      <div className="relative h-[100dvh] w-full max-w-[430px] overflow-y-auto overflow-x-hidden" style={{ containerType: "inline-size", ["--u" as string]: `calc(100cqw / ${BASE_W})` } as CSSProperties}>
+        <div className="relative isolate flex min-h-full flex-col">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10"><Decor o={o} /></div>
+        <div className="op-content relative z-[2] flex flex-1 flex-col items-center justify-center px-[calc(32*var(--u))] py-[calc(38*var(--u))] text-center [overflow-wrap:anywhere]" style={{ color: ink, minHeight: env ? "calc(100dvh - 174 * var(--u))" : "100dvh" }}>
           {o.photo && cover && (
             <div className="overflow-hidden border-[calc(3*var(--u))] shadow-xl" style={{ width: u(env ? 120 : 170), height: u(env ? 150 : 220), borderRadius: `${u(100)} ${u(100)} ${u(14)} ${u(14)}`, borderColor: o.color2 }}>
               <img src={cover} alt="" className="h-full w-full object-cover" />
@@ -176,21 +179,24 @@ export function OpeningScreen({ opening: o, vars, titleFont, cover, onOpen, onDo
           )}
           {!(o.photo && cover) && o.asset && o.preset !== "gunungan" && <Ornament id={o.asset} c1={o.color2} c2={light ? shade(o.color2, -0.3) : shade(o.color2, 0.4)} size={env ? 110 : 150} />}
           <p className="mt-[calc(18*var(--u))] text-[calc(12*var(--u))] uppercase tracking-[.3em] opacity-80">The Wedding of</p>
-          <h1 className="mt-[calc(8*var(--u))] text-[calc(44*var(--u))] leading-[1.1]" style={{ fontFamily: `"${titleFont}", cursive` }}>{fillText(o.title, vars)}</h1>
-          <p className="mt-[calc(22*var(--u))] text-[calc(12*var(--u))] opacity-80">Kepada Yth. Bapak/Ibu/Saudara/i</p>
-          <p className="mt-[calc(4*var(--u))] text-[calc(20*var(--u))] font-semibold">{vars.tamu}</p>
+          <h1 className="mt-[calc(14*var(--u))] w-full whitespace-pre-line text-[calc(38*var(--u))] leading-[1.35]" style={{ fontFamily: `"${titleFont}", cursive` }}>{fillText(o.title.replace(/\{pria\}\s*&\s*\{wanita\}/g, "{pria}\n&\n{wanita}"), vars)}</h1>
+          <div className="mt-[calc(22*var(--u))] w-full rounded-[calc(16*var(--u))] px-[calc(12*var(--u))] py-[calc(14*var(--u))]" style={{ background: light ? "#fffaf0" : shade(o.color, -.12), color: readableInk(light ? o.color : o.ink, light ? "#fffaf0" : shade(o.color, -.12)) }}>
+            <p className="text-[calc(12*var(--u))] leading-[1.6]">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+            <p className="mt-[calc(6*var(--u))] text-[calc(20*var(--u))] font-semibold leading-[1.5]">{vars.tamu}</p>
+          </div>
           {!env && (
-            <button type="button" onClick={open} className="op-btn mt-[calc(26*var(--u))] rounded-full px-[calc(26*var(--u))] py-[calc(12*var(--u))] text-[calc(14*var(--u))] font-semibold shadow-lg" style={{ background: o.color2, color: light ? "#fff" : o.preset === "anyaman" ? o.ink : o.color }}>
+            <button type="button" onClick={open} className="op-btn mt-[calc(26*var(--u))] min-h-12 rounded-full px-[calc(26*var(--u))] py-[calc(12*var(--u))] text-[calc(14*var(--u))] font-semibold shadow-lg" style={{ background: o.color2, color: readableInk(o.preset === "anyaman" ? o.ink : o.color, o.color2) }}>
               {o.button}
             </button>
           )}
         </div>
         {env && (
-          <button type="button" onClick={open} aria-label={o.button} className="op-btn absolute left-1/2 z-[3] grid -translate-x-1/2 place-items-center" style={{ top: "calc(54% + 46% * 0.4)" }}>
+          <button type="button" onClick={open} aria-label={o.button} className="op-btn relative z-[3] grid shrink-0 place-items-center self-center" style={{ height: u(174), paddingBottom: "env(safe-area-inset-bottom)" }}>
             <Ornament id="segel-lilin" c1={o.color2} c2={shade(o.color2, -0.3)} size={86} />
             <span className="mt-[calc(8*var(--u))] rounded-full bg-white/85 px-[calc(14*var(--u))] py-[calc(6*var(--u))] text-[calc(12*var(--u))] font-semibold" style={{ color: o.color }}>{o.button}</span>
           </button>
         )}
+        </div>
       </div>
     </div>
   );

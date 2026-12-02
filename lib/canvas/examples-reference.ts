@@ -93,18 +93,17 @@ function collection(style: Style): Doc {
   }
 
   function couple(): Page {
-    const x1 = style === "lace" ? 67 : 38, x2 = style === "lace" ? 197 : 209;
     return scene([
       label("DUA HATI, SATU JANJI", 94), heading("Kedua Mempelai", 136, 32),
-      portrait("{foto_pria}", x1, 216, 126, 174, style === "doodle" ? "rounded" : "oval", style === "doodle" ? -7 : 0),
-      text(x2, 258, 122, "{pria}", { font: "script", size: 30, align: "left" }, { anim: { in: "right", delay: .3 } }),
-      text(x2, 312, 122, "Putra dari\n{ortu_pria}", { size: 11, color: theme.muted, align: "left", lineHeight: 1.6 }, { anim: { in: "fade", delay: .4 } }),
-      divider(422),
-      portrait("{foto_wanita}", x2, 511, 126, 174, style === "doodle" ? "rounded" : "oval", style === "doodle" ? 7 : 0),
-      text(x1, 545, 122, "{wanita}", { font: "script", size: 30, align: "right" }, { anim: { in: "left", delay: .3 } }),
-      text(x1, 600, 122, "Putri dari\n{ortu_wanita}", { size: 11, color: theme.muted, align: "right", lineHeight: 1.6 }, { anim: { in: "fade", delay: .4 } }),
-      paragraph("Dengan bahagia, kami mengundang Anda untuk menjadi bagian dari hari istimewa kami.", 733, 12),
-    ], 2, 920, "stack");
+      portrait("{foto_pria}", 115, 218, 160, 210, style === "doodle" ? "rounded" : "oval"),
+      heading("{pria}", 458, 34),
+      paragraph("Putra dari {ortu_pria}", 557, 13),
+      divider(682),
+      portrait("{foto_wanita}", 115, 756, 160, 210, style === "doodle" ? "rounded" : "oval"),
+      heading("{wanita}", 996, 34),
+      paragraph("Putri dari {ortu_wanita}", 1095, 13),
+      paragraph("Dengan bahagia, kami mengundang Anda untuk menjadi bagian dari hari istimewa kami.", 1241, 12),
+    ], 2, 1400, "stack");
   }
 
   function celebration(): Page {

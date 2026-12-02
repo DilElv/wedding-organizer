@@ -1,7 +1,7 @@
 .root { --luxe-ease: cubic-bezier(.22,.7,.2,1); color:var(--inv-ink); font-family:var(--inv-body); position:relative; overflow-wrap:anywhere; }
 .root * { box-sizing:border-box; }
 .cover { min-height:100svh; min-height:100dvh; overflow:hidden; isolation:isolate; padding:3.5rem 1.5rem 2.5rem; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.2rem; text-align:center; background:var(--inv-bg); }
-.names { font:400 clamp(2.7rem,9vw,5.5rem)/.98 var(--inv-display); margin:0; position:relative; z-index:3; max-width:100%; }
+.names { font:400 clamp(2.3rem,8vw,5.5rem)/1.28 var(--inv-display); margin:0; position:relative; z-index:3; max-width:100%; display:grid; gap:.16em; }
 .names span { display:block; }
 .names em { display:block; font:400 .5em/1.4 var(--inv-script); color:var(--inv-accent); }
 .eyebrow { font:500 .62rem/1.8 var(--inv-body); text-transform:uppercase; letter-spacing:.22em; margin:0; }
@@ -30,14 +30,14 @@
 .floralPortrait { position:relative; width:min(62vw,18rem); aspect-ratio:3/4; margin:.5rem 0 1.5rem; }
 .floralPortrait > img { border-radius:50% 50% 44% 44%; border:6px solid var(--inv-surface); outline:1px solid var(--inv-accent); }
 .root[data-luxe="luxe-floral"] .names { font-family:var(--inv-script); }
-.root[data-luxe="luxe-floral"] .names span { display:inline; }
-.root[data-luxe="luxe-floral"] .names em { display:inline; margin:0 .2em; }
+.root[data-luxe="luxe-floral"] .names span { display:block; }
+.root[data-luxe="luxe-floral"] .names em { display:block; margin:0; }
 .root[data-luxe="luxe-floral"] .floralPortrait { animation:flowerReveal 1.8s var(--luxe-ease) both; }
 .root[data-opening="true"][data-luxe="luxe-floral"] .floralPortrait { animation:flowerDepart var(--luxe-opening) both; }
 .minimalHeader { width:100%; display:flex; justify-content:space-between; align-items:start; gap:2rem; border-bottom:1px solid var(--inv-line); padding-bottom:1rem; font-size:.55rem; letter-spacing:.12em; }
 .root[data-luxe="luxe-minimal"].cover { align-items:stretch; justify-content:start; text-align:left; padding:2rem clamp(1.5rem,7vw,6rem); gap:2rem; }
 .root[data-luxe="luxe-minimal"] .names { text-transform:uppercase; font-size:clamp(2.5rem,10vw,8rem); letter-spacing:-.06em; }
-.root[data-luxe="luxe-minimal"] .names em { display:inline; float:right; font-style:italic; }
+.root[data-luxe="luxe-minimal"] .names em { display:block; font-style:italic; }
 .minimalPortrait { position:relative; width:76%; height:34svh; min-height:180px; align-self:end; }
 .verticalDate { position:absolute; right:calc(100% + 1rem); bottom:0; writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; font-size:.6rem; letter-spacing:.13em; }
 .root[data-luxe="luxe-minimal"] .invite { text-align:left; margin:0; }
@@ -92,7 +92,7 @@
 .events { display:grid; gap:2rem; max-width:64rem; margin:0 auto 2rem; }
 .eventCard { position:relative; padding:3rem 1.8rem; border:1px solid var(--inv-accent); background:var(--inv-surface); }
 .eventCard p { font-size:.8rem; line-height:1.9; }
-.eventCard strong { font:400 2.5rem/1.5 var(--inv-display); }
+.eventCard strong { display:block; font:500 1rem/1.75 var(--inv-body); font-variant-numeric:tabular-nums; }
 .eventCard h4 { font:400 1.5rem/1.4 var(--inv-display); }
 .number { font:400 3.5rem/1 var(--inv-display); color:var(--inv-accent); opacity:.65; }
 .rule { height:1px; width:4rem; background:var(--inv-accent); margin:1.5rem auto; }

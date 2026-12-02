@@ -43,7 +43,7 @@ export const MOTION_CSS = `
 .st-live [data-in="letters"]:not([data-on]) .st-ch{opacity:0}
 .st-live [data-in="letters"][data-on] .st-ch{animation:st-ch .7s cubic-bezier(.2,.75,.25,1) calc(var(--st-dl) + var(--i) * 45ms) both}
 .st-ch{display:inline-block;white-space:pre}
-.st-w{display:inline-block;white-space:nowrap}
+.st-w{display:inline;overflow-wrap:anywhere}
 .st-live [data-loop]:not([data-loop="none"]){animation:var(--st-lk) var(--st-ls) ease-in-out infinite}
 .st-live [data-loop="spin"]{animation-timing-function:linear!important}
 [data-loop="sway"]{transform-origin:50% 100%}
@@ -60,9 +60,9 @@ export function MotionLayers({ el, children }: { el: El; children: ReactNode }) 
   const inStyle = { "--st-k": a.in === "none" || a.in === "letters" ? "none" : `st-${a.in}`, "--st-d": `${a.dur}s`, "--st-dl": `${a.delay}s` } as CSSProperties;
   const loopStyle = { "--st-lk": `st-${a.loop}`, "--st-ls": `${(LOOP_BASE[a.loop] || 1) / a.speed}s` } as CSSProperties;
   return (
-    <div data-scroll={a.scroll} data-amount={a.amount} className="h-full w-full">
+    <div data-scroll={el.type === "asset" ? a.scroll : "none"} data-amount={a.amount} className="h-full w-full">
       <div data-in={a.in} style={inStyle} className="h-full w-full">
-        <div data-loop={a.loop} style={loopStyle} className="h-full w-full">{children}</div>
+        <div data-loop={el.type === "asset" ? a.loop : "none"} style={loopStyle} className="h-full w-full">{children}</div>
       </div>
     </div>
   );

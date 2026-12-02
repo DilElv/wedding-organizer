@@ -10,6 +10,8 @@ import {
   type AssetKind, type EnvelopeRow, type StoryRow,
 } from "@/app/(dashboard)/events/data-actions";
 import { Field, TextInput } from "./controls";
+import { studioTextLimits } from "@/lib/canvas/text-limits";
+import type { Doc } from "@/lib/canvas/schema";
 
 export type EventData = {
   groomName: string; brideName: string; groomParents: string; brideParents: string;
@@ -20,12 +22,13 @@ export type EventData = {
 };
 
 export type SaveState = "idle" | "saving" | "saved" | "error" | "incomplete";
-type Props = { eventId: string; initial: EventData; envelopes: EnvelopeRow[]; story: StoryRow[]; onPatch: (patch: Record<string, unknown>) => void; onStatus: (state: SaveState, message?: string) => void };
+type Props = { eventId: string; initial: EventData; envelopes: EnvelopeRow[]; story: StoryRow[]; doc?: Doc; onPatch: (patch: Record<string, unknown>) => void; onStatus: (state: SaveState, message?: string) => void };
 
 const uid = () => `r${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 const SIMPLE_KEYS = ["groomName", "brideName", "groomParents", "brideParents", "eventDate", "timezone", "akadTime", "receptionTime", "venue", "address", "mapsUrl", "coverNote", "closingMessage", "quote", "quoteSource", "musicTitle", "videoUrl", "liveStreamUrl", "instagramUrl"] as const;
 
-export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes, story: initialStory, onPatch, onStatus }: Props) {
+export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes, story: initialStory, doc, onPatch, onStatus }: Props) {
+  const limits = studioTextLimits(doc);
   const [data, setData] = useState(initial);
   const [envelopes, setEnvelopes] = useState(initialEnvelopes);
   const [story, setStory] = useState(initialStory);
@@ -144,8 +147,8 @@ export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes,
       {card("mempelai", "Mempelai", `${data.groomName} dan ${data.brideName}`, Boolean(data.groomName && data.brideName), (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <PersonFoto label="Mempelai pria" name={data.groomName} onName={(v) => set({ groomName: v })} parents={data.groomParents} onParents={(v) => set({ groomParents: v })} photo={data.groomPhoto} busy={busy === "groom"} onUpload={(f) => upload("groom", f)} onClear={() => clear("groom")} placeholder="Putra dari Bapak ... dan Ibu ..." />
-            <PersonFoto label="Mempelai wanita" name={data.brideName} onName={(v) => set({ brideName: v })} parents={data.brideParents} onParents={(v) => set({ brideParents: v })} photo={data.bridePhoto} busy={busy === "bride"} onUpload={(f) => upload("bride", f)} onClear={() => clear("bride")} placeholder="Putri dari Bapak ... dan Ibu ..." />
+            <PersonFoto limits={limits} label="Mempelai pria" name={data.groomName} onName={(v) => set({ groomName: v })} parents={data.groomParents} onParents={(v) => set({ groomParents: v })} photo={data.groomPhoto} busy={busy === "groom"} onUpload={(f) => upload("groom", f)} onClear={() => clear("groom")} placeholder="Bapak ... dan Ibu ..." />
+            <PersonFoto limits={limits} label="Mempelai wanita" name={data.brideName} onName={(v) => set({ brideName: v })} parents={data.brideParents} onParents={(v) => set({ brideParents: v })} photo={data.bridePhoto} busy={busy === "bride"} onUpload={(f) => upload("bride", f)} onClear={() => clear("bride")} placeholder="Bapak ... dan Ibu ..." />
           </div>
         </>
       ))}
@@ -160,8 +163,8 @@ export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes,
             <Field label="Jam akad nikah"><TextInput value={data.akadTime} onChange={(v) => set({ akadTime: v })} placeholder="08.00 - 10.00" max={60} /></Field>
             <Field label="Jam resepsi"><TextInput value={data.receptionTime} onChange={(v) => set({ receptionTime: v })} placeholder="11.00 - 13.00" max={60} /></Field>
           </div>
-          <Field label="Nama tempat"><TextInput value={data.venue} onChange={(v) => set({ venue: v })} placeholder="Gedung Serbaguna, Masjid, Hotel..." max={160} /></Field>
-          <Field label="Alamat lengkap"><TextInput multiline rows={2} value={data.address} onChange={(v) => set({ address: v })} max={500} /></Field>
+          <Field label="Nama tempat"><TextInput ideal={limits.venue} label="Nama tempat" value={data.venue} onChange={(v) => set({ venue: v })} placeholder="Gedung Serbaguna, Masjid, Hotel..." max={160} /></Field>
+          <Field label="Alamat lengkap"><TextInput ideal={limits.address} label="Alamat lengkap" multiline rows={2} value={data.address} onChange={(v) => set({ address: v })} max={500} /></Field>
           <Field label="Tautan Google Maps" hint="Buka Google Maps, pilih Bagikan, salin tautannya."><TextInput value={data.mapsUrl} onChange={(v) => set({ mapsUrl: v })} placeholder="https://maps.app.goo.gl/..." max={500} /></Field>
         </>
       ))}
@@ -282,13 +285,15 @@ export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes,
   );
 }
 
-function PersonFoto({ label, name, onName, parents, onParents, photo, busy, onUpload, onClear, placeholder }: { label: string; name: string; onName: (v: string) => void; parents: string; onParents: (v: string) => void; photo: string; busy: boolean; onUpload: (f: FileList) => void; onClear: () => void; placeholder: string }) {
+function PersonFoto({ limits, label, name, onName, parents, onParents, photo, busy, onUpload, onClear, placeholder }: { limits: ReturnType<typeof studioTextLimits>; label: string; name: string; onName: (v: string) => void; parents: string; onParents: (v: string) => void; photo: string; busy: boolean; onUpload: (f: FileList) => void; onClear: () => void; placeholder: string }) {
   return (
     <div className="grid gap-3 rounded-xl border bg-white p-3">
       <p className="text-sm font-semibold text-slate-600">{label}</p>
       <MediaTile value={photo} busy={busy} shape="circle" label="Foto" onFiles={onUpload} onClear={onClear} />
-      <TextInput value={name} onChange={onName} placeholder="Nama lengkap" max={100} />
-      <TextInput value={parents} onChange={onParents} placeholder={placeholder} max={200} />
+      <TextInput ideal={limits.nickname} label={`Nama ${label.toLowerCase()}`} value={name} onChange={onName} placeholder="Nama lengkap / panggilan" max={100} />
+      <p className="text-xs leading-5 text-slate-500">Nama panggilan ideal maks. {limits.nickname} karakter pada desain ini; nama lengkap ideal maks. {limits.fullName} karakter. Nama panjang tetap utuh dan otomatis turun baris.</p>
+      <TextInput ideal={limits.parents} label={`Orang tua ${label.toLowerCase()}`} value={parents} onChange={onParents} placeholder={placeholder} max={200} />
+      <p className="text-xs leading-5 text-slate-500">Isi nama orang tua saja, atau keterangan lengkap seperti “Putra Kedua dari …”. Label tidak akan diulang.</p>
     </div>
   );
 }

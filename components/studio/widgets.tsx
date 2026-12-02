@@ -6,11 +6,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, Copy, MapPin, Music2, Pause } from "lucide-react";
 import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
-import { ZONE_LABEL } from "@/lib/datetime";
 import { RsvpPanel } from "@/components/invitation/rsvp-panel";
 import { WishesPanel } from "@/components/invitation/wishes-panel";
 import type { InvitationEvent, InvitationGuest } from "@/components/invitation/types";
 import type { WidgetEl, WidgetKind } from "@/lib/canvas/schema";
+import { invitationTime, readableInk } from "@/lib/invitation-text";
 
 export type WidgetCtx = { event: InvitationEvent; guest?: InvitationGuest | null; editing: boolean };
 
@@ -52,22 +52,21 @@ function Countdown({ ctx }: { ctx: WidgetCtx }) {
 
 function EventDetails({ ctx }: { ctx: WidgetCtx }) {
   const e = ctx.event;
-  const zone = ZONE_LABEL[e.timezone] ?? "";
   const items = [["Akad nikah", e.akadTime], ["Resepsi", e.receptionTime]].filter(([, t]) => t) as [string, string][];
   const open = mapsOpenUrl({ link: e.mapsUrl, address: e.address });
   return (
-    <div className="flex h-full flex-col justify-center gap-[calc(14*var(--u))] rounded-[calc(18*var(--u))] p-[calc(20*var(--u))]" style={{ background: "var(--w-surface)" }}>
-      <p className="font-[family-name:var(--inv-display)] text-[calc(24*var(--u))] leading-tight">{fmtDate(e.eventDate, e.timezone, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+    <div className="flex min-w-0 flex-col gap-[calc(16*var(--u))] rounded-[calc(18*var(--u))] p-[calc(18*var(--u))] [overflow-wrap:anywhere]" style={{ background: "var(--w-surface)" }}>
+      <p className="font-[family-name:var(--inv-display)] text-[calc(22*var(--u))] leading-[1.5]">{fmtDate(e.eventDate, e.timezone, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
       {items.length > 0 && (
         <div className="grid gap-[calc(8*var(--u))]">
           {items.map(([label, time]) => (
-            <p key={label} className="text-[calc(14*var(--u))]"><span style={{ color: "var(--w-accent)" }}>{label}</span> · {time} {zone}</p>
+            <div key={label} className="grid gap-[calc(3*var(--u))] text-[calc(14*var(--u))] leading-[1.65]"><p style={{ color: "var(--w-accent)" }}>{label}</p><p className="tabular-nums">{invitationTime(time, e.timezone)}</p></div>
           ))}
         </div>
       )}
       <div>
-        <p className="text-[calc(15*var(--u))] font-semibold">{e.venue}</p>
-        <p className="mt-[calc(4*var(--u))] text-[calc(13*var(--u))] opacity-75">{e.address}</p>
+        <p className="text-[calc(15*var(--u))] font-semibold leading-[1.6]">{e.venue}</p>
+        <p className="mt-[calc(4*var(--u))] text-[calc(13*var(--u))] leading-[1.75] opacity-90">{e.address}</p>
       </div>
       {open && (
         <a href={open} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-[calc(6*var(--u))] rounded-full px-[calc(16*var(--u))] py-[calc(9*var(--u))] text-[calc(13*var(--u))] font-semibold" style={{ background: "var(--inv-btn)", color: "var(--inv-on-btn)" }}>
@@ -148,15 +147,15 @@ function MusicButton({ ctx }: { ctx: WidgetCtx }) {
 
 function GuestName({ ctx }: { ctx: WidgetCtx }) {
   return (
-    <div className="grid h-full place-content-center rounded-[calc(16*var(--u))] text-center" style={{ background: "var(--w-surface)" }}>
-      <p className="text-[calc(12*var(--u))] uppercase tracking-[.16em] opacity-75">Kepada Yth. Bapak/Ibu/Saudara/i</p>
-      <p className="mt-[calc(8*var(--u))] font-[family-name:var(--inv-display)] text-[calc(24*var(--u))] leading-tight">{ctx.guest?.name || "Tamu Undangan"}</p>
+    <div className="grid place-content-center rounded-[calc(16*var(--u))] px-[calc(12*var(--u))] py-[calc(16*var(--u))] text-center [overflow-wrap:anywhere]" style={{ background: "var(--w-surface)" }}>
+      <p className="text-[calc(11*var(--u))] leading-[1.6]">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+      <p className="mt-[calc(8*var(--u))] font-[family-name:var(--inv-display)] text-[calc(24*var(--u))] leading-[1.4]">{ctx.guest?.name || "Tamu Undangan"}</p>
     </div>
   );
 }
 
 /** Widget yang tingginya mengikuti isi: tidak pernah ada gulir di dalam undangan. */
-export const AUTO_HEIGHT_WIDGETS: WidgetEl["props"]["widget"][] = ["rsvp", "wishes", "gift", "gallery"];
+export const AUTO_HEIGHT_WIDGETS: WidgetEl["props"]["widget"][] = ["rsvp", "wishes", "gift", "gallery", "event", "guest"];
 
 /**
  * Formulir RSVP dan ucapan memakai ukuran piksel biasa. Dirender selebar desain (w) lalu diskalakan ke lebar
@@ -184,7 +183,8 @@ function FitWidth({ w, children }: { w: number; children: React.ReactNode }) {
 
 export function Widget({ el, ctx }: { el: WidgetEl; ctx: WidgetCtx }) {
   const p = el.props;
-  const style = { color: p.color, "--w-accent": p.accent, "--w-surface": p.surface, "--inv-ink": p.color, "--inv-accent": p.accent, "--inv-surface": p.surface, textAlign: p.align } as React.CSSProperties;
+  const color = readableInk(p.color, p.surface), accent = readableInk(p.accent, p.surface);
+  const style = { color, "--w-accent": accent, "--w-surface": p.surface, "--inv-ink": color, "--inv-accent": accent, "--inv-surface": p.surface, textAlign: p.align } as React.CSSProperties;
   const body = (() => {
     switch (p.widget) {
       case "countdown": return <Countdown ctx={ctx} />;

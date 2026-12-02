@@ -1,5 +1,21 @@
 @tailwind base; @tailwind components; @tailwind utilities;
 
+/* Shared mobile safety for legacy, premium and cultural invitations. */
+.inv-root { overflow-wrap:anywhere; }
+.inv-root h1,.inv-root h2,.inv-root h3 { line-height:1.3; }
+.inv-root [data-section] :is(.grid,.flex) > * { min-width:0; }
+.inv-couple-names { display:grid; gap:.18em; line-height:1.3; }
+.inv-couple-names > span { display:block; }
+.inv-couple-heading { display:grid; justify-items:center; gap:.16em; line-height:1.3; overflow-wrap:anywhere; }
+.inv-couple-heading > span { display:block; max-width:100%; }
+.inv-root [data-section="event"] p { line-height:1.75; }
+.inv-root [data-section="event"] li { flex-wrap:wrap; }
+.inv-root [data-section="couple"] h3 { overflow-wrap:anywhere; line-height:1.35; }
+.inv-countdown-line { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.5rem; }
+.inv-countdown-line > div { justify-content:center; gap:0; }
+.inv-countdown-line > div > span { display:none; }
+.inv-countdown-line p:first-child { font-size:clamp(1.6rem,8vw,3.5rem); }
+
 /* Javiera Wedding: token emas. Semua warna situs publik lewat variabel ini. */
 :root {
   --j-gold: #c8a25a;

@@ -5,6 +5,7 @@ import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { uploadInviteImage } from "@/app/(dashboard)/events/builder-actions";
 import { FONTS, HEX, fontKinds, type FontOption } from "@/components/invitation/design";
+import { CharacterNote } from "./character-note";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -16,11 +17,14 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export function TextInput({ value, onChange, placeholder, max, multiline = false, rows = 3 }: { value: string; onChange: (value: string) => void; placeholder?: string; max?: number; multiline?: boolean; rows?: number }) {
+export function TextInput({ value, onChange, placeholder, max, ideal, label, multiline = false, rows = 3 }: { value: string; onChange: (value: string) => void; placeholder?: string; max?: number; ideal?: number; label?: string; multiline?: boolean; rows?: number }) {
   const cls = "field";
-  return multiline
-    ? <textarea className={`${cls} min-h-24`} rows={rows} value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-    : <input className={cls} value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
+  const note = useId();
+  const a11y = { "aria-label": label ?? placeholder, "aria-describedby": ideal ? note : undefined };
+  return <>{multiline
+    ? <textarea {...a11y} className={`${cls} min-h-24`} rows={rows} value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+    : <input {...a11y} className={cls} value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
+    {ideal && <CharacterNote id={note} value={value} ideal={ideal} />}</>;
 }
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (value: T) => void; options: { value: T; label: string }[]; label: string }) {

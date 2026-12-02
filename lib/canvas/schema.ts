@@ -3,6 +3,8 @@
 // Dipakai bersama oleh editor (client), renderer publik, dan server. Tanpa impor server-only.
 
 /** Lebar dasar halaman dalam satuan desain. Semua koordinat memakai satuan ini, lalu diskalakan ke layar. */
+import { parentDescription } from "../invitation-text";
+
 export const BASE_W = 390;
 /** Tinggi satu layar HP dalam satuan desain. Halaman bisa dibuat lebih panjang dengan kelipatan bebas. */
 export const BASE_H = 844;
@@ -253,5 +255,7 @@ export const TEXT_TOKENS: { token: string; label: string }[] = [
   { token: "{ortu_pria}", label: "Orang tua pria" }, { token: "{ortu_wanita}", label: "Orang tua wanita" },
 ];
 export function fillText(text: string, vars: TextVars) {
-  return text.replace(/\{(pria|wanita|tanggal|hari|jam|tamu|lokasi|alamat|ortu_pria|ortu_wanita)\}/g, (_, key: keyof TextVars) => vars[key] ?? "");
+  const parents = text.replace(/(?:Putra|Putri)\s+dari\s*\{(ortu_pria|ortu_wanita)\}/gi,
+    (_, key: "ortu_pria" | "ortu_wanita") => parentDescription(vars[key], key === "ortu_pria" ? "pria" : "wanita"));
+  return parents.replace(/\{(pria|wanita|tanggal|hari|jam|tamu|lokasi|alamat|ortu_pria|ortu_wanita)\}/g, (_, key: keyof TextVars) => key.startsWith("ortu_") ? parentDescription(vars[key]) : vars[key] ?? "");
 }

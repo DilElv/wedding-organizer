@@ -2,6 +2,7 @@ import { DEFAULT_STYLE, type Design, type SectionData, type SectionStyle, type S
 import { SECTION_DEFS } from "./registry";
 import { LUXE_PRESETS } from "./luxe/presets";
 import { LUXE_KEYS } from "./luxe/catalog";
+import { orderSections } from "@/lib/invitation-order";
 
 export type Preset = {
   key: TemplateKey;
@@ -240,6 +241,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
 };
 
 export const CULTURAL_KEYS: TemplateKey[] = ["MINANGKABAU", "JAVANESE", "SUNDANESE", "BETAWI", "BALINESE", "BUGIS"];
+for (const preset of Object.values(PRESETS)) preset.sections = orderSections(preset.sections);
 export const TEMPLATE_KEYS = [...LUXE_KEYS, ...CULTURAL_KEYS, "MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO"] as TemplateKey[];
 export const isCulturalTemplate = (key: string): boolean => CULTURAL_KEYS.includes(key as TemplateKey);
 export const templateLabels = Object.fromEntries(TEMPLATE_KEYS.map((key) => [key, PRESETS[key].label])) as Record<TemplateKey, string>;

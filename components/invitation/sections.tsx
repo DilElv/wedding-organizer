@@ -19,6 +19,7 @@ import { LuxeBody, LuxeCover } from "./luxe/presentation";
 import { RsvpPanel } from "./rsvp-panel";
 import { WishesPanel } from "./wishes-panel";
 import type { InvitationEvent, InvitationGuest } from "./types";
+import { invitationTime, parentDescription } from "@/lib/invitation-text";
 
 export type Ctx = { event: InvitationEvent; guest?: InvitationGuest | null; design: Design; instant: boolean; onOpen: () => void; fullDate: string };
 
@@ -129,8 +130,8 @@ function Photo({ src, alt, className = "", arch = false, pack, initial = "" }: {
 function Names({ ctx, className = "", join = "&" }: { ctx: Ctx; className?: string; join?: string }) {
   const { event, design } = ctx;
   return (
-    <span className={`${tk.script} ${design.foil ? "inv-foil" : ""} ${className}`}>
-      {event.groomName}<span className="mx-2 inline-block align-middle text-[0.5em] text-[color:var(--inv-accent)]" style={design.foil ? { WebkitTextFillColor: "var(--inv-accent)" } : undefined}>{join}</span>{event.brideName}
+    <span className={`${tk.script} inv-couple-names ${design.foil ? "inv-foil" : ""} ${className}`}>
+      <span>{event.groomName}</span><span className="text-[0.5em] text-[color:var(--inv-accent)]" style={design.foil ? { WebkitTextFillColor: "var(--inv-accent)" } : undefined}>{join}</span><span>{event.brideName}</span>
     </span>
   );
 }
@@ -442,8 +443,8 @@ function QuoteSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
 function Couple({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   const { event } = ctx;
   const people = [
-    { name: event.groomName, photo: event.groomPhoto, parents: event.groomParents },
-    { name: event.brideName, photo: event.bridePhoto, parents: event.brideParents },
+    { name: event.groomName, photo: event.groomPhoto, parents: parentDescription(event.groomParents, "pria") },
+    { name: event.brideName, photo: event.bridePhoto, parents: parentDescription(event.brideParents, "wanita") },
   ];
   const head = <Heading section={section} ctx={ctx} />;
   if (section.variant === "stack") {
@@ -514,7 +515,7 @@ function Countdown({ section, ctx }: { section: SectionData; ctx: Ctx }) {
     <Shell section={section} ctx={ctx}>
       <Heading section={section} ctx={ctx} />
       {section.variant === "line" ? (
-        <div className="mt-10 flex items-end justify-center gap-4 sm:gap-8">
+        <div className="inv-countdown-line mt-10 flex items-end justify-center gap-4 sm:gap-8">
           {parts.map(([label, n], i) => (
             <div key={label} className="flex items-end gap-4 sm:gap-8">
               <div><p className={`${tk.serif} text-[clamp(2.4rem,11vw,5rem)] leading-none tabular-nums`}>{value(n)}</p><p className={`mt-2 text-xs ${tk.muted}`}>{label}</p></div>
@@ -548,7 +549,7 @@ function EventSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   const calendar = section.content.showCalendar !== false && (
     <a href={`/api/calendar/${event.slug}`} className={`${btn(true)} mt-8`}><CalendarPlus size={14} /> Simpan Kalender</a>
   );
-  const when = (time: string) => (time ? `${time} WIB` : "");
+  const when = (time: string) => invitationTime(time, event.timezone);
   return (
     <Shell section={{ ...section, style: { ...section.style, width: section.style.width === "normal" ? "wide" : section.style.width } }} ctx={ctx}>
       <Heading section={section} ctx={ctx} />

@@ -26,6 +26,7 @@ import { Inspector } from "./inspector";
 import { TEXT_PRESETS } from "./presets";
 import { EventDataEditor, type EventData } from "@/components/admin/invite/event-data";
 import type { EnvelopeRow, StoryRow } from "@/app/(dashboard)/events/data-actions";
+import { orderPages } from "@/lib/canvas/order";
 
 type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "pembuka" | "data" | "desain";
 const TABS: { id: Tab; label: string; icon: typeof Flower2 }[] = [
@@ -75,7 +76,7 @@ function buildEl(payload: DropPayload, x: number, y: number, theme: Theme): El |
 
 export function StudioEditor({ eventId, slug, initial, published, event: initialEvent, photos: initialPhotos, data }: Props) {
   const [event, setEvent] = useState(initialEvent);
-  const startDoc = useMemo(() => initial ?? starterDoc(), [initial]);
+  const startDoc = useMemo(() => { const value = initial ?? starterDoc(); return { ...value, pages: orderPages(value.pages) }; }, [initial]);
   const { doc, set, live, commit, undo, redo, canUndo, canRedo } = useHistory<Doc>(startDoc);
   const [pageId, setPageId] = useState(startDoc.pages[0]?.id ?? "");
   const [sel, setSel] = useState<string[]>([]);
@@ -292,6 +293,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   const applyDesign = (raw: unknown, name: string) => {
     if (!window.confirm(`Ganti desain sekarang dengan "${name}"? Bisa dibatalkan dengan Undo (Ctrl+Z).`)) return;
     const next = sanitizeDoc(JSON.parse(JSON.stringify(raw)));
+    next.pages = orderPages(next.pages);
     set(next); setPageId(next.pages[0].id); setSel([]);
     toast.success(`Desain "${name}" dipakai. Ubah teks, warna, dan foto sesuai acara.`);
   };
@@ -314,7 +316,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
       {tab === "pembuka" && <OpeningPanel opening={doc.opening} onChange={(o) => set((d) => ({ ...d, opening: o }))} onTry={() => setTryOpening((n) => n + 1)} />}
       {/* Tetap terpasang agar isian yang sedang diketik tidak hilang saat pindah tab. */}
       <div hidden={tab !== "data"}>
-        <EventDataEditor eventId={eventId} initial={data.initial} envelopes={data.envelopes} story={data.story}
+        <EventDataEditor doc={doc} eventId={eventId} initial={data.initial} envelopes={data.envelopes} story={data.story}
           onPatch={(patch) => setEvent((e) => ({ ...e, ...(patch as Partial<InvitationEvent>) }))}
           onStatus={(state, message) => { if (state === "error" && message) toast.error(message); }} />
       </div>

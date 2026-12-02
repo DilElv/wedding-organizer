@@ -173,6 +173,13 @@ export function enchantedGarden(): Doc {
         widget("guest", cx(280), 716, 280, 82, { anim: { in: "rise", delay: 1.3 } }),
       ], garden, "curtain"),
 
+      page([
+        asset("bunga-mendatar", cx(310), 38, 310, 90, rose, sage, { anim: { in: "bloom", loop: "sway", speed: .4 } }),
+        text(36, 180, 318, "Assalamu’alaikum", { font: "script", size: 42, color: gold, lineHeight: 1.3 }, { anim: { in: "blur" } }),
+        text(40, 295, 310, "Dengan memohon rahmat Allah SWT dan penuh rasa syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada hari pernikahan kami.", { size: 15, lineHeight: 1.8, color: ivory }, { anim: { in: "rise", delay: .2 } }),
+        asset("pemisah-sulur", cx(220), 590, 220, 40, gold, sage, { anim: { in: "wipe", delay: .3 } }),
+      ], paper, "fade"),
+
       // Couple: split portrait with floating botanical layers.
       page([
         photo("{foto_pria}", 24, 74, 184, 304, "arch", 0, gold, { anim: { in: "wipe", scroll: "parallax", amount: 22 } }),

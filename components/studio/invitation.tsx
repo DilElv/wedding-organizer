@@ -9,11 +9,13 @@ import type { InvitationEvent, InvitationGuest } from "@/components/invitation/t
 import { PageCanvas, STAGE_STYLE, UNIT_STYLE, makeVars, studioFontsHref, themeVars } from "./render";
 import { MOTION_CSS, useReveal, useScrollMotion } from "./motion";
 import { OpeningScreen } from "./opening";
+import { orderPages } from "@/lib/canvas/order";
 
 export function StudioInvitation({ doc, event, guest, guestName }: { doc: Doc; event: InvitationEvent; guest?: InvitationGuest | null; guestName?: string }) {
   const ctx = { event, guest: guest ?? (guestName ? ({ name: guestName } as InvitationGuest) : null), editing: false };
   const vars = makeVars(ctx);
   const href = studioFontsHref(doc);
+  const pages = orderPages(doc.pages);
   const hasOpening = Boolean(doc.opening && doc.opening.preset !== "none");
   const [ready, setReady] = useState(!hasOpening);
   const main = useRef<HTMLElement>(null);
@@ -26,9 +28,9 @@ export function StudioInvitation({ doc, event, guest, guestName }: { doc: Doc; e
       <style>{MOTION_CSS}</style>
       {hasOpening && doc.opening && <OpeningScreen opening={doc.opening} vars={vars} titleFont={doc.theme.script} cover={event.coverImage} onOpen={() => setReady(true)} />}
       <main ref={main} className="st-live mx-auto w-full max-w-[430px] shadow-[0_0_80px_-20px_rgb(0_0_0/.35)]" style={{ ...STAGE_STYLE, ...UNIT_STYLE, background: doc.theme.bg, color: doc.theme.ink, fontFamily: "var(--inv-body)" }}>
-        {doc.pages.map((page, i) => {
+        {pages.map((page, i) => {
           // Transisi "bertumpuk": halaman sebelumnya menempel di layar lalu ditutup halaman berikutnya seperti kartu.
-          const stackNext = doc.pages[i + 1]?.transition === "stack";
+          const stackNext = pages[i + 1]?.transition === "stack";
           // Halaman yang menumpuk tampil seperti kartu: sudut atas membulat dan bayangan di atasnya.
           const stacking = page.transition === "stack" && i > 0;
           const style: CSSProperties = {

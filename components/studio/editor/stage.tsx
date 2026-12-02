@@ -3,9 +3,10 @@
 // Panggung editor: semua halaman ditumpuk seperti di Canva. Elemen bisa dipilih, digeser, diubah ukurannya,
 // diputar, dan menempel ke garis bantu (tengah halaman, tepi, dan elemen lain). Aset dari panel bisa diseret ke sini.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { BASE_W, type Background, type Doc, type El, type FrameStyle, type Page, type TextVars } from "@/lib/canvas/schema";
-import { ElementBody, PageCanvas, autoHeight, elementBox, fontFamily } from "../render";
+import { ElementBody, PageCanvas, QuietZone, autoHeight, elementBox, fontFamily } from "../render";
+import { layoutPage, needsQuietZone } from "@/lib/canvas/layout";
 import { MOTION_CSS, MotionLayers } from "../motion";
 import type { WidgetCtx } from "../widgets";
 
@@ -44,12 +45,14 @@ type Props = {
 const mapEl = (d: Doc, pageId: string, fn: (e: El) => El): Doc => ({ ...d, pages: d.pages.map((p) => (p.id === pageId ? { ...p, els: p.els.map(fn) } : p)) });
 
 export function Stage(props: Props) {
-  const { doc, scale, sel, pageId, preview, vars, ctx, editingText } = props;
+  const { doc: sourceDoc, scale, sel, pageId, preview, vars, ctx, editingText } = props;
+  const prefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const doc = { ...sourceDoc, pages: sourceDoc.pages.map(page => ({ ...page, els: layoutPage(page, vars, new Map(page.els.filter(autoHeight).map(el => [el.id, el.h]))).els })) };
   const pageRefs = useRef(new Map<string, HTMLElement>());
   const drag = useRef<Drag | null>(null);
   const [guides, setGuides] = useState<{ pageId: string; v: number[]; h: number[] } | null>(null);
   const cb = useRef(props);
-  cb.current = props;
+  cb.current = { ...props, doc };
 
   // Tinggi teks mengikuti isinya; nilai h disinkronkan diam-diam agar kotak pilih dan garis bantu tepat.
   useLayoutEffect(() => {
@@ -202,13 +205,15 @@ export function Stage(props: Props) {
               }}
             >
               <PageCanvas key={props.playing?.pageId === page.id ? `play${props.playing.n}` : "static"} className={props.playing?.pageId === page.id ? "st-live" : ""} page={bgPreview} vars={vars} ctx={ctx}>
+                {(rendered) => <>
                 <div data-page-bg="1" className="absolute inset-0" />
-                {page.els.map((el) => {
+                {rendered.map((el) => {
                   const editing = editingText === el.id && el.type === "text";
                   return (
-                    <div key={el.id} data-el={el.id} style={{ ...elementBox(el), cursor: el.locked ? "default" : "move", touchAction: "none" }}
+                    <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el), ...(needsQuietZone(el) ? { clipPath: `url(#quiet-${prefix}-${el.id})` } : {}), cursor: el.locked ? "default" : "move", touchAction: "none" }}
                       onPointerDown={(e) => startMove(e, page, el)}
                       onDoubleClick={(e) => { if (el.type === "text") { e.stopPropagation(); props.onEditText(el.id); } }}>
+                      {needsQuietZone(el) && <QuietZone el={el} els={rendered} id={`quiet-${prefix}-${el.id}`} />}
                       {editing ? <TextEditor el={el} onDone={(text) => { props.onTextChange(el.id, text); props.onEditText(null); }} /> : <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>}
                     </div>
                   );
@@ -216,6 +221,7 @@ export function Stage(props: Props) {
                 {preview?.pageId === page.id && preview.el && (
                   <div className="pointer-events-none opacity-60 outline-dashed outline-2 outline-amber-500" style={elementBox(preview.el)}><ElementBody el={preview.el} vars={vars} ctx={ctx} /></div>
                 )}
+                </>}
               </PageCanvas>
 
               {/* Garis bantu saat menempel */}
