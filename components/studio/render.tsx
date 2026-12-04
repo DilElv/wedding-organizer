@@ -3,15 +3,15 @@
 // Renderer Javiera Studio. Satu komponen dipakai editor dan undangan publik, jadi hasil sunting = hasil tayang.
 // Semua ukuran memakai satuan --u (= lebar halaman / 390), sehingga desain tetap proporsional di HP mana pun.
 
-import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FONTS } from "@/components/invitation/design";
 import { ASSET_MAP } from "./assets";
 import { patternCss } from "./patterns";
 import { Widget, type WidgetCtx } from "./widgets";
 import { Letters, MotionLayers } from "./motion";
-import { shade } from "./assets/kit";
-import { BASE_W, PHOTO_FRAMES, PHOTO_SLOTS, fillText, resolvePhoto, type Doc, type El, type ImageEl, type Page, type TextVars, type Theme } from "@/lib/canvas/schema";
-import { grows, isContent, layerOf, layoutPage, needsQuietZone, ornamentCutout } from "@/lib/canvas/layout";
+import { BASE_W, PHOTO_FRAMES, PHOTO_SLOTS, fillText, resolvePhoto, type Doc, type El, type ImageEl, type Page, type TextEl, type TextVars, type Theme } from "@/lib/canvas/schema";
+import { grows, layoutPage } from "@/lib/canvas/layout";
+import { textBackgroundStyle, textInkStyle } from "@/lib/canvas/text-style";
 
 const KNOWN = new Set(FONTS.map((f) => f.family));
 
@@ -42,6 +42,16 @@ export function fontFamily(font: string) {
   if (font === "body") return "var(--inv-body)";
   if (font === "script") return "var(--inv-script)";
   return `"${font}", serif`;
+}
+
+/** Shared by display and inline text editing. */
+export function textStyle(el: TextEl): CSSProperties {
+  const p = el.props;
+  return {
+    fontFamily: fontFamily(p.font), fontSize: u(p.size), color: p.color, fontWeight: p.weight, textAlign: p.align,
+    lineHeight: Math.max(p.lineHeight, p.font === "script" ? 1.25 : 1.35), letterSpacing: `${p.letterSpacing / 100}em`,
+    fontStyle: p.italic ? "italic" : "normal", textTransform: p.upper ? "uppercase" : "none",
+  };
 }
 
 export function backgroundStyle(page: Page): CSSProperties {
@@ -95,17 +105,11 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
     case "text": {
       const p = el.props;
       const text = fillText(p.text, vars);
-      // Teks emas: gradasi foil dipotong mengikuti bentuk huruf.
-      const gold: CSSProperties = el.fx?.gold ? {
-        backgroundImage: `linear-gradient(115deg, ${shade(p.color, -0.25)} 0%, ${shade(p.color, 0.45)} 38%, ${p.color} 55%, ${shade(p.color, 0.3)} 75%, ${shade(p.color, -0.2)} 100%)`,
-        WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent",
-      } : {};
       return (
-        <div className="w-full whitespace-pre-wrap [overflow-wrap:anywhere]" style={{
-          fontFamily: fontFamily(p.font), fontSize: u(p.size), color: p.color, fontWeight: p.weight, textAlign: p.align, lineHeight: Math.max(p.lineHeight, p.font === "script" ? 1.25 : 1.35),
-          letterSpacing: `${p.letterSpacing / 100}em`, fontStyle: p.italic ? "italic" : "normal", textTransform: p.upper ? "uppercase" : "none", ...gold,
-        }}>
-          {el.anim?.in === "letters" ? <Letters text={text} /> : text}
+        <div className="w-full whitespace-pre-wrap [overflow-wrap:anywhere]" style={textStyle(el)}>
+          <span className="align-top whitespace-pre-wrap [overflow-wrap:anywhere]" style={textBackgroundStyle(el)}>
+            <span className="block" style={textInkStyle(el)}>{el.anim?.in === "letters" ? <Letters text={text} /> : text}</span>
+          </span>
         </div>
       );
     }
@@ -149,33 +153,29 @@ export function ElementBody({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Wi
 export const autoHeight = grows;
 
 /** Posisi elemen di halaman dalam satuan desain. */
-export function elementBox(el: El): CSSProperties {
+export function elementBox(el: El, zIndex = 1): CSSProperties {
   // Teks tingginya mengikuti isi; elemen lain memakai tinggi tersimpan.
   const fx = el.fx;
-  const filters = fx ? [fx.shadow ? `drop-shadow(0 ${u(fx.shadow / 3)} ${u(fx.shadow)} ${fx.shadowColor})` : "", fx.blur ? `blur(${u(fx.blur)})` : ""].filter(Boolean).join(" ") : "";
+  const filters = fx && el.type !== "text" ? [fx.shadow ? `drop-shadow(0 ${u(fx.shadow / 3)} ${u(fx.shadow)} ${fx.shadowColor})` : "", fx.blur ? `blur(${u(fx.blur)})` : ""].filter(Boolean).join(" ") : "";
   return {
     position: "absolute", left: u(el.x), top: u(el.y), width: u(el.w), height: autoHeight(el) ? undefined : u(el.h),
-    transform: el.rot && el.type !== "asset" ? `rotate(${el.rot}deg)` : undefined, opacity: el.opacity, zIndex: layerOf(el),
+    transform: el.rot && el.type !== "asset" ? `rotate(${el.rot}deg)` : undefined, opacity: el.opacity, zIndex,
     filter: filters || undefined, mixBlendMode: fx && fx.blend !== "normal" ? fx.blend : undefined,
   };
 }
 
-export function QuietZone({ el, els, id }: { el: El; els: El[]; id: string }) {
-  return <svg aria-hidden width="0" height="0" className="absolute"><defs><clipPath id={id} clipPathUnits="objectBoundingBox"><path d={ornamentCutout(el, els.filter(isContent))} clipRule="evenodd" /></clipPath></defs></svg>;
-}
-
-export function PageCanvas({ page, vars, ctx, children, className = "", id, style }: { page: Page; vars: TextVars; ctx: WidgetCtx; children?: ReactNode | ((els: El[]) => ReactNode); className?: string; id?: string; style?: CSSProperties }) {
+export function PageCanvas({ page, vars, ctx, children, className = "", id, style, measure = true }: { page: Page; vars: TextVars; ctx: WidgetCtx; children?: ReactNode | ((els: El[]) => ReactNode); className?: string; id?: string; style?: CSSProperties; measure?: boolean }) {
   if (page.bg.kind === "image") {
     const img = photoOf(page.bg.image, ctx);
     page = img ? { ...page, bg: { ...page.bg, image: img } } : { ...page, bg: { kind: "color", color: page.bg.color } };
   }
   const ref = useRef<HTMLElement>(null);
-  const prefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const [measured, setMeasured] = useState<ReadonlyMap<string, number>>(new Map());
-  const layout = useMemo(() => layoutPage(page, vars, measured), [page, vars, measured]);
+  const layout = useMemo(() => layoutPage(page, vars, measure ? measured : new Map()), [page, vars, measured, measure]);
   // Measure untransformed boxes, including webfont changes and live RSVP/wishes updates.
   // Reflow is shared by the editor, thumbnails and published invitations; the saved document is untouched.
   useLayoutEffect(() => {
+    if (!measure) return;
     const sec = ref.current;
     if (!sec) return;
     let active = true;
@@ -194,9 +194,14 @@ export function PageCanvas({ page, vars, ctx, children, className = "", id, styl
     ro?.observe(sec);
     sec.querySelectorAll(":scope > [data-tr-inner] > [data-el]").forEach(n => ro?.observe(n));
     void document.fonts?.ready.then(fit);
-    document.fonts?.addEventListener("loadingdone", fit);
-    return () => { active = false; ro?.disconnect(); document.fonts?.removeEventListener("loadingdone", fit); };
-  }, [page.els]);
+    const fonts = typeof document !== "undefined" ? document.fonts : null;
+    if (fonts && typeof fonts.addEventListener === "function") fonts.addEventListener("loadingdone", fit);
+    return () => {
+      active = false;
+      ro?.disconnect();
+      if (fonts && typeof fonts.removeEventListener === "function") fonts.removeEventListener("loadingdone", fit);
+    };
+  }, [page.els, measure]);
   const pattern = page.bg.kind === "pattern";
   const tr = page.transition && page.transition !== "none" && page.transition !== "stack" ? page.transition : undefined;
   return (
@@ -205,9 +210,8 @@ export function PageCanvas({ page, vars, ctx, children, className = "", id, styl
       {/* Latar tetap di section (tidak ikut transisi), jadi saat isi membesar/naik tidak ada celah yang memperlihatkan halaman lain. */}
       {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
       <div data-tr-inner className="absolute inset-0">
-        {typeof children === "function" ? children(layout.els) : children ?? layout.els.map((el) => (
-          <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el), ...(needsQuietZone(el) ? { transform: undefined, clipPath: `url(#quiet-${prefix}-${el.id})`, pointerEvents: "none" } : {}) }}>
-            {needsQuietZone(el) && <QuietZone el={el} els={layout.els} id={`quiet-${prefix}-${el.id}`} />}
+        {typeof children === "function" ? children(layout.els) : children ?? layout.els.map((el, index) => (
+          <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el, index + 1), ...(el.type === "asset" || el.type === "shape" ? { pointerEvents: "none" } : {}) }}>
             <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>
           </div>
         ))}

@@ -1,13 +1,13 @@
 import { idealTextLength } from "../invitation-text";
 import { BASE_W, fillText, type El, type Page, type TextEl, type TextVars } from "./schema";
+import { orderedElements } from "./layers";
+import { textEffects } from "./text-effects";
 
 export const SAFE_EDGE = 24;
 export const CONTENT_GAP = 14;
 export const isIllustration = (el: El) => el.type === "asset" && /ref-pasangan/.test(el.props.asset);
 export const isContent = (el: El) => el.type === "text" || el.type === "image" || el.type === "widget" || isIllustration(el);
-export const layerOf = (el: El) => el.type === "asset" ? 0 : el.type === "shape" ? 1 : el.type === "image" ? 2 : 3;
 export const grows = (el: El) => el.type === "text" || (el.type === "widget" && !["map", "music", "countdown"].includes(el.props.widget));
-export const needsQuietZone = (el: El) => el.type === "asset" || (el.type === "shape" && (el.props.shape === "line" || el.props.fill.endsWith("00")));
 
 export function textIdeal(el: TextEl, lines = 2) {
   return idealTextLength(el.w, el.props.size, lines, el.props.letterSpacing);
@@ -22,14 +22,16 @@ export function visualBleed(el: El) {
 
 function estimateText(el: TextEl, vars: TextVars) {
   const p = el.props;
-  const capacity = Math.max(1, textIdeal(el, 1));
+  const bg = textEffects(el).background;
+  const padding = bg.enabled ? bg.padding * 2 : 0;
+  const capacity = Math.max(1, textIdeal({ ...el, w: Math.max(1, el.w - padding) }, 1));
   const lines = fillText(p.text, vars).split("\n").reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / capacity)), 0);
-  return lines * p.size * Math.max(p.lineHeight, p.font === "script" ? 1.25 : 1.35);
+  return lines * p.size * Math.max(p.lineHeight, p.font === "script" ? 1.25 : 1.35) + padding;
 }
 
 /** Render-only reflow: never rewrites saved coordinates, IDs, authored copy or intentional photo collages. */
 export function layoutPage(page: Page, vars: TextVars, measured: ReadonlyMap<string, number> = new Map()) {
-  const els = page.els.map((source) => {
+  const els = orderedElements(page).map((source) => {
     const el = { ...source };
     if (el.type === "text" || el.type === "widget") {
       el.w = Math.min(el.w, BASE_W - SAFE_EDGE * 2);
@@ -45,7 +47,7 @@ export function layoutPage(page: Page, vars: TextVars, measured: ReadonlyMap<str
     }
     return el;
   });
-  const content = els.filter(isContent).sort((a, b) => a.y - b.y || a.x - b.x);
+  const content = els.filter(isContent).sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id));
   const placed: El[] = [];
   for (const el of content) {
     for (const previous of placed) {
@@ -77,24 +79,4 @@ export function layoutPage(page: Page, vars: TextVars, measured: ReadonlyMap<str
     else if (el.y < 50 && el.h > page.h * .85) el.h += growth;
   }
   return { els, height };
-}
-
-/** Cut out quiet zones from each decorative SVG, including its animation travel envelope. */
-export function ornamentCutout(el: El, content: El[]) {
-  // Filled panels are contrast surfaces, not line art.
-  if (el.type === "asset" && /panel|tirai|paper-folds|tekstur|foto-latar/.test(el.props.asset)) return "M-10 -10h21v21h-21Z";
-  const holes = content.filter(c => c.type === "text" || (c.type === "widget" && c.props.widget !== "music"));
-  const travel = (el.anim?.scroll === "parallax" ? el.anim.amount : el.anim?.scroll === "depth" ? el.anim.amount * .6 : 0) + 12;
-  const rect = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}Z`;
-  const boxes = holes.map(c => ({ x: c.x - travel, y: c.y - travel, right: c.x + c.w + travel, bottom: c.y + c.h + travel }));
-  // Union intersecting holes first: even/odd paths must not cancel each other at shared edges.
-  for (let i = 0; i < boxes.length; i++) {
-    for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i], b = boxes[j];
-      if (a.right < b.x || b.right < a.x || a.bottom < b.y || b.bottom < a.y) continue;
-      boxes[i] = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) };
-      boxes.splice(j, 1); i = -1; break;
-    }
-  }
-  return rect(-10, -10, 21, 21) + boxes.map(c => rect((c.x - el.x) / el.w, (c.y - el.y) / el.h, (c.right - c.x) / el.w, (c.bottom - c.y) / el.h)).join("");
 }

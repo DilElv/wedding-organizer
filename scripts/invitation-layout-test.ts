@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { EXAMPLES } from "../lib/canvas/examples";
 import { starterDoc } from "../lib/canvas/starter";
 import { fillText, sanitizeDoc, type TextVars } from "../lib/canvas/schema";
-import { CONTENT_GAP, isContent, layerOf, layoutPage, ornamentCutout } from "../lib/canvas/layout";
+import { CONTENT_GAP, isContent, layoutPage } from "../lib/canvas/layout";
+import { orderedElements } from "../lib/canvas/layers";
 import { orderPages, pageRole } from "../lib/canvas/order";
 import { studioTextLimits } from "../lib/canvas/text-limits";
 import { PRESETS } from "../components/invitation/presets";
@@ -52,10 +53,7 @@ for (const example of [...EXAMPLES, { id: "starter", build: starterDoc }]) {
           assert.ok(b.y >= a.y + a.h + CONTENT_GAP - .01, `${example.id}: overlapping ${a.id}/${b.id}`);
         }
       }
-      for (const el of layout.els) if (el.type === "asset") {
-        assert.ok(layerOf(el) < layerOf({ ...el, type: "text" } as never));
-        assert.ok(!/NaN|Infinity/.test(ornamentCutout(el, content)));
-      }
+      assert.deepEqual(layout.els.map(el => el.id), orderedElements(page).map(el => el.id), "Layout must preserve visual stack order");
       // Proportional layout must remain collision-free at all supported phone widths.
       for (const width of [280, 320, 360, 390, 430, 768]) assert.ok(Number.isFinite(layout.height * Math.min(width, 430) / 390));
     }

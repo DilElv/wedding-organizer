@@ -11,6 +11,17 @@ export const BASE_H = 844;
 
 export type FontRole = "display" | "body" | "script";
 
+export type TextEffects = {
+  outline: { enabled: boolean; width: number; color: string };
+  shadow: { mode: "none" | "drop" | "glow"; color: string; blur: number; distance: number; angle: number };
+  background: { enabled: boolean; color: string; opacity: number; radius: number; padding: number };
+};
+export const DEFAULT_TEXT_EFFECTS: TextEffects = {
+  outline: { enabled: false, width: 1, color: "#ffffff" },
+  shadow: { mode: "none", color: "#00000080", blur: 6, distance: 3, angle: 90 },
+  background: { enabled: false, color: "#ffffff", opacity: 0.8, radius: 16, padding: 8 },
+};
+
 export type TextProps = {
   text: string;
   /** Peran font tema, atau nama keluarga font tertentu. */
@@ -23,6 +34,7 @@ export type TextProps = {
   letterSpacing: number;
   italic: boolean;
   upper: boolean;
+  effects?: TextEffects;
 };
 
 export type AssetProps = { asset: string; color: string; color2: string; flipX: boolean };
@@ -86,7 +98,9 @@ export type Background =
   | { kind: "pattern"; color: string; pattern: string; patternColor: string; scale: number; opacity: number }
   | { kind: "image"; color: string; image: string; overlay: number; overlayColor: string };
 
-export type Page = { id: string; h: number; bg: Background; els: El[]; transition?: Transition };
+// Legacy pages keep their type-based stacking until the first explicit layer edit.
+// With layerOrder="manual", els is the single source of truth: back to front.
+export type Page = { id: string; h: number; bg: Background; els: El[]; transition?: Transition; layerOrder?: "manual" };
 
 export type Theme = {
   display: string; body: string; script: string;
@@ -161,6 +175,19 @@ function sanitizeFx(input: unknown): Fx | undefined {
   return { shadow: num(f.shadow, 0, 40, 0), shadowColor: hex(f.shadowColor, "#00000040"), blur: num(f.blur, 0, 20, 0), blend: oneOf(f.blend, BLENDS, "normal"), gold: bool(f.gold) };
 }
 
+function sanitizeTextEffects(input: unknown): TextEffects | undefined {
+  if (!input) return undefined;
+  const e = obj(input), o = obj(e.outline), s = obj(e.shadow), b = obj(e.background);
+  const d = DEFAULT_TEXT_EFFECTS;
+  return {
+    outline: { enabled: bool(o.enabled), width: num(o.width, 0, 12, d.outline.width), color: hex(o.color, d.outline.color) },
+    shadow: { mode: oneOf(s.mode, ["none", "drop", "glow"] as const, "none"), color: hex(s.color, d.shadow.color),
+      blur: num(s.blur, 0, 40, d.shadow.blur), distance: num(s.distance, 0, 40, d.shadow.distance), angle: num(s.angle, -180, 180, d.shadow.angle) },
+    background: { enabled: bool(b.enabled), color: hex(b.color, d.background.color), opacity: num(b.opacity, 0, 1, d.background.opacity),
+      radius: num(b.radius, 0, 200, d.background.radius), padding: num(b.padding, 0, 32, d.background.padding) },
+  };
+}
+
 function sanitizeOpening(input: unknown): Opening | undefined {
   if (!input) return undefined;
   const o = obj(input);
@@ -188,6 +215,7 @@ function sanitizeEl(input: unknown): El | null {
         size: num(p.size, 6, 200, 18), color: hex(p.color, "#3a2a22"), weight: num(p.weight, 100, 900, 400),
         align: oneOf(p.align, ["left", "center", "right"] as const, "center"), lineHeight: num(p.lineHeight, 0.7, 3, 1.3),
         letterSpacing: num(p.letterSpacing, -5, 30, 0), italic: bool(p.italic), upper: bool(p.upper),
+        effects: sanitizeTextEffects(p.effects),
       } };
     case "asset": {
       const asset = str(p.asset, 60);
@@ -240,7 +268,8 @@ export function sanitizeDoc(input: unknown): Doc {
   const pages: Page[] = (Array.isArray(d.pages) ? d.pages : []).slice(0, LIMIT.pages).map((raw) => {
     const pg = obj(raw);
     const els = (Array.isArray(pg.els) ? pg.els : []).slice(0, LIMIT.els).map(sanitizeEl).filter((e): e is El => e !== null);
-    return { id: id(pg.id), h: num(pg.h, 200, BASE_H * 6, BASE_H), bg: sanitizeBg(pg.bg), els, transition: oneOf(pg.transition, TRANSITIONS, "none") };
+    return { id: id(pg.id), h: num(pg.h, 200, BASE_H * 6, BASE_H), bg: sanitizeBg(pg.bg), els, transition: oneOf(pg.transition, TRANSITIONS, "none"),
+      ...(pg.layerOrder === "manual" ? { layerOrder: "manual" as const } : {}) };
   });
   if (!pages.length) pages.push({ id: newId(), h: BASE_H, bg: { kind: "color", color: theme.bg }, els: [] });
   return { v: 1, theme, pages, opening: sanitizeOpening(d.opening) };

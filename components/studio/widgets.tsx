@@ -168,10 +168,16 @@ function FitWidth({ w, children }: { w: number; children: React.ReactNode }) {
   useLayoutEffect(() => {
     const o = outer.current, i = inner.current;
     if (!o || !i) return;
-    const measure = () => { const s = o.clientWidth / w || 1; setFit({ s, h: i.offsetHeight * s }); };
+    const measure = () => {
+      const s = o.clientWidth / w || 1;
+      const h = i.offsetHeight * s;
+      setFit((current) => Math.abs(current.s - s) < 0.001 && Math.abs((current.h ?? 0) - h) < 0.5 ? current : { s, h });
+    };
     measure();
+    if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
-    ro.observe(o); ro.observe(i);
+    ro.observe(o);
+    ro.observe(i);
     return () => ro.disconnect();
   }, [w]);
   return (

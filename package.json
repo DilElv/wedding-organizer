@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "test:smoke": "tsx scripts/smoke-test.mts",
-    "test:invitation-layout": "tsx scripts/invitation-layout-test.ts"
+    "test:invitation-layout": "tsx scripts/invitation-layout-test.ts",
+    "test:canvas-effects": "tsx --tsconfig scripts/tsconfig.test.json scripts/canvas-effects-test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

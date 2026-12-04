@@ -3,10 +3,11 @@
 // Panggung editor: semua halaman ditumpuk seperti di Canva. Elemen bisa dipilih, digeser, diubah ukurannya,
 // diputar, dan menempel ke garis bantu (tengah halaman, tepi, dan elemen lain). Aset dari panel bisa diseret ke sini.
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { BASE_W, type Background, type Doc, type El, type FrameStyle, type Page, type TextVars } from "@/lib/canvas/schema";
-import { ElementBody, PageCanvas, QuietZone, autoHeight, elementBox, fontFamily } from "../render";
-import { layoutPage, needsQuietZone } from "@/lib/canvas/layout";
+import { ElementBody, PageCanvas, autoHeight, elementBox, textStyle } from "../render";
+import { layoutPage } from "@/lib/canvas/layout";
+import { textBackgroundStyle, textInkStyle } from "@/lib/canvas/text-style";
 import { MOTION_CSS, MotionLayers } from "../motion";
 import type { WidgetCtx } from "../widgets";
 
@@ -46,30 +47,12 @@ const mapEl = (d: Doc, pageId: string, fn: (e: El) => El): Doc => ({ ...d, pages
 
 export function Stage(props: Props) {
   const { doc: sourceDoc, scale, sel, pageId, preview, vars, ctx, editingText } = props;
-  const prefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const doc = { ...sourceDoc, pages: sourceDoc.pages.map(page => ({ ...page, els: layoutPage(page, vars, new Map(page.els.filter(autoHeight).map(el => [el.id, el.h]))).els })) };
   const pageRefs = useRef(new Map<string, HTMLElement>());
   const drag = useRef<Drag | null>(null);
   const [guides, setGuides] = useState<{ pageId: string; v: number[]; h: number[] } | null>(null);
   const cb = useRef(props);
   cb.current = { ...props, doc };
-
-  // Tinggi teks mengikuti isinya; nilai h disinkronkan diam-diam agar kotak pilih dan garis bantu tepat.
-  useLayoutEffect(() => {
-    const fixes: { pageId: string; id: string; h: number }[] = [];
-    for (const page of doc.pages) {
-      const node = pageRefs.current.get(page.id);
-      if (!node) continue;
-      for (const el of page.els) {
-        if (!autoHeight(el)) continue;
-        const box = node.querySelector<HTMLElement>(`[data-el="${el.id}"]`);
-        if (!box) continue;
-        const h = Math.round((box.offsetHeight / scale) * 10) / 10;
-        if (Math.abs(h - el.h) > 0.6) fixes.push({ pageId: page.id, id: el.id, h });
-      }
-    }
-    if (fixes.length) props.onSilent((d) => fixes.reduce((acc, f) => mapEl(acc, f.pageId, (e) => (e.id === f.id ? { ...e, h: f.h } : e)), d));
-  });
 
   const pointToPage = useCallback((pageId: string, clientX: number, clientY: number) => {
     const node = pageRefs.current.get(pageId);
@@ -204,22 +187,21 @@ export function Stage(props: Props) {
                 try { props.onDrop(page.id, p.x, p.y, JSON.parse(raw) as DropPayload); } catch { /* data seret dari luar editor diabaikan */ }
               }}
             >
-              <PageCanvas key={props.playing?.pageId === page.id ? `play${props.playing.n}` : "static"} className={props.playing?.pageId === page.id ? "st-live" : ""} page={bgPreview} vars={vars} ctx={ctx}>
+              <PageCanvas key={props.playing?.pageId === page.id ? `play${props.playing.n}` : "static"} className={props.playing?.pageId === page.id ? "st-live" : ""} page={bgPreview} vars={vars} ctx={ctx} measure={false}>
                 {(rendered) => <>
-                <div data-page-bg="1" className="absolute inset-0" />
-                {rendered.map((el) => {
+                <div data-page-bg="1" className="absolute inset-0" style={{ zIndex: 0 }} />
+                {rendered.map((el, index) => {
                   const editing = editingText === el.id && el.type === "text";
                   return (
-                    <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el), ...(needsQuietZone(el) ? { clipPath: `url(#quiet-${prefix}-${el.id})` } : {}), cursor: el.locked ? "default" : "move", touchAction: "none" }}
+                    <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el, index + 1), cursor: el.locked ? "default" : "move", touchAction: "none" }}
                       onPointerDown={(e) => startMove(e, page, el)}
                       onDoubleClick={(e) => { if (el.type === "text") { e.stopPropagation(); props.onEditText(el.id); } }}>
-                      {needsQuietZone(el) && <QuietZone el={el} els={rendered} id={`quiet-${prefix}-${el.id}`} />}
                       {editing ? <TextEditor el={el} onDone={(text) => { props.onTextChange(el.id, text); props.onEditText(null); }} /> : <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>}
                     </div>
                   );
                 })}
                 {preview?.pageId === page.id && preview.el && (
-                  <div className="pointer-events-none opacity-60 outline-dashed outline-2 outline-amber-500" style={elementBox(preview.el)}><ElementBody el={preview.el} vars={vars} ctx={ctx} /></div>
+                  <div className="pointer-events-none opacity-60 outline-dashed outline-2 outline-amber-500" style={elementBox(preview.el, rendered.length + 1)}><ElementBody el={preview.el} vars={vars} ctx={ctx} /></div>
                 )}
                 </>}
               </PageCanvas>
@@ -279,13 +261,17 @@ function TextEditor({ el, onDone }: { el: El; onDone: (text: string) => void }) 
   if (el.type !== "text") return null;
   const p = el.props;
   return (
-    <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-label="Sunting teks"
-      className="h-full min-h-full w-full cursor-text whitespace-pre-wrap break-words outline-2 outline-dashed outline-amber-500"
-      style={{ fontFamily: fontFamily(p.font), fontSize: `calc(${p.size} * var(--u))`, color: p.color, fontWeight: p.weight, textAlign: p.align, lineHeight: p.lineHeight, letterSpacing: `${p.letterSpacing / 100}em`, fontStyle: p.italic ? "italic" : "normal", textTransform: p.upper ? "uppercase" : "none" }}
-      onPointerDown={(e) => e.stopPropagation()}
-      onKeyDown={(e) => { if (e.key === "Escape") (e.target as HTMLElement).blur(); e.stopPropagation(); }}
-      onBlur={(e) => onDone(e.currentTarget.innerText.replace(/\n$/, ""))}>
-      {p.text}
+    <div className="w-full" style={textStyle(el)}>
+      <span style={textBackgroundStyle(el)}>
+        <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-label="Sunting teks"
+          className="h-full min-h-full w-full cursor-text whitespace-pre-wrap break-words outline-2 outline-dashed outline-amber-500"
+          style={textInkStyle(el)}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => { if (e.key === "Escape") (e.target as HTMLElement).blur(); e.stopPropagation(); }}
+          onBlur={(e) => onDone(e.currentTarget.innerText.replace(/\n$/, ""))}>
+          {p.text}
+        </div>
+      </span>
     </div>
   );
 }

@@ -19,7 +19,7 @@ function Thumb({ doc, vars, ctx }: { doc: Doc; vars: TextVars; ctx: WidgetCtx })
   return (
     <div className="pointer-events-none relative aspect-[390/560] w-full overflow-hidden rounded-lg border border-slate-200" aria-hidden
       style={{ containerType: "inline-size", ...themeVars(doc.theme), ["--u" as string]: `calc(100cqw / ${BASE_W})`, color: doc.theme.ink, fontFamily: "var(--inv-body)" } as CSSProperties}>
-      <PageCanvas page={{ ...first, els: first.els.filter((e) => e.type !== "widget") }} vars={vars} ctx={ctx} />
+      <PageCanvas page={{ ...first, els: first.els.filter((e) => e.type !== "widget") }} vars={vars} ctx={ctx} measure={false} />
     </div>
   );
 }

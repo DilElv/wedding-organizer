@@ -27,6 +27,7 @@ import { TEXT_PRESETS } from "./presets";
 import { EventDataEditor, type EventData } from "@/components/admin/invite/event-data";
 import type { EnvelopeRow, StoryRow } from "@/app/(dashboard)/events/data-actions";
 import { orderPages } from "@/lib/canvas/order";
+import { appendElements, reorderLayers } from "@/lib/canvas/layers";
 
 type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "pembuka" | "data" | "desain";
 const TABS: { id: Tab; label: string; icon: typeof Flower2 }[] = [
@@ -176,7 +177,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     }
     const el = buildEl(payload, x, y, doc.theme);
     if (!el) return;
-    set((d) => mapPage(d, target, (p) => ({ ...p, els: [...p.els, el] })));
+    set((d) => mapPage(d, target, (p) => appendElements(p, [el])));
     setPageId(target);
     setSel([el.id]);
     setSheet(false);
@@ -213,21 +214,11 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     if (a === "delete") { set((d) => mapPage(d, pageId, (p) => ({ ...p, els: p.els.filter((e) => !sel.includes(e.id) || e.locked) }))); setSel([]); return; }
     if (a === "duplicate") {
       const copies = page.els.filter((e) => sel.includes(e.id)).map((e) => ({ ...e, id: newId(), x: e.x + 16, y: e.y + 16, locked: false }) as El);
-      set((d) => mapPage(d, pageId, (p) => ({ ...p, els: [...p.els, ...copies] })));
+      set((d) => mapPage(d, pageId, (p) => appendElements(p, copies)));
       setSel(copies.map((c) => c.id));
       return;
     }
-    set((d) => mapPage(d, pageId, (p) => {
-      const els = [...p.els];
-      const picked = els.filter((e) => sel.includes(e.id));
-      const rest = els.filter((e) => !sel.includes(e.id));
-      if (a === "front") return { ...p, els: [...rest, ...picked] };
-      if (a === "back") return { ...p, els: [...picked, ...rest] };
-      const idx = els.findIndex((e) => e.id === sel[0]);
-      const to = a === "up" ? Math.min(els.length - 1, idx + 1) : Math.max(0, idx - 1);
-      [els[idx], els[to]] = [els[to], els[idx]];
-      return { ...p, els };
-    }));
+    set((d) => mapPage(d, pageId, (p) => reorderLayers(p, sel, a)));
   }, [sel, set, pageId, page]);
 
   // Pintasan keyboard ala Canva.

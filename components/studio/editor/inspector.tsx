@@ -10,12 +10,13 @@ import {
 import { FONTS } from "@/components/invitation/design";
 import { ASSET_MAP } from "../assets";
 import { WIDGET_INFO } from "../widgets";
-import { ANIM_IN, ANIM_LOOP, ANIM_SCROLL, BLENDS, DEFAULT_ANIM, DEFAULT_FX, PHOTO_FRAMES, TEXT_TOKENS, type Anim, type El, type Fx, type ImageMask, type Theme } from "@/lib/canvas/schema";
+import { ANIM_IN, ANIM_LOOP, ANIM_SCROLL, BLENDS, DEFAULT_ANIM, DEFAULT_FX, DEFAULT_TEXT_EFFECTS, PHOTO_FRAMES, TEXT_TOKENS, type Anim, type El, type Fx, type ImageMask, type TextEffects, type TextEl, type Theme } from "@/lib/canvas/schema";
 import { autoHeight } from "../render";
 import { ANIM_IN_LABEL, ANIM_LOOP_LABEL, ANIM_SCROLL_LABEL } from "../motion";
 import { Play, Sparkles } from "lucide-react";
 import { CharacterNote } from "@/components/admin/invite/character-note";
 import { textIdeal } from "@/lib/canvas/layout";
+import { textEffects } from "@/lib/canvas/text-effects";
 
 type Props = {
   el: El;
@@ -64,6 +65,58 @@ const Btn = ({ title, onClick, children, active = false }: { title: string; onCl
 );
 
 const MASKS: [ImageMask, string][] = [["none", "Kotak"], ["rounded", "Sudut bulat"], ["circle", "Bulat"], ["oval", "Oval"], ["arch", "Lengkung"], ["heart", "Hati"], ["frame", "Bingkai foto"]];
+
+function TextEffectsControls({ el, onProps, onLiveProps, onCommit }: Pick<Props, "onProps" | "onLiveProps" | "onCommit"> & { el: TextEl }) {
+  const effects = textEffects(el);
+  const update = <K extends keyof TextEffects>(group: K, patch: Partial<TextEffects[K]>, live = false) => {
+    (live ? onLiveProps : onProps)({ effects: { ...effects, [group]: { ...effects[group], ...patch } } });
+  };
+  const { outline, shadow, background } = effects;
+  return (
+    <section className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="Efek teks">
+      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-600"><Sparkles size={13} /> Efek teks</p>
+      <div className="grid gap-3">
+        <label className="flex items-center justify-between text-sm">Outline (garis luar)
+          <input type="checkbox" checked={outline.enabled} onChange={(e) => update("outline", { enabled: e.target.checked })} className="h-5 w-5 accent-amber-600" />
+        </label>
+        {outline.enabled && <>
+          <Slider label="Ketebalan outline" value={outline.width} min={0} max={12} step={0.25} suffix=" px" onLive={(width) => update("outline", { width }, true)} onCommit={onCommit} />
+          <Color label="Warna outline" value={outline.color} onChange={(color) => update("outline", { color })} />
+        </>}
+      </div>
+      <div className="grid gap-3 border-t border-slate-200 pt-3">
+        <Row label="Bayangan teks">
+          <select value={shadow.mode} onChange={(e) => update("shadow", { mode: e.target.value as TextEffects["shadow"]["mode"] })} className="field">
+            <option value="none">Tanpa bayangan</option><option value="drop">Drop shadow</option><option value="glow">Glow (cahaya)</option>
+          </select>
+        </Row>
+        {shadow.mode !== "none" && <>
+          <Color label="Warna bayangan teks" value={shadow.color} onChange={(color) => update("shadow", { color })} />
+          <Slider label="Opasitas bayangan teks" value={Math.round(parseInt(shadow.color.slice(7, 9) || "ff", 16) / 255 * 100)} min={0} max={100} suffix="%"
+            onLive={(v) => update("shadow", { color: shadow.color.slice(0, 7) + Math.round(v / 100 * 255).toString(16).padStart(2, "0") }, true)} onCommit={onCommit} />
+          <Slider label="Kabur bayangan teks" value={shadow.blur} min={0} max={40} suffix=" px" onLive={(blur) => update("shadow", { blur }, true)} onCommit={onCommit} />
+          {shadow.mode === "drop" && <>
+            <Slider label="Jarak bayangan teks" value={shadow.distance} min={0} max={40} suffix=" px" onLive={(distance) => update("shadow", { distance }, true)} onCommit={onCommit} />
+            <Slider label="Arah bayangan teks" value={shadow.angle} min={-180} max={180} suffix="°" onLive={(angle) => update("shadow", { angle }, true)} onCommit={onCommit} />
+          </>}
+        </>}
+      </div>
+      <div className="grid gap-3 border-t border-slate-200 pt-3">
+        <label className="flex items-center justify-between text-sm">Background teks
+          <input type="checkbox" checked={background.enabled} onChange={(e) => update("background", { enabled: e.target.checked })} className="h-5 w-5 accent-amber-600" />
+        </label>
+        <button type="button" onClick={() => update("background", { enabled: false })} className="btn-secondary !min-h-9 text-xs">Hapus backdrop / Transparan</button>
+        {background.enabled && <>
+          <Color label="Warna background teks" value={background.color} onChange={(color) => update("background", { color })} />
+          <Slider label="Opasitas background teks" value={Math.round(background.opacity * 100)} min={0} max={100} suffix="%" onLive={(v) => update("background", { opacity: v / 100 }, true)} onCommit={onCommit} />
+          <Slider label="Sudut background teks" value={background.radius} min={0} max={200} suffix=" px" onLive={(radius) => update("background", { radius }, true)} onCommit={onCommit} />
+          <Slider label="Padding background teks" value={background.padding} min={0} max={32} suffix=" px" onLive={(padding) => update("background", { padding }, true)} onCommit={onCommit} />
+        </>}
+      </div>
+      <button type="button" onClick={() => onProps({ effects: DEFAULT_TEXT_EFFECTS })} className="btn-secondary !min-h-9 text-xs">Hapus outline, bayangan & background</button>
+    </section>
+  );
+}
 
 export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, onCommit, onAction, onPlay, photoChoices, onUploadPhoto }: Props) {
   const photoInput = useRef<HTMLInputElement>(null);
@@ -131,6 +184,7 @@ export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, on
           <Slider label="Jarak baris" value={el.props.lineHeight} min={0.8} max={2.4} step={0.05} onLive={(v) => onLiveProps({ lineHeight: v })} onCommit={onCommit} />
           <Slider label="Jarak huruf" value={el.props.letterSpacing} min={-5} max={30} onLive={(v) => onLiveProps({ letterSpacing: v })} onCommit={onCommit} />
           <p className="text-xs text-slate-500">Klik dua kali teks di kanvas untuk mengetik langsung.</p>
+          <TextEffectsControls el={el} onProps={onProps} onLiveProps={onLiveProps} onCommit={onCommit} />
         </div>
       )}
 
@@ -240,9 +294,11 @@ export function Inspector({ el, theme, pageH, onChange, onProps, onLiveProps, on
             <input type="checkbox" checked={fx.gold} onChange={(e) => setFx({ gold: e.target.checked })} className="h-5 w-5 accent-amber-600" />
           </label>
         )}
-        <Slider label="Bayangan" value={fx.shadow} min={0} max={30} onLive={(v) => setFx({ shadow: v }, true)} onCommit={onCommit} />
-        {fx.shadow > 0 && <Color label="Warna bayangan" value={fx.shadowColor} onChange={(v) => setFx({ shadowColor: v + "66" })} />}
-        <Slider label="Kabur" value={fx.blur} min={0} max={12} step={0.5} onLive={(v) => setFx({ blur: v }, true)} onCommit={onCommit} />
+        {el.type !== "text" && <>
+          <Slider label="Bayangan" value={fx.shadow} min={0} max={30} onLive={(v) => setFx({ shadow: v }, true)} onCommit={onCommit} />
+          {fx.shadow > 0 && <Color label="Warna bayangan" value={fx.shadowColor} onChange={(v) => setFx({ shadowColor: v.slice(0, 7) + "66" })} />}
+        </>}
+        <Slider label={el.type === "text" ? "Kabur teks" : "Kabur"} value={fx.blur} min={0} max={12} step={0.5} onLive={(v) => setFx({ blur: v }, true)} onCommit={onCommit} />
         <Row label="Mode campur">
           <select value={fx.blend} onChange={(e) => setFx({ blend: e.target.value as Fx["blend"] })} className="field">
             {BLENDS.map((b) => <option key={b} value={b}>{BLEND_LABEL[b]}</option>)}

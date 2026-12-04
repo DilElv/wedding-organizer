@@ -19,6 +19,10 @@ export function applyTheme(doc: Doc, patch: Partial<Theme>): Doc {
   const recolorEl = (el: El): El => {
     const props = { ...el.props } as Record<string, unknown>;
     for (const k of COLOR_PROPS) if (typeof props[k] === "string") props[k] = sw(props[k] as string);
+    if (el.type === "text" && el.props.effects) {
+      const e = el.props.effects;
+      props.effects = { outline: { ...e.outline, color: sw(e.outline.color) }, shadow: { ...e.shadow, color: sw(e.shadow.color) }, background: { ...e.background, color: sw(e.background.color) } };
+    }
     const fx = el.fx ? { ...el.fx, shadowColor: sw(el.fx.shadowColor) } : el.fx;
     return { ...el, props, fx } as El;
   };
