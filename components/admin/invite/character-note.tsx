@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 export function CharacterNote({ value, ideal, id }: { value: string; ideal: number; id?: string }) {
   const count = Array.from(value).length;
@@ -17,4 +17,10 @@ export function GuidedInput({ ideal, ...props }: InputHTMLAttributes<HTMLInputEl
   const [value, setValue] = useState(String(props.defaultValue ?? ""));
   const note = useId();
   return <><input {...props} aria-describedby={note} onChange={e => { setValue(e.target.value); props.onChange?.(e); }} /><CharacterNote id={note} value={value} ideal={ideal} /></>;
+}
+
+export function GuidedTextarea({ ideal, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { ideal: number }) {
+  const [value, setValue] = useState(String(props.defaultValue ?? ""));
+  const note = useId();
+  return <><textarea {...props} aria-describedby={note} onChange={e => { setValue(e.target.value); props.onChange?.(e); }} /><CharacterNote id={note} value={value} ideal={ideal} /></>;
 }

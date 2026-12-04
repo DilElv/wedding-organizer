@@ -17,6 +17,10 @@ export type InvitationEvent = {
   timezone: string;
   venue: string;
   address: string;
+  akadVenue: string | null;
+  akadAddress: string | null;
+  receptionVenue: string | null;
+  receptionAddress: string | null;
   coverNote: string | null;
   quote: string | null;
   quoteSource: string | null;

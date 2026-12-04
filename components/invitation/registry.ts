@@ -25,6 +25,31 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
     fields: [t("kicker", "Teks pembuka", { placeholder: "The Wedding Of" }), t("openLabel", "Tulisan tombol", { max: 40 }), { key: "showGuest", label: "Tampilkan nama tamu", type: "bool" }, img("image", "Foto sampul", "Kosongkan untuk memakai foto sampul dari Data acara.")],
     defaults: { kicker: "The Wedding Of", openLabel: "Buka Undangan", showGuest: true, image: null },
   },
+  intro: {
+    type: "intro", label: "Pembuka & profil", icon: "Hand", once: true,
+    description: "Salam, doa, dan profil kedua mempelai dalam satu bagian utama.",
+    variants: [
+      { value: "side", label: "Berdampingan", hint: "Profil dua kolom" },
+      { value: "stack", label: "Bertumpuk", hint: "Profil bergantian" },
+      { value: "arch", label: "Lengkung", hint: "Foto dalam lengkung" },
+      { value: "heritage", label: "Warisan", hint: "Potret dengan bingkai budaya" },
+      { value: "center", label: "Tengah", hint: "Profil klasik" },
+      { value: "editorial", label: "Editorial", hint: "Tipografi editorial" },
+    ],
+    fields: [
+      t("greetingTitle", "Salam pembuka", { max: 100 }), t("greetingHeading", "Sapaan", { max: 120 }),
+      ta("greetingText", "Pesan pembuka", { max: 800 }), ta("quoteText", "Kutipan / doa", { max: 800 }),
+      t("quoteSource", "Sumber kutipan", { max: 160 }), t("coupleKicker", "Teks kecil profil", { max: 80 }),
+      t("coupleTitle", "Judul profil", { max: 120 }),
+      { key: "greetingVariant", label: "Tata letak salam", type: "select", options: [{ value: "center", label: "Tengah" }, { value: "editorial", label: "Editorial" }] },
+      { key: "quoteVariant", label: "Tata letak kutipan", type: "select", options: [{ value: "card", label: "Kartu" }, { value: "big", label: "Besar" }] },
+    ],
+    defaults: {
+      greetingTitle: "Assalamualaikum Wr. Wb.", greetingHeading: "Dengan penuh kebahagiaan",
+      greetingText: "Dengan memohon rahmat dan ridha Tuhan, kami mengundang Anda untuk hadir di hari istimewa kami.",
+      quoteText: "", quoteSource: "", coupleKicker: "Bride & Groom", coupleTitle: "Dua hati, satu tujuan", greetingVariant: "center", quoteVariant: "card",
+    },
+  },
   greeting: {
     type: "greeting", label: "Sapaan", icon: "Hand",
     description: "Salam pembuka dan pesan untuk tamu.",
@@ -130,6 +155,29 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
     fields: [t("kicker", "Teks kecil"), t("title", "Judul"), ta("message", "Pesan penutup", { hint: "Kosongkan untuk memakai pesan penutup dari Data acara." })],
     defaults: { kicker: "Thank you", title: "", message: "" },
   },
+  finale: {
+    type: "finale", label: "Galeri, RSVP & penutup", icon: "Sparkles", once: true,
+    description: "Galeri opsional, RSVP, ucapan, amplop digital, dan salam penutup.",
+    variants: [
+      { value: "center", label: "Tengah", hint: "Penutup terpusat" },
+      { value: "split", label: "Terbagi", hint: "Nama besar dan pesan" },
+      { value: "heritage", label: "Warisan", hint: "Emblem budaya" },
+    ],
+    fields: [
+      t("galleryTitle", "Judul galeri", { max: 120 }), t("rsvpTitle", "Judul RSVP", { max: 120 }),
+      ta("rsvpDescription", "Keterangan RSVP", { max: 300 }), t("wishesTitle", "Judul ucapan", { max: 120 }),
+      ta("wishesDescription", "Keterangan ucapan", { max: 300 }), t("giftTitle", "Judul amplop digital", { max: 120 }),
+      ta("giftText", "Pengantar amplop digital", { max: 400 }), t("closingKicker", "Teks kecil penutup", { max: 80 }),
+      t("closingTitle", "Judul penutup", { max: 120 }), ta("closingMessage", "Salam penutup", { max: 800 }),
+      { key: "galleryVariant", label: "Tata letak galeri", type: "select", options: [{ value: "grid", label: "Kisi" }, { value: "masonry", label: "Mozaik" }, { value: "slider", label: "Geser" }, { value: "editorial", label: "Editorial" }] },
+    ],
+    defaults: {
+      galleryTitle: "Galeri Foto", rsvpTitle: "Konfirmasi Kehadiran", rsvpDescription: "Bantu kami mempersiapkan tempat terbaik untuk Anda.",
+      wishesTitle: "Ucapan & Doa", wishesDescription: "Tuliskan doa dan harapan terbaik Anda untuk kami.",
+      giftTitle: "Amplop Digital", giftText: "Doa dan kehadiran Anda adalah hadiah terindah.",
+      closingKicker: "Thank you", closingTitle: "Terima kasih", closingMessage: "Merupakan kehormatan bagi kami apabila Anda berkenan hadir dan memberikan doa restu.", galleryVariant: "grid",
+    },
+  },
   text: {
     type: "text", label: "Teks bebas", icon: "Type",
     description: "Judul dan paragraf apa saja, dengan tombol opsional.",
@@ -146,10 +194,10 @@ export const SECTION_DEFS: Record<SectionType, SectionDef> = {
   },
 };
 
-export const SECTION_ORDER: SectionType[] = ["cover", "greeting", "quote", "couple", "countdown", "event", "location", "story", "gallery", "video", "livestream", "rsvp", "wishes", "gift", "contact", "text", "image", "closing"];
+export const SECTION_ORDER: SectionType[] = ["cover", "intro", "greeting", "quote", "couple", "countdown", "event", "location", "story", "gallery", "video", "livestream", "rsvp", "wishes", "gift", "contact", "text", "image", "closing", "finale"];
 
 // Presentations share field definitions and validation with the existing editor.
-for (const type of ["cover", "couple", "event", "story", "gallery"] as const) {
+for (const type of ["cover", "couple", "intro", "event", "story", "gallery"] as const) {
   SECTION_DEFS[type].variants.push(...[
     ["luxe-java", "Royal Javanese Heritage"], ["luxe-floral", "Elegant Floral Romance"],
     ["luxe-minimal", "Modern Minimalist Luxe"], ["luxe-editorial", "Luxury Editorial Cinematic"],

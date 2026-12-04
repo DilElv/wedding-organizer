@@ -31,6 +31,8 @@ const TEXT: Record<string, { max: number; required?: boolean; label: string }> =
   groomParents: { max: 200, label: "Orang tua mempelai pria" }, brideParents: { max: 200, label: "Orang tua mempelai wanita" },
   akadTime: { max: 60, label: "Jam akad" }, receptionTime: { max: 60, label: "Jam resepsi" },
   venue: { max: 160, required: true, label: "Nama tempat" }, address: { max: 500, required: true, label: "Alamat" },
+  akadVenue: { max: 160, label: "Nama tempat akad" }, akadAddress: { max: 500, label: "Alamat akad" },
+  receptionVenue: { max: 160, label: "Nama tempat resepsi" }, receptionAddress: { max: 500, label: "Alamat resepsi" },
   coverNote: { max: 600, label: "Pesan pembuka" }, closingMessage: { max: 600, label: "Pesan penutup" },
   quote: { max: 800, label: "Ayat atau kutipan" }, quoteSource: { max: 160, label: "Sumber kutipan" },
   musicTitle: { max: 120, label: "Judul lagu" }, coverFocus: { max: 40, label: "Fokus foto" },

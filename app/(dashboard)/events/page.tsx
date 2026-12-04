@@ -2,12 +2,8 @@ import Link from "next/link";
 import { ArrowRight, CalendarHeart, MapPin, Plus, Search, Users } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/access";
-import { createEvent } from "./actions";
-import { ActionForm } from "@/components/action-form";
 import { Progress } from "@/components/ui/charts";
 import { Badge, EmptyState, PageHeader } from "@/components/ui/kit";
-import { GuidedInput } from "@/components/admin/invite/character-note";
-import { IDEAL_INVITATION_LENGTHS as ideal } from "@/lib/invitation-text";
 
 export const dynamic = "force-dynamic";
 
@@ -36,26 +32,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Proyek pernikahan"
         description="Setiap proyek punya undangan, guestbook, dan check-in sendiri. Pilih proyek untuk mengelolanya."
-        actions={admin && (
-          <details className="group relative">
-            <summary className="btn-primary cursor-pointer list-none"><Plus size={18} aria-hidden /> Proyek baru</summary>
-            <div className="fixed inset-0 z-[55] bg-ink/50 group-[:not([open])]:hidden" aria-hidden />
-            <div className="card fixed inset-x-3 bottom-3 z-[60] max-h-[85vh] overflow-y-auto p-5 shadow-2xl sm:inset-x-auto sm:bottom-auto sm:right-8 sm:top-24 sm:w-[28rem]">
-              <h3 className="text-lg font-bold">Proyek pernikahan baru</h3>
-              <p className="mb-4 mt-1 text-sm text-slate-500">Cukup data dasar. Detail dan desain bisa dilengkapi setelahnya.</p>
-              <ActionForm action={createEvent} submitLabel="Buat proyek" successMessage="Proyek dibuat. Buka dari daftar proyek." className="grid gap-3">
-                <label className="text-sm font-medium">Judul proyek<input className="field mt-1" name="title" placeholder="Pernikahan Anisa & Rizky" required /></label>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-sm font-medium">Mempelai pria<GuidedInput ideal={ideal.nickname} maxLength={100} className="field mt-1" name="groom" required /></label>
-                  <label className="text-sm font-medium">Mempelai wanita<GuidedInput ideal={ideal.nickname} maxLength={100} className="field mt-1" name="bride" required /></label>
-                </div>
-                <label className="text-sm font-medium">Tanggal dan waktu<input className="field mt-1" name="date" type="datetime-local" required /></label>
-                <label className="text-sm font-medium">Nama lokasi<GuidedInput ideal={ideal.venue} maxLength={160} className="field mt-1" name="venue" required /></label>
-                <label className="text-sm font-medium">Alamat<GuidedInput ideal={ideal.address} maxLength={500} className="field mt-1" name="address" required /></label>
-              </ActionForm>
-            </div>
-          </details>
-        )}
+        actions={admin && <Link href="/events/new" className="btn-primary"><Plus size={18} aria-hidden /> Pilih Template Undangan</Link>}
       />
 
       <div className="mb-6 flex flex-wrap items-center gap-3">

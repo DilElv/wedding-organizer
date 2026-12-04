@@ -6,6 +6,9 @@ import { revalidatePath } from "next/cache";
 import { envelopeSchema, eventDetailsSchema, eventSchema, storyItemSchema, templateSchema } from "@/lib/validation";
 import { saveMedia } from "@/lib/media";
 import { parseLocalDateTime } from "@/lib/datetime";
+import { Prisma } from "@prisma/client";
+import { PRESETS, standardSectionsFor } from "@/components/invitation/presets";
+import type { TemplateKey } from "@/components/invitation/design";
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -50,6 +53,94 @@ export async function createEvent(form: FormData) {
   refresh("new");
 }
 
+/** Build and publish a complete, six-section invitation directly from the template form. */
+export async function createReadyInvitation(form: FormData): Promise<{ ok: boolean; eventId?: string; message?: string }> {
+  try {
+    const user = await admin();
+    const rawGroom = String(form.get("groom") || "").trim();
+    const rawBride = String(form.get("bride") || "").trim();
+    const rawTitle = String(form.get("title") || "").trim();
+    const parsed = eventSchema.safeParse({
+      title: rawTitle || `Pernikahan ${rawGroom} & ${rawBride}`,
+      groomName: rawGroom,
+      brideName: rawBride,
+      eventDate: form.get("date"),
+      venue: form.get("venue"),
+      address: form.get("address"),
+      template: form.get("template"),
+    });
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Data undangan tidak valid.");
+    const data = parsed.data;
+    const template = data.template as TemplateKey;
+    if (!Object.hasOwn(PRESETS, template)) throw new Error("Template tidak dikenal.");
+
+    const groomParents = String(form.get("groomParents") || "").trim().slice(0, 200);
+    const brideParents = String(form.get("brideParents") || "").trim().slice(0, 200);
+    const akadTime = String(form.get("akadTime") || "08.00 – 10.00").trim().slice(0, 60);
+    const receptionTime = String(form.get("receptionTime") || "11.00 – 13.00").trim().slice(0, 60);
+    const akadVenue = String(form.get("akadVenue") || data.venue).trim().slice(0, 160);
+    const akadAddress = String(form.get("akadAddress") || data.address).trim().slice(0, 500);
+    const receptionVenue = String(form.get("receptionVenue") || data.venue).trim().slice(0, 160);
+    const receptionAddress = String(form.get("receptionAddress") || data.address).trim().slice(0, 500);
+    const mapsUrl = String(form.get("mapsUrl") || "").trim();
+    if (mapsUrl && !/^(https?:\/\/|\/uploads\/|\/media\/)/.test(mapsUrl)) throw new Error("Tautan Google Maps tidak valid.");
+    const greetingText = String(form.get("greetingText") || "").trim().slice(0, 800);
+    const closingMessage = String(form.get("closingMessage") || "").trim().slice(0, 800);
+
+    const eventDate = parseLocalDateTime(data.eventDate, "Asia/Jakarta") ?? new Date(data.eventDate);
+    const base = slugify(data.title) || "undangan-pernikahan";
+    const slug = `${base}-${crypto.randomUUID().slice(0, 6)}`;
+    const sections = standardSectionsFor(template).map((section, index) => {
+      const content = { ...section.content };
+      if (section.type === "intro" && greetingText) content.greetingText = greetingText;
+      if (section.type === "finale" && closingMessage) content.closingMessage = closingMessage;
+      return {
+        id: `s${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
+        type: section.type,
+        variant: section.variant,
+        sortOrder: index,
+        isVisible: true,
+        content: content as Prisma.InputJsonValue,
+        style: section.style as unknown as Prisma.InputJsonValue,
+      };
+    });
+
+    const event = await prisma.event.create({
+      data: {
+        title: data.title,
+        slug,
+        groomName: data.groomName,
+        brideName: data.brideName,
+        groomParents: groomParents || null,
+        brideParents: brideParents || null,
+        eventDate,
+        timezone: "Asia/Jakarta",
+        akadTime,
+        receptionTime,
+        akadVenue,
+        akadAddress,
+        receptionVenue,
+        receptionAddress,
+        venue: data.venue,
+        address: data.address,
+        mapsUrl: mapsUrl || null,
+        template,
+        design: PRESETS[template].design as unknown as Prisma.InputJsonValue,
+        isPublished: true,
+        createdById: user.id,
+        activeUntil: new Date(eventDate.getTime() + 183 * 24 * 60 * 60 * 1000),
+        sections: { create: sections },
+      },
+      select: { id: true, slug: true },
+    });
+
+    refresh(event.id, event.slug);
+    return { ok: true, eventId: event.id };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Undangan gagal dibuat." };
+  }
+}
+
 export async function updateEventDetails(form: FormData) {
   await admin();
   const eventId = String(form.get("eventId") || "");
@@ -63,6 +154,10 @@ export async function updateEventDetails(form: FormData) {
     eventDate: form.get("eventDate"),
     akadTime: form.get("akadTime"),
     receptionTime: form.get("receptionTime"),
+    akadVenue: form.get("akadVenue"),
+    akadAddress: form.get("akadAddress"),
+    receptionVenue: form.get("receptionVenue"),
+    receptionAddress: form.get("receptionAddress"),
     timezone: form.get("timezone") || "Asia/Jakarta",
     venue: form.get("venue"),
     address: form.get("address"),
@@ -79,7 +174,10 @@ export async function updateEventDetails(form: FormData) {
       title: data.title, groomName: data.groomName, brideName: data.brideName,
       groomParents: data.groomParents || null, brideParents: data.brideParents || null,
       eventDate: parseLocalDateTime(data.eventDate, data.timezone) ?? new Date(data.eventDate), akadTime: data.akadTime || null, receptionTime: data.receptionTime || null,
-      timezone: data.timezone, venue: data.venue, address: data.address, mapsUrl: data.mapsUrl || null,
+      timezone: data.timezone, venue: data.venue, address: data.address,
+      akadVenue: data.akadVenue || null, akadAddress: data.akadAddress || null,
+      receptionVenue: data.receptionVenue || null, receptionAddress: data.receptionAddress || null,
+      mapsUrl: data.mapsUrl || null,
       quote: data.quote || null, quoteSource: data.quoteSource || null,
       activeUntil: data.activeUntil ? new Date(data.activeUntil) : null,
     },

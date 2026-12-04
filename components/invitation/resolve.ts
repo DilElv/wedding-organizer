@@ -1,5 +1,5 @@
 import { DEFAULT_STYLE, FONTS, HEX, isUrl, type Design, type Palette, type SectionData, type SectionStyle, type TemplateKey } from "./design";
-import { PRESETS } from "./presets";
+import { PRESETS, standardSectionsFor } from "./presets";
 import { ART_PACKS } from "./art";
 import { SECTION_DEFS, isSectionType } from "./registry";
 
@@ -13,14 +13,13 @@ export function presetFor(template: string) {
 
 // A template changes presentation, never a project's authored content.
 export function switchTemplate(template: TemplateKey, current: SectionData[]): SectionData[] {
-  const remaining = [...current];
-  const sections = PRESETS[template].sections.map((section) => {
-    const index = remaining.findIndex((old) => old.type === section.type);
-    const previous = index >= 0 ? remaining.splice(index, 1)[0] : null;
-    return { ...section, id: previous?.id ?? `s${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, content: previous?.content ?? section.content, visible: previous?.visible ?? section.visible };
-  });
-  const closing = sections.findIndex((section) => section.type === "closing");
-  sections.splice(closing < 0 ? sections.length : closing, 0, ...remaining);
+  const sections = standardSectionsFor(template, current).map((section, index) => ({
+    ...section,
+    id: section.id ?? `s${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}-${index}`,
+  }));
+  const custom = current.filter((section) => section.type === "text" || section.type === "image");
+  const finale = sections.findIndex((section) => section.type === "finale");
+  sections.splice(finale < 0 ? sections.length : finale, 0, ...custom);
   return sections;
 }
 
@@ -28,7 +27,8 @@ export function resolveDraft(raw: unknown) {
   const draft = obj(raw);
   if (typeof draft.template !== "string" || !Object.hasOwn(PRESETS, draft.template) || !Array.isArray(draft.sections)) return null;
   const template = draft.template as TemplateKey;
-  return { template, design: resolveDesign(template, draft.design), sections: sanitizeSections(draft.sections) };
+  const legacy = sanitizeSections(draft.sections);
+  return { template, design: resolveDesign(template, draft.design), sections: standardSectionsFor(template, legacy).map((section, i) => ({ ...section, id: section.id ?? `draft-${i}-${crypto.randomUUID().slice(0, 8)}` })) };
 }
 
 // Desain tersimpan digabung di atas preset template, jadi data lama atau kosong tetap tampil utuh.
@@ -130,7 +130,9 @@ type Row = { id: string; type: string; variant: string; isVisible: boolean; cont
 // Undangan lama belum punya bagian tersimpan: pakai susunan preset template-nya sampai admin mengubahnya.
 export function resolveSections(template: string, rows: Row[]): SectionData[] {
   if (rows.length) {
-    return rows.map((row, index) => sanitizeSection({ id: row.id, type: row.type, variant: row.variant, visible: row.isVisible, content: row.content, style: row.style }, index)).filter((s): s is SectionData => Boolean(s));
+    const legacy = rows.map((row, index) => sanitizeSection({ id: row.id, type: row.type, variant: row.variant, visible: row.isVisible, content: row.content, style: row.style }, index)).filter((s): s is SectionData => Boolean(s));
+    const standard = standardSectionsFor(presetFor(template).key, legacy);
+    return standard.map((section, index) => ({ ...section, id: section.id ?? `section-${index}-${crypto.randomUUID().slice(0, 8)}` }));
   }
   return presetFor(template).sections.map((s, index) => ({ ...s, id: `preset-${index}` }));
 }

@@ -19,14 +19,15 @@ type EditorMessage =
 
 // Data acara yang boleh diganti dari editor secara langsung. Kunci lain diabaikan.
 const PATCHABLE = new Set([
-  "groomName", "brideName", "groomParents", "brideParents", "eventDate", "timezone", "akadTime", "receptionTime", "venue", "address", "mapsUrl",
+  "groomName", "brideName", "groomParents", "brideParents", "eventDate", "timezone", "akadTime", "receptionTime", "venue", "address",
+  "akadVenue", "akadAddress", "receptionVenue", "receptionAddress", "mapsUrl",
   "coverImage", "coverFocus", "groomPhoto", "bridePhoto", "galleryImages", "musicUrl", "musicTitle", "videoUrl", "liveStreamUrl", "instagramUrl",
   "coverNote", "closingMessage", "quote", "quoteSource", "envelopeAccounts", "loveStoryItems", "loveStory",
 ]);
 
-const NAV: { type: SectionData["type"]; label: string; icon: typeof Home }[] = [
-  { type: "event", label: "Acara", icon: CalendarDays }, { type: "gallery", label: "Galeri", icon: Images },
-  { type: "rsvp", label: "RSVP", icon: Send }, { type: "wishes", label: "Ucapan", icon: MessageCircleHeart },
+const NAV: { type: SectionData["type"]; grouped?: boolean; label: string; icon: typeof Home }[] = [
+  { type: "event", label: "Acara", icon: CalendarDays }, { type: "gallery", grouped: true, label: "Galeri", icon: Images },
+  { type: "rsvp", grouped: true, label: "RSVP", icon: Send }, { type: "wishes", grouped: true, label: "Ucapan", icon: MessageCircleHeart },
 ];
 
 export function Invitation({ event: initialEvent, guest, preview = false }: { event: InvitationEvent; guest?: InvitationGuest | null; preview?: boolean }) {
@@ -162,7 +163,7 @@ export function Invitation({ event: initialEvent, guest, preview = false }: { ev
   const ctx: Ctx = { event, guest, design: { ...design }, instant: preview, onOpen: open, fullDate };
   const shown = visible.filter((_, index) => opened || coverIndex < 0 || index <= coverIndex);
   const fonts = googleFontsHref(design.fonts);
-  const navItems = NAV.map((item) => ({ ...item, section: visible.find((s) => s.type === item.type) })).filter((item) => item.section);
+  const navItems = NAV.map((item) => ({ ...item, section: visible.find((s) => s.type === item.type) ?? (item.grouped ? visible.find((s) => s.type === "finale") : undefined) })).filter((item) => item.section);
   const firstId = visible[coverIndex + 1]?.id ?? visible[0]?.id;
 
   return (

@@ -14,14 +14,14 @@ import { CornerArt, Flourish, MonogramSeal, SectionArt, Sprig, isCulturalArt, pa
 import { particleKindFor, type ParticleKind } from "./art-premium";
 import { isCulture, type Culture } from "./cultural";
 import { CulturalOpening } from "./openings";
-import { isLuxeVariant } from "./luxe/catalog";
+import { isLuxeVariant, type LuxeVariant } from "./luxe/catalog";
 import { LuxeBody, LuxeCover } from "./luxe/presentation";
 import { RsvpPanel } from "./rsvp-panel";
 import { WishesPanel } from "./wishes-panel";
 import type { InvitationEvent, InvitationGuest } from "./types";
 import { invitationTime, parentDescription } from "@/lib/invitation-text";
 
-export type Ctx = { event: InvitationEvent; guest?: InvitationGuest | null; design: Design; instant: boolean; onOpen: () => void; fullDate: string };
+export type Ctx = { event: InvitationEvent; guest?: InvitationGuest | null; design: Design; instant: boolean; onOpen: () => void; fullDate: string; nested?: boolean };
 
 const isHidden = (section: SectionData, key: string) => section.content[`hide_${key}`] === true;
 const str = (section: SectionData, key: string) => (isHidden(section, key) ? "" : String(section.content[key] ?? "").trim());
@@ -69,7 +69,7 @@ export function Shell({ section, ctx, children, bare = false, forceDark }: { sec
   const motion = s.motion === "inherit" ? ctx.design.motion : s.motion;
   const overlayTone = s.bg === "image" && s.image;
   return (
-    <section id={`sec-${section.id}`} data-section={section.type} style={{ ...bg, ...vars }} className={`relative isolate scroll-mt-4 overflow-hidden ${bare ? "" : `px-5 ${SECTION_PAD[s.pad]}`} ${s.align === "center" ? "text-center" : "text-left"} text-[color:var(--inv-ink)]`}>
+    <section id={ctx.nested ? undefined : `sec-${section.id}`} data-section={ctx.nested ? undefined : section.type} style={{ ...bg, ...vars }} className={`relative isolate scroll-mt-4 overflow-hidden ${bare ? "" : `px-5 ${SECTION_PAD[s.pad]}`} ${s.align === "center" ? "text-center" : "text-left"} text-[color:var(--inv-ink)]`}>
       {overlayTone && <div aria-hidden className="absolute inset-0 -z-10" style={{ background: dark ? `rgb(0 0 0 / ${s.overlay / 100})` : `rgb(255 255 255 / ${s.overlay / 100})` }} />}
       {s.decor && <SectionArt pack={ctx.design.art} type={section.type} dark={dark || accent} density={ctx.design.ornamentDensity} />}
       {bare ? children : <Reveal motion={motion} instant={ctx.instant} className={`relative mx-auto ${SECTION_WIDTH[s.width]}`}>{children}</Reveal>}
@@ -505,6 +505,75 @@ function Couple({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   );
 }
 
+function groupChild(section: SectionData, type: SectionData["type"], variant: string, content: SectionData["content"], id: string): SectionData {
+  return {
+    id: `${section.id}-${id}`,
+    type,
+    variant,
+    visible: true,
+    content: { ...content },
+    style: { ...section.style, bg: "page", decor: false, pad: "md" },
+  };
+}
+
+/** The familiar six-part workflow keeps greeting, scripture and both profiles together. */
+function IntroGroup({ section, ctx }: { section: SectionData; ctx: Ctx }) {
+  const content = section.content;
+  const nested = { ...ctx, nested: true };
+  const greeting = groupChild(section, "greeting", String(content.greetingVariant ?? "center"), {
+    title: content.greetingTitle ?? "", heading: content.greetingHeading ?? "", text: content.greetingText ?? "",
+  }, "greeting");
+  const quote = groupChild(section, "quote", String(content.quoteVariant ?? "card"), {
+    text: content.quoteText ?? "", source: content.quoteSource ?? "",
+  }, "quote");
+  const couple = groupChild(section, "couple", section.variant, {
+    kicker: content.coupleKicker ?? "", title: content.coupleTitle ?? "",
+  }, "couple");
+  return (
+    <Shell section={section} ctx={ctx} bare>
+      <div className="grid">
+        <Greeting section={greeting} ctx={nested} />
+        {str(quote, "text") && <QuoteSection section={quote} ctx={nested} />}
+        {isLuxeVariant(couple.variant)
+          ? <Shell section={couple} ctx={nested}><LuxeBody section={couple} ctx={nested} variant={couple.variant as LuxeVariant} /></Shell>
+          : <Couple section={couple} ctx={nested} />}
+      </div>
+    </Shell>
+  );
+}
+
+/** Optional photo and gift content is kept tidy in the final one of six primary sections. */
+function FinaleGroup({ section, ctx }: { section: SectionData; ctx: Ctx }) {
+  const content = section.content;
+  const nested = { ...ctx, nested: true };
+  const gallery = groupChild(section, "gallery", String(content.galleryVariant ?? "grid"), {
+    kicker: "Our moments", title: content.galleryTitle ?? "Galeri Foto",
+  }, "gallery");
+  const rsvp = groupChild(section, "rsvp", "card", {
+    kicker: "Konfirmasi kehadiran", title: content.rsvpTitle ?? "RSVP", description: content.rsvpDescription ?? "",
+  }, "rsvp");
+  const wishes = groupChild(section, "wishes", "a", {
+    kicker: "Wedding wish", title: content.wishesTitle ?? "Ucapan & Doa", description: content.wishesDescription ?? "",
+  }, "wishes");
+  const gift = groupChild(section, "gift", "cards", {
+    kicker: "Wedding gift", title: content.giftTitle ?? "Amplop Digital", text: content.giftText ?? "",
+  }, "gift");
+  const closing = groupChild(section, "closing", section.variant, {
+    kicker: content.closingKicker ?? "Thank you", title: content.closingTitle ?? "", message: content.closingMessage ?? "",
+  }, "closing");
+  return (
+    <Shell section={section} ctx={ctx} bare>
+      <div className="grid">
+        {ctx.event.galleryImages.length > 0 && <GallerySection section={gallery} ctx={nested} />}
+        <Rsvp section={rsvp} ctx={nested} />
+        <Wishes section={wishes} ctx={nested} />
+        {ctx.event.envelopeAccounts.length > 0 && <GiftSection section={gift} ctx={nested} />}
+        <Closing section={closing} ctx={nested} />
+      </div>
+    </Shell>
+  );
+}
+
 function Countdown({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => { setNow(Date.now()); const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
@@ -542,10 +611,10 @@ function EventSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
   const { event } = ctx;
   const extra = str(section, "extra").split(/\r?\n/).map((line) => line.split("|").map((p) => p.trim())).filter((p) => p[0]).map(([title, time]) => ({ title, time: time || "" }));
   const items = [
-    event.akadTime ? { title: str(section, "akadTitle") || "Akad Nikah", time: event.akadTime } : null,
-    event.receptionTime ? { title: str(section, "receptionTitle") || "Resepsi", time: event.receptionTime } : null,
-    ...extra,
-  ].filter((item): item is { title: string; time: string } => Boolean(item));
+    event.akadTime ? { title: str(section, "akadTitle") || "Akad Nikah", time: event.akadTime, venue: event.akadVenue || event.venue, address: event.akadAddress || event.address } : null,
+    event.receptionTime ? { title: str(section, "receptionTitle") || "Resepsi", time: event.receptionTime, venue: event.receptionVenue || event.venue, address: event.receptionAddress || event.address } : null,
+    ...extra.map((item) => ({ ...item, venue: event.venue, address: event.address })),
+  ].filter((item): item is { title: string; time: string; venue: string; address: string } => Boolean(item));
   const calendar = section.content.showCalendar !== false && (
     <a href={`/api/calendar/${event.slug}`} className={`${btn(true)} mt-8`}><CalendarPlus size={14} /> Simpan Kalender</a>
   );
@@ -561,6 +630,8 @@ function EventSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
               <h3 className={`${tk.serif} text-2xl`}>{item.title}</h3>
               <p className={`mt-1 text-sm ${tk.muted}`}>{ctx.fullDate}</p>
               {item.time && <p className="mt-1 inline-flex items-center gap-2 text-sm"><Clock size={14} className="text-[color:var(--inv-accent)]" /> {when(item.time)}</p>}
+              {item.venue && <p className={`mt-2 text-sm font-semibold ${tk.muted}`}>{item.venue}</p>}
+              {item.address && <p className={`mt-1 text-xs leading-6 ${tk.muted}`}>{item.address}</p>}
             </li>
           ))}
         </ol>
@@ -568,8 +639,8 @@ function EventSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
         <ul className="mx-auto mt-10 max-w-xl divide-y divide-[color:var(--inv-line)] border-y border-[color:var(--inv-line)] text-left">
           {items.map((item) => (
             <li key={item.title} className="flex items-baseline justify-between gap-6 py-5">
-              <h3 className={`${tk.serif} text-2xl`}>{item.title}</h3>
-              <p className={`text-right text-sm ${tk.muted}`}>{ctx.fullDate}<br /><span className="text-[color:var(--inv-ink)]">{when(item.time)}</span></p>
+               <div><h3 className={`${tk.serif} text-2xl`}>{item.title}</h3><p className={`mt-1 text-xs ${tk.muted}`}>{item.venue}</p></div>
+               <p className={`text-right text-sm ${tk.muted}`}>{ctx.fullDate}<br /><span className="text-[color:var(--inv-ink)]">{when(item.time)}</span></p>
             </li>
           ))}
         </ul>
@@ -581,6 +652,8 @@ function EventSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
               <div>
                 <h3 className={`${tk.serif} text-2xl`}>{item.title}</h3>
                 <p className={`mt-1 text-xs leading-6 ${tk.muted}`}>{ctx.fullDate}</p>
+                {item.venue && <p className="mt-2 text-sm font-semibold">{item.venue}</p>}
+                {item.address && <p className={`mt-1 text-xs leading-6 ${tk.muted}`}>{item.address}</p>}
               </div>
               {item.time && <p className="inline-flex items-center gap-2 text-sm font-medium tracking-wide text-[color:var(--inv-accent)] sm:justify-end"><Clock size={14} /> {when(item.time)}</p>}
             </li>
@@ -598,6 +671,8 @@ function EventSection({ section, ctx }: { section: SectionData; ctx: Ctx }) {
                   <h3 className={`${tk.serif} mt-4 text-2xl`}>{item.title}</h3>
                   {item.time && <p className="mt-3 inline-flex items-center gap-2 text-sm font-medium tracking-wide text-[color:var(--inv-accent)]"><Clock size={14} /> {when(item.time)}</p>}
                   <p className={`mt-2 text-xs leading-6 ${tk.muted}`}>{ctx.fullDate}</p>
+                  {item.venue && <p className="mt-2 text-sm font-semibold">{item.venue}</p>}
+                  {item.address && <p className={`mt-1 text-xs leading-6 ${tk.muted}`}>{item.address}</p>}
                 </div>
               </article>
             );
@@ -969,6 +1044,7 @@ export function SectionView({ section, ctx }: { section: SectionData; ctx: Ctx }
   }
   switch (section.type) {
     case "cover": return <Cover section={section} ctx={ctx} />;
+    case "intro": return <IntroGroup section={section} ctx={ctx} />;
     case "greeting": return <Greeting section={section} ctx={ctx} />;
     case "quote": return <QuoteSection section={section} ctx={ctx} />;
     case "couple": return <Couple section={section} ctx={ctx} />;
@@ -984,6 +1060,7 @@ export function SectionView({ section, ctx }: { section: SectionData; ctx: Ctx }
     case "gift": return ctx.event.envelopeAccounts.length || ctx.instant ? <GiftSection section={section} ctx={ctx} /> : null;
     case "contact": return <Contact section={section} ctx={ctx} />;
     case "closing": return <Closing section={section} ctx={ctx} />;
+    case "finale": return <FinaleGroup section={section} ctx={ctx} />;
     case "text": return <TextBlock section={section} ctx={ctx} />;
     case "image": return <ImageBlock section={section} ctx={ctx} />;
     default: return null;

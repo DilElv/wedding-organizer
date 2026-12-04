@@ -31,7 +31,8 @@ export default async function InvitationTab({ params }: { params: Promise<{ id: 
         initial: {
           groomName: event.groomName, brideName: event.brideName, groomParents: event.groomParents ?? "", brideParents: event.brideParents ?? "",
           eventDate: toLocalInput(event.eventDate, event.timezone), timezone: event.timezone, akadTime: event.akadTime ?? "", receptionTime: event.receptionTime ?? "",
-          venue: event.venue, address: event.address, mapsUrl: event.mapsUrl ?? "",
+          venue: event.venue, address: event.address, akadVenue: event.akadVenue ?? "", akadAddress: event.akadAddress ?? "",
+          receptionVenue: event.receptionVenue ?? "", receptionAddress: event.receptionAddress ?? "", mapsUrl: event.mapsUrl ?? "",
           coverImage: event.coverImage ?? "", groomPhoto: event.groomPhoto ?? "", bridePhoto: event.bridePhoto ?? "", galleryImages: event.galleryImages,
           musicUrl: event.musicUrl ?? "", musicTitle: event.musicTitle ?? "", videoUrl: event.videoUrl ?? "", liveStreamUrl: event.liveStreamUrl ?? "", instagramUrl: event.instagramUrl ?? "",
           coverNote: event.coverNote ?? "", closingMessage: event.closingMessage ?? "", quote: event.quote ?? "", quoteSource: event.quoteSource ?? "",

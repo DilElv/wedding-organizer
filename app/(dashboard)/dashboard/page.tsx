@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarHeart, Eye, Inbox, MessageCircle, MousePointerClick, QrCode, Users } from "lucide-react";
+import { ArrowRight, CalendarHeart, Eye, Inbox, MessageCircle, MousePointerClick, Plus, QrCode, Users } from "lucide-react";
 import { requireSession } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { clickTotals, devices, pageLabel, sources, topPages, trafficSeries, visitTotals } from "@/lib/analytics";
@@ -73,11 +73,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         title={`Halo, ${user.name.split(" ")[0]}`}
         description="Ringkasan proyek dan pengunjung website Javiera Wedding."
         actions={
-          <div role="group" aria-label="Rentang waktu" className="inline-flex rounded-xl border bg-white p-1">
-            {RANGES.map((range) => (
-              <Link key={range} href={`/dashboard?range=${range}`} aria-current={range === days ? "true" : undefined}
-                className={`grid min-h-10 min-w-[4.25rem] place-items-center rounded-lg px-3 text-sm font-semibold ${range === days ? "bg-ink text-pearl" : "text-slate-600 hover:bg-pearl-2"}`}>{range} hari</Link>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Rentang waktu" className="inline-flex rounded-xl border bg-white p-1">
+              {RANGES.map((range) => (
+                <Link key={range} href={`/dashboard?range=${range}`} aria-current={range === days ? "true" : undefined}
+                  className={`grid min-h-10 min-w-[4.25rem] place-items-center rounded-lg px-3 text-sm font-semibold ${range === days ? "bg-ink text-pearl" : "text-slate-600 hover:bg-pearl-2"}`}>{range} hari</Link>
+              ))}
+            </div>
+            <Link href="/events/new" className="btn-primary"><Plus size={16} /> Buat undangan</Link>
           </div>
         }
       />

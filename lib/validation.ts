@@ -24,7 +24,11 @@ export const checkinSchema = z.object({
   force: z.boolean().optional(),
 }).refine((value) => Boolean(value.token || value.guestId || value.walkIn), { message: "Data check-in tidak lengkap." });
 
-export const templateSchema = z.enum(["MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "JAVANESE", "ART_DECO"]);
+export const templateSchema = z.enum([
+  "ROYAL_JAVANESE", "FLORAL_ROMANCE", "MINIMALIST_LUXE", "EDITORIAL_CINEMATIC", "GARDEN_ROMANCE", "ISLAMIC_NUSANTARA",
+  "MINANGKABAU", "JAVANESE", "SUNDANESE", "BETAWI", "BALINESE", "BUGIS", "MINANG", "BOTANICAL", "NOIR", "MINIMAL",
+  "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO",
+]);
 
 export const eventSchema = z.object({
   title: requiredText("Judul event", 160),
@@ -46,6 +50,10 @@ export const eventDetailsSchema = z.object({
   eventDate: z.string().refine((value) => !Number.isNaN(new Date(value).getTime()), "Tanggal acara tidak valid."),
   akadTime: optionalText(60),
   receptionTime: optionalText(60),
+  akadVenue: optionalText(160),
+  akadAddress: optionalText(500),
+  receptionVenue: optionalText(160),
+  receptionAddress: optionalText(500),
   timezone: requiredText("Timezone", 60).default("Asia/Jakarta"),
   venue: requiredText("Venue", 160),
   address: requiredText("Alamat", 500),

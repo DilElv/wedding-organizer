@@ -5,6 +5,7 @@ import { resolveDesign, resolveSections } from "@/components/invitation/resolve"
 type EventRecord = {
   slug: string; title: string; groomName: string; brideName: string; groomParents: string | null; brideParents: string | null;
   eventDate: Date; akadTime: string | null; receptionTime: string | null; timezone: string; venue: string; address: string;
+  akadVenue: string | null; akadAddress: string | null; receptionVenue: string | null; receptionAddress: string | null;
   coverNote: string | null; quote: string | null; quoteSource: string | null; template: string; coverImage: string | null; coverFocus: string | null;
   groomPhoto: string | null; bridePhoto: string | null; galleryImages: string[]; mapsUrl: string | null; videoUrl: string | null; musicUrl: string | null;
   musicTitle: string | null; instagramUrl: string | null; liveStreamUrl: string | null; loveStory: string | null; closingMessage: string | null;
@@ -27,7 +28,9 @@ export function toInvitationEvent(event: EventRecord): InvitationEvent {
     slug: event.slug, title: event.title, groomName: event.groomName, brideName: event.brideName,
     groomParents: event.groomParents, brideParents: event.brideParents,
     eventDate: event.eventDate.toISOString(), akadTime: event.akadTime, receptionTime: event.receptionTime, timezone: event.timezone,
-    venue: event.venue, address: event.address, coverNote: event.coverNote, quote: event.quote, quoteSource: event.quoteSource,
+    venue: event.venue, address: event.address, akadVenue: event.akadVenue, akadAddress: event.akadAddress,
+    receptionVenue: event.receptionVenue, receptionAddress: event.receptionAddress,
+    coverNote: event.coverNote, quote: event.quote, quoteSource: event.quoteSource,
     template: event.template as TemplateKey,
     design: resolveDesign(event.template, event.design),
     sections: resolveSections(event.template, event.sections),

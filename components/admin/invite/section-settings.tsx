@@ -35,6 +35,10 @@ function FieldControl({ def, section, onChange, eventId }: { def: FieldDef; sect
       {label}
       {def.type === "image" ? (
         <ImageInput value={typeof value === "string" ? value : null} onChange={(url) => onChange({ [def.key]: url })} eventId={eventId} label={def.label} />
+      ) : def.type === "select" ? (
+        <select value={value == null ? "" : String(value)} onChange={(event) => onChange({ [def.key]: event.target.value })} className="field">
+          {(def.options ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
       ) : (
         <TextInput value={value == null ? "" : String(value)} onChange={(v) => onChange({ [def.key]: v })} placeholder={def.placeholder} max={def.max} multiline={def.type === "textarea" || def.type === "lines"} rows={def.type === "lines" ? 4 : 3} />
       )}

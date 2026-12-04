@@ -241,7 +241,82 @@ export const PRESETS: Record<TemplateKey, Preset> = {
 };
 
 export const CULTURAL_KEYS: TemplateKey[] = ["MINANGKABAU", "JAVANESE", "SUNDANESE", "BETAWI", "BALINESE", "BUGIS"];
-for (const preset of Object.values(PRESETS)) preset.sections = orderSections(preset.sections);
 export const TEMPLATE_KEYS = [...LUXE_KEYS, ...CULTURAL_KEYS, "MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO"] as TemplateKey[];
 export const isCulturalTemplate = (key: string): boolean => CULTURAL_KEYS.includes(key as TemplateKey);
 export const templateLabels = Object.fromEntries(TEMPLATE_KEYS.map((key) => [key, PRESETS[key].label])) as Record<TemplateKey, string>;
+
+type SectionSeed = Omit<SectionData, "id"> & { id?: string };
+const SOURCE_SECTIONS = Object.fromEntries(Object.entries(PRESETS).map(([key, preset]) => [key, orderSections(preset.sections)])) as Record<TemplateKey, SectionSeed[]>;
+
+/** Convert every built-in visual preset into the same six user-facing sections. */
+export function standardSectionsFor(template: TemplateKey, current?: readonly SectionSeed[]): SectionSeed[] {
+  const base = SOURCE_SECTIONS[template];
+  const saved = current ?? [];
+  const at = (list: readonly SectionSeed[], type: SectionType) => list.find((section) => section.type === type);
+  const baseAt = (type: SectionType) => at(base, type);
+  const savedAt = (type: SectionType) => at(saved, type);
+  const seed = (type: SectionType, fallback: SectionType = type) => baseAt(type) ?? baseAt(fallback) ?? SOURCE_SECTIONS.MINANG.find((section) => section.type === type)!;
+  const defaults = (type: SectionType) => SECTION_DEFS[type].defaults;
+  const merged = (type: SectionType, ...values: (SectionData["content"] | undefined)[]) => Object.assign({}, defaults(type), ...values.filter(Boolean));
+  const oldValue = (oldType: SectionType, key: string, fallback: SectionData["content"][string]): SectionData["content"][string] => savedAt(oldType)?.content[key] ?? baseAt(oldType)?.content[key] ?? fallback;
+  const currentIntro = savedAt("intro");
+  const currentFinale = savedAt("finale");
+  const anyVisible = (...types: SectionType[]) => {
+    const existing = types.map(savedAt).filter((section): section is SectionSeed => Boolean(section));
+    return existing.length ? existing.some((section) => section.visible !== false) : true;
+  };
+
+  const coverBase = seed("cover");
+  const coupleBase = seed("couple");
+  const greetingBase = seed("greeting");
+  const quoteBase = seed("quote");
+  const countdownBase = seed("countdown");
+  const eventBase = seed("event");
+  const locationBase = seed("location");
+  const galleryBase = seed("gallery");
+  const closingBase = seed("closing");
+  const rsvpBase = seed("rsvp");
+  const wishesBase = seed("wishes");
+  const giftBase = seed("gift");
+
+  const introContent = merged("intro", {
+    greetingTitle: oldValue("greeting", "title", defaults("greeting").title),
+    greetingHeading: oldValue("greeting", "heading", defaults("greeting").heading),
+    greetingText: oldValue("greeting", "text", defaults("greeting").text),
+    quoteText: oldValue("quote", "text", defaults("quote").text),
+    quoteSource: oldValue("quote", "source", defaults("quote").source),
+    coupleKicker: oldValue("couple", "kicker", defaults("intro").coupleKicker),
+    coupleTitle: oldValue("couple", "title", defaults("intro").coupleTitle),
+    greetingVariant: savedAt("greeting")?.variant ?? greetingBase.variant,
+    quoteVariant: savedAt("quote")?.variant ?? quoteBase.variant,
+  }, currentIntro?.content);
+  const finaleContent = merged("finale", {
+    galleryTitle: oldValue("gallery", "title", defaults("gallery").title),
+    rsvpTitle: oldValue("rsvp", "title", defaults("rsvp").title),
+    rsvpDescription: oldValue("rsvp", "description", defaults("rsvp").description),
+    wishesTitle: oldValue("wishes", "title", defaults("wishes").title),
+    wishesDescription: oldValue("wishes", "description", defaults("wishes").description),
+    giftTitle: oldValue("gift", "title", defaults("gift").title),
+    giftText: oldValue("gift", "text", defaults("gift").text),
+    closingKicker: oldValue("closing", "kicker", defaults("closing").kicker),
+    closingTitle: oldValue("closing", "title", defaults("closing").title),
+    closingMessage: oldValue("closing", "message", defaults("closing").message),
+    galleryVariant: savedAt("gallery")?.variant ?? galleryBase.variant,
+  }, currentFinale?.content);
+
+  const introSource = coupleBase;
+  const finaleSource = closingBase;
+  const introVariant = currentIntro?.variant ?? coupleBase.variant;
+  const finaleVariant = currentFinale?.variant ?? closingBase.variant;
+
+  return [
+    { ...coverBase, type: "cover", ...(savedAt("cover") ? { id: savedAt("cover")!.id, visible: savedAt("cover")!.visible } : {}), content: merged("cover", coverBase.content, savedAt("cover")?.content) },
+    { ...coupleBase, ...introSource, id: currentIntro?.id ?? savedAt("couple")?.id, visible: currentIntro?.visible ?? anyVisible("greeting", "quote", "couple"), type: "intro", variant: SECTION_DEFS.intro.variants.some((v) => v.value === introVariant) ? introVariant : "side", content: introContent },
+    { ...countdownBase, type: "countdown", ...(savedAt("countdown") ? { id: savedAt("countdown")!.id, visible: savedAt("countdown")!.visible } : {}), content: merged("countdown", countdownBase.content, savedAt("countdown")?.content) },
+    { ...eventBase, type: "event", ...(savedAt("event") ? { id: savedAt("event")!.id, visible: savedAt("event")!.visible } : {}), content: merged("event", eventBase.content, savedAt("event")?.content) },
+    { ...locationBase, type: "location", ...(savedAt("location") ? { id: savedAt("location")!.id, visible: savedAt("location")!.visible } : {}), content: merged("location", locationBase.content, savedAt("location")?.content) },
+    { ...closingBase, ...finaleSource, id: currentFinale?.id ?? savedAt("closing")?.id, visible: currentFinale?.visible ?? anyVisible("gallery", "rsvp", "wishes", "gift", "closing"), type: "finale", variant: SECTION_DEFS.finale.variants.some((v) => v.value === finaleVariant) ? finaleVariant : "center", content: finaleContent },
+  ] as SectionSeed[];
+}
+
+for (const key of TEMPLATE_KEYS) PRESETS[key].sections = standardSectionsFor(key);

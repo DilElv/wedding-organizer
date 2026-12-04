@@ -15,7 +15,8 @@ import type { Doc } from "@/lib/canvas/schema";
 
 export type EventData = {
   groomName: string; brideName: string; groomParents: string; brideParents: string;
-  eventDate: string; timezone: string; akadTime: string; receptionTime: string; venue: string; address: string; mapsUrl: string;
+  eventDate: string; timezone: string; akadTime: string; receptionTime: string; venue: string; address: string;
+  akadVenue: string; akadAddress: string; receptionVenue: string; receptionAddress: string; mapsUrl: string;
   coverImage: string; groomPhoto: string; bridePhoto: string; galleryImages: string[];
   musicUrl: string; musicTitle: string; videoUrl: string; liveStreamUrl: string; instagramUrl: string;
   coverNote: string; closingMessage: string; quote: string; quoteSource: string;
@@ -25,7 +26,7 @@ export type SaveState = "idle" | "saving" | "saved" | "error" | "incomplete";
 type Props = { eventId: string; initial: EventData; envelopes: EnvelopeRow[]; story: StoryRow[]; doc?: Doc; onPatch: (patch: Record<string, unknown>) => void; onStatus: (state: SaveState, message?: string) => void };
 
 const uid = () => `r${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
-const SIMPLE_KEYS = ["groomName", "brideName", "groomParents", "brideParents", "eventDate", "timezone", "akadTime", "receptionTime", "venue", "address", "mapsUrl", "coverNote", "closingMessage", "quote", "quoteSource", "musicTitle", "videoUrl", "liveStreamUrl", "instagramUrl"] as const;
+const SIMPLE_KEYS = ["groomName", "brideName", "groomParents", "brideParents", "eventDate", "timezone", "akadTime", "receptionTime", "venue", "address", "akadVenue", "akadAddress", "receptionVenue", "receptionAddress", "mapsUrl", "coverNote", "closingMessage", "quote", "quoteSource", "musicTitle", "videoUrl", "liveStreamUrl", "instagramUrl"] as const;
 
 export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes, story: initialStory, doc, onPatch, onStatus }: Props) {
   const limits = studioTextLimits(doc);
@@ -162,6 +163,12 @@ export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes,
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Jam akad nikah"><TextInput value={data.akadTime} onChange={(v) => set({ akadTime: v })} placeholder="08.00 - 10.00" max={60} /></Field>
             <Field label="Jam resepsi"><TextInput value={data.receptionTime} onChange={(v) => set({ receptionTime: v })} placeholder="11.00 - 13.00" max={60} /></Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Gedung / tempat akad"><TextInput ideal={limits.venue} label="Gedung / tempat akad" value={data.akadVenue || data.venue} onChange={(v) => set({ akadVenue: v })} placeholder="Mengikuti nama tempat utama" max={160} /></Field>
+            <Field label="Gedung / tempat resepsi"><TextInput ideal={limits.venue} label="Gedung / tempat resepsi" value={data.receptionVenue || data.venue} onChange={(v) => set({ receptionVenue: v })} placeholder="Mengikuti nama tempat utama" max={160} /></Field>
+            <Field label="Alamat akad"><TextInput ideal={limits.address} label="Alamat akad" multiline rows={2} value={data.akadAddress || data.address} onChange={(v) => set({ akadAddress: v })} max={500} /></Field>
+            <Field label="Alamat resepsi"><TextInput ideal={limits.address} label="Alamat resepsi" multiline rows={2} value={data.receptionAddress || data.address} onChange={(v) => set({ receptionAddress: v })} max={500} /></Field>
           </div>
           <Field label="Nama tempat"><TextInput ideal={limits.venue} label="Nama tempat" value={data.venue} onChange={(v) => set({ venue: v })} placeholder="Gedung Serbaguna, Masjid, Hotel..." max={160} /></Field>
           <Field label="Alamat lengkap"><TextInput ideal={limits.address} label="Alamat lengkap" multiline rows={2} value={data.address} onChange={(v) => set({ address: v })} max={500} /></Field>

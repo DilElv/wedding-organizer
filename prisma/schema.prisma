@@ -80,6 +80,10 @@ model Event {
   timezone String @default("Asia/Jakarta")
   venue String
   address String
+  akadVenue String?
+  akadAddress String?
+  receptionVenue String?
+  receptionAddress String?
   coverNote String?
   quote String?
   quoteSource String?

@@ -38,8 +38,8 @@ export type Design = {
 };
 
 export type SectionType =
-  | "cover" | "greeting" | "quote" | "couple" | "countdown" | "event" | "location" | "story" | "gallery"
-  | "video" | "livestream" | "rsvp" | "wishes" | "gift" | "contact" | "closing" | "text" | "image";
+  | "cover" | "intro" | "greeting" | "quote" | "couple" | "countdown" | "event" | "location" | "story" | "gallery"
+  | "video" | "livestream" | "rsvp" | "wishes" | "gift" | "contact" | "closing" | "finale" | "text" | "image";
 
 export type SectionStyle = {
   bg: "page" | "surface" | "deep" | "accent" | "color" | "image";

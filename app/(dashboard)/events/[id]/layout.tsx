@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, ChevronRight, ExternalLink, MapPin, Power } from "lucide-react";
+import { CalendarDays, ChevronRight, ExternalLink, MapPin, Palette, Power } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { canAccessEvent, requireSession } from "@/lib/access";
 import { CopyButton } from "@/components/copy-button";
@@ -53,6 +53,7 @@ export default async function EventLayout({ children, params }: { children: Reac
             </RowAction>
           )}
           <Link href={`/invite/${event.slug}`} target="_blank" className="btn-secondary"><ExternalLink size={16} aria-hidden /> Lihat undangan</Link>
+          {admin && <Link href={`/events/${event.id}/undangan`} className="btn-secondary"><Palette size={16} aria-hidden /> Customize di Canvas Editor</Link>}
           <CopyButton value={`${base}/invite/${event.slug}`} label="Salin link" className="btn-secondary" />
         </div>
       </div>

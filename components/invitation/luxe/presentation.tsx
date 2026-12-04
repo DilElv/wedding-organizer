@@ -92,10 +92,10 @@ export function LuxeBody({ section, ctx, variant }: Props) {
     </div>}
     {section.type === "event" && <>
       <div className={styles.events}>{[
-        ...(e.akadTime ? [{ title: text(section, "akadTitle"), time: e.akadTime }] : []),
-        ...(e.receptionTime ? [{ title: text(section, "receptionTitle"), time: e.receptionTime }] : []),
-        ...text(section, "extra").split("\n").filter(Boolean).map(line => { const [title,time] = line.split("|"); return { title: title.trim(), time: time?.trim() || "" }; }),
-       ].map((event, i) => <article data-luxe-reveal className={styles.eventCard} key={i}><span className={styles.number}>{String(i+1).padStart(2,"0")}</span><h3>{event.title}</h3><p>{ctx.fullDate}</p><strong>{invitationTime(event.time, e.timezone)}</strong><div className={styles.rule}/><h4>{e.venue}</h4><p>{e.address}</p></article>)}</div>
+        ...(e.akadTime ? [{ title: text(section, "akadTitle"), time: e.akadTime, venue: e.akadVenue || e.venue, address: e.akadAddress || e.address }] : []),
+        ...(e.receptionTime ? [{ title: text(section, "receptionTitle"), time: e.receptionTime, venue: e.receptionVenue || e.venue, address: e.receptionAddress || e.address }] : []),
+         ...text(section, "extra").split("\n").filter(Boolean).map(line => { const [title,time] = line.split("|"); return { title: title.trim(), time: time?.trim() || "", venue: e.venue, address: e.address }; }),
+       ].map((event, i) => <article data-luxe-reveal className={styles.eventCard} key={i}><span className={styles.number}>{String(i+1).padStart(2,"0")}</span><h3>{event.title}</h3><p>{ctx.fullDate}</p><strong>{invitationTime(event.time, e.timezone)}</strong><div className={styles.rule}/><h4>{event.venue}</h4><p>{event.address}</p></article>)}</div>
       {section.content.showCalendar !== false && <a className={styles.button} href={`/api/calendar/${e.slug}`}>Simpan kalender <span aria-hidden>↗</span></a>}
     </>}
     {section.type === "story" && <div className={styles.story}>{e.loveStoryItems.length ? e.loveStoryItems.map((item,i)=><article key={item.id} className={styles.chapter} data-luxe-reveal><span className={styles.number}>{String(i+1).padStart(2,"0")}</span><div><p className={styles.eyebrow}>{item.dateLabel}</p><h3>{item.title}</h3><p>{item.description}</p></div></article>) : <p>{e.loveStory}</p>}</div>}

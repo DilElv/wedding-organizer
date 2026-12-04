@@ -13,6 +13,7 @@ export function auditEvent(template: TemplateKey = "BOTANICAL", stress = false):
     eventDate: "2026-11-08T01:00:00.000Z", timezone: "Asia/Jakarta", akadTime: "08.00 - 10.00 WIB", receptionTime: "11.00 – 14.00",
     venue: stress ? "Gedung Serbaguna Cendana Alami Niaga dan Pusat Pertemuan Keluarga Besar" : "Masjid Jami An Noor Ciputat",
     address: stress ? "Jalan Pahlawan Nasional Nomor 123, Kelurahan Pondok Ranji, Kecamatan Ciputat Timur, Kota Tangerang Selatan, Provinsi Banten, Indonesia. Pintu masuk melalui gerbang utama sebelah timur." : "Jalan Cendana No. 8, Ciputat, Tangerang Selatan, Banten",
+    akadVenue: null, akadAddress: null, receptionVenue: null, receptionAddress: null,
     coverNote: "Dengan penuh rasa syukur, kami mengundang Anda untuk hadir dan memberikan doa restu.", closingMessage: "Terima kasih atas doa dan kehadiran Anda.", quote: "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup.", quoteSource: "QS. Ar-Rum: 21",
     design: PRESETS[template].design, sections: PRESETS[template].sections.map((section, i) => ({ ...section, id: `audit-${i}` })),
     coverImage: "/studio/scenes/pasangan-taman.webp", groomPhoto: "/studio/scenes/pasangan-modern.webp", bridePhoto: "/studio/scenes/pasangan-taman.webp", coverFocus: null,

@@ -7,6 +7,8 @@ import { orderedElements } from "../lib/canvas/layers";
 import { orderPages, pageRole } from "../lib/canvas/order";
 import { studioTextLimits } from "../lib/canvas/text-limits";
 import { PRESETS } from "../components/invitation/presets";
+import { standardSectionsFor } from "../components/invitation/presets";
+import type { SectionData } from "../components/invitation/design";
 import { orderSections } from "../lib/invitation-order";
 import { contrastRatio, invitationTime, parentDescription } from "../lib/invitation-text";
 
@@ -64,8 +66,27 @@ for (const example of [...EXAMPLES, { id: "starter", build: starterDoc }]) {
 }
 for (const preset of Object.values(PRESETS)) {
   const types = orderSections(preset.sections).map(s => s.type);
+  assert.deepEqual(types, ["cover", "intro", "countdown", "event", "location", "finale"], `${preset.key}: standard six-section flow`);
   for (const [a, b] of [["cover", "greeting"], ["greeting", "couple"], ["couple", "countdown"], ["countdown", "event"], ["event", "location"], ["location", "rsvp"]]) {
     if (types.includes(a as never) && types.includes(b as never)) assert.ok(types.indexOf(a as never) < types.indexOf(b as never), `${preset.key}: ${a}/${b}`);
   }
 }
+const botanical = PRESETS.BOTANICAL.sections;
+const sectionStyle = botanical[0].style;
+const legacy: SectionData[] = [
+  { id: "old-cover", type: "cover", variant: "frame", visible: true, content: { kicker: "Wedding Day" }, style: sectionStyle },
+  { id: "old-greeting", type: "greeting", variant: "center", visible: true, content: { heading: "A warm welcome", text: "Welcome" }, style: sectionStyle },
+  { id: "old-couple", type: "couple", variant: "arch", visible: true, content: { kicker: "Bride & Groom" }, style: sectionStyle },
+  { id: "old-countdown", type: "countdown", variant: "line", visible: true, content: {}, style: sectionStyle },
+  { id: "old-event", type: "event", variant: "cards", visible: true, content: {}, style: sectionStyle },
+  { id: "old-location", type: "location", variant: "card", visible: true, content: {}, style: sectionStyle },
+  { id: "old-gallery", type: "gallery", variant: "masonry", visible: true, content: { title: "Our memories" }, style: sectionStyle },
+  { id: "old-rsvp", type: "rsvp", variant: "card", visible: true, content: { title: "Kindly reply" }, style: sectionStyle },
+  { id: "old-closing", type: "closing", variant: "center", visible: true, content: { message: "Thank you" }, style: sectionStyle },
+];
+const normalized = standardSectionsFor("BOTANICAL", legacy);
+assert.deepEqual(normalized.map((section) => section.type), ["cover", "intro", "countdown", "event", "location", "finale"]);
+assert.equal(normalized.find((section) => section.type === "intro")?.content.greetingHeading, "A warm welcome");
+assert.equal(normalized.find((section) => section.type === "finale")?.content.galleryTitle, "Our memories");
+assert.equal(normalized.find((section) => section.type === "finale")?.content.rsvpTitle, "Kindly reply");
 console.log(`PASS: ${EXAMPLES.length + 1} Studio designs, ${pages} pages, ${Object.keys(PRESETS).length} section templates.`);
