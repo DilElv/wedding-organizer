@@ -61,11 +61,23 @@ assert.throws(() => parseAutoFlexForm(form));
 form.set("accounts", "[]"); form.set("liveStreamUrl", "javascript:alert(1)"); assert.throws(() => parseAutoFlexForm(form));
 console.log("PASS: form validation, incomplete accounts, safe links, expired countdown, four reference themes.");
 
-const blushLayout = readFileSync("components/invitation/auto-flex/themes/blush/layout.tsx", "utf8");
-assert.deepEqual([...blushLayout.matchAll(/<SectionShell type="([a-z]+)"/g)].map(match => match[1]), [...AUTO_FLEX_FLOW], "Blush independently composes the ten sections");
-for (const part of ["blush-satin-cover", "blush-garden-hero", "blush-stacked-ovals", "blush-vine-story"]) assert.ok(blushLayout.includes(`data-af-part="${part}"`) || blushLayout.includes(`part="${part}"`));
-assert.ok(blushLayout.indexOf('<MapBlock event=') > blushLayout.indexOf('data-af-part="event-cards"'), "Map remains below the two event cards");
+const v2Themes = [
+  { key: "BLUSH_BLOSSOM", folder: "blush", layout: "blush-v2", parts: ["blush-satin-cover", "blush-garden-hero", "blush-stacked-ovals", "blush-vine-story"] },
+  { key: "ROMANTIC_01", folder: "romantic", layout: "romantic-v2", parts: ["romantic-mirror-cover", "romantic-editorial-intro", "romantic-alternating-capsules", "romantic-night-countdown", "romantic-blue-event", "romantic-blue-stream", "romantic-editorial-gallery", "romantic-editorial-story", "romantic-gift-cards", "romantic-lavender-finale"] },
+  { key: "SUNFLOWER_GRACE", folder: "sunflower", layout: "sunflower-v2", parts: ["sunflower-stone-arch-cover", "sunflower-arch-hero", "sunflower-wreath-quote", "sunflower-capsule-profiles", "sunflower-olive-countdown", "sunflower-garden-event", "sunflower-stream-cards", "sunflower-tight-gallery", "sunflower-story-panel", "sunflower-garden-gifts", "sunflower-meadow-finale"] },
+  { key: "ISLAMIC_NABAWI", folder: "nabawi", layout: "nabawi-v2", parts: ["nabawi-stepped-cover", "nabawi-garden-hero", "nabawi-panel-quote", "nabawi-arched-profiles", "nabawi-arched-profile", "nabawi-sage-countdown", "nabawi-garden-event", "nabawi-stream-panels", "nabawi-framed-gallery", "nabawi-story-panel", "nabawi-gold-gift-panel", "nabawi-garden-finale"] },
+];
+for (const { key, folder, parts } of v2Themes) {
+  const layout = readFileSync(`components/invitation/auto-flex/themes/${folder}/layout.tsx`, "utf8");
+  assert.deepEqual([...layout.matchAll(/<SectionShell type="([a-z]+)"/g)].map(match => match[1]), [...AUTO_FLEX_FLOW], `${key} independently composes the ten sections`);
+  for (const part of parts) assert.ok(layout.includes(`data-af-part="${part}"`) || layout.includes(`part="${part}"`), `${key} includes ${part}`);
+  assert.ok(layout.indexOf('<MapBlock event=') > layout.indexOf('data-af-part="event-cards"'), `${key}: Map remains below the two event cards`);
+  assert.ok(!/style=\{\{[^}]*position/.test(layout), `${key}: no inline absolutely positioned text`);
+}
 const shell = readFileSync("components/invitation/auto-flex/invitation.tsx", "utf8");
-assert.ok(shell.includes('data-layout="blush-v2"'));
+for (const { key, layout } of v2Themes) {
+  assert.ok(shell.includes(`${key}: {`), `${key} is registered in the shell`);
+  assert.ok(shell.includes(`layout: "${layout}"`), `${key} has its own layout marker`);
+}
 for (const flag of ["effects.parallax", "effects.particles", "motionIntensity", "prefers-reduced-motion"]) assert.ok(shell.includes(flag), `Shell consumes ${flag}`);
-console.log("PASS: Blush v2 composition, semantic parts, Maps placement, persisted motion settings.");
+console.log("PASS: Blush, Romantic, Sunflower and Nabawi v2 compositions, semantic parts, Maps placement, persisted motion settings.");

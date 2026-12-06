@@ -1,24 +1,36 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ComponentType } from "react";
 import { Music2, Pause } from "lucide-react";
 import { designVars, googleFontsHref } from "../design";
 import { autoFlexModel } from "./engine";
 import { CompatibilityInvitation } from "./compatibility-layout";
 import { BlushLayout } from "./themes/blush/layout";
+import { RomanticLayout } from "./themes/romantic/layout";
+import { SunflowerLayout } from "./themes/sunflower/layout";
+import { NabawiLayout } from "./themes/nabawi/layout";
 import { MotionContext } from "./kit/motion";
-import type { AutoFlexInvitationProps } from "./kit/types";
+import type { AutoFlexInvitationProps, ThemeLayoutProps } from "./kit/types";
 import styles from "./shell.module.css";
 
 export type { AutoFlexInvitationProps } from "./kit/types";
 
+type MigratedTheme = { Layout: ComponentType<ThemeLayoutProps>; layout: string; theme: string };
+const MIGRATED: Partial<Record<string, MigratedTheme>> = {
+  BLUSH_BLOSSOM: { Layout: BlushLayout, layout: "blush-v2", theme: "blush" },
+  ROMANTIC_01: { Layout: RomanticLayout, layout: "romantic-v2", theme: "romantic" },
+  SUNFLOWER_GRACE: { Layout: SunflowerLayout, layout: "sunflower-v2", theme: "sunflower" },
+  ISLAMIC_NABAWI: { Layout: NabawiLayout, layout: "nabawi-v2", theme: "nabawi" },
+};
+
 export function AutoFlexInvitation(props: AutoFlexInvitationProps) {
-  // Migrate one theme at a time; the other three stay untouched until the pilot gate.
-  if (props.event.template !== "BLUSH_BLOSSOM") return <CompatibilityInvitation {...props}/>;
+  // Migrate one theme at a time; themes without a v2 layout keep the compatibility renderer.
+  if (!MIGRATED[props.event.template]) return <CompatibilityInvitation {...props}/>;
   return <AutoFlexShell {...props}/>;
 }
 
 function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen = false }: AutoFlexInvitationProps) {
+  const { Layout, layout, theme } = MIGRATED[event.template]!;
   const model = autoFlexModel(event);
   const [opened, setOpened] = useState(initiallyOpen);
   const [opening, setOpening] = useState(false);
@@ -76,10 +88,10 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
   const date = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: event.timezone }).format(new Date(event.eventDate));
   const fonts = googleFontsHref(event.design.fonts);
   const intensity = { subtle: .65, normal: 1, dynamic: 1.25 }[event.design.motionIntensity] ?? 1;
-  return <MotionContext value={{ enabled: motionEnabled, parallax: motionEnabled && event.design.effects.parallax, particles: motionEnabled && event.design.effects.particles, intensity, speed }}><div className={styles.root} data-autoflex="1" data-layout="blush-v2" data-theme="blush" data-photo-mode={model.options.photoMode} data-motion={motionEnabled ? "on" : "off"} data-tab-hidden={hidden} style={{ ...designVars(event.design), "--af-duration": `${(event.design.openingDuration ?? 1.4) / speed}s` } as CSSProperties}>
+  return <MotionContext value={{ enabled: motionEnabled, parallax: motionEnabled && event.design.effects.parallax, particles: motionEnabled && event.design.effects.particles, intensity, speed }}><div className={styles.root} data-autoflex="1" data-layout={layout} data-theme={theme} data-photo-mode={model.options.photoMode} data-motion={motionEnabled ? "on" : "off"} data-tab-hidden={hidden} style={{ ...designVars(event.design), "--af-duration": `${(event.design.openingDuration ?? 1.4) / speed}s` } as CSSProperties}>
     {fonts && <link rel="stylesheet" href={fonts} precedence="default"/>}
     {event.musicUrl && <audio ref={audio} src={event.musicUrl} loop preload="none" onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setAudioError("File musik tidak dapat dimuat."); }}/>}
-    <div className={styles.column}><BlushLayout event={event} guest={guest} guestName={guestName} preview={preview} model={model} recipient={guest?.name || guestName || "Tamu Undangan"} date={date} opened={opened} opening={opening} onOpen={onOpen} heroRef={heroRef}/></div>
+    <div className={styles.column}><Layout event={event} guest={guest} guestName={guestName} preview={preview} model={model} recipient={guest?.name || guestName || "Tamu Undangan"} date={date} opened={opened} opening={opening} onOpen={onOpen} heroRef={heroRef}/></div>
     {event.musicUrl && <button type="button" className={styles.music} data-playing={playing} aria-label={playing ? "Jeda musik" : "Putar musik"} aria-pressed={playing} title={event.musicTitle || "Musik latar"} onClick={() => { if (playing) { audio.current?.pause(); setPlaying(false); } else play(); }}>{playing ? <Pause size={19}/> : <Music2 size={19}/>}</button>}
     {audioError && <div className={styles.notice}><p role="status">{audioError}</p></div>}
   </div></MotionContext>;

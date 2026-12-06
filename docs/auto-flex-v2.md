@@ -29,7 +29,31 @@ Efek memakai flag desain tersimpan: parallax, particles, motionIntensity, motion
   - Galeri memakai `loading="lazy"`, lightbox native terbuka dan tertutup dengan Escape.
   - Screenshot cover/intro/couple/gallery dan komparasi berdampingan dengan frame sumber diperiksa manual; nama panjang tidak lagi pecah di tengah kata pada 320 px.
 - Catatan operasional: gate browser dijalankan terhadap build produksi lokal dengan flag `AUTO_FLEX_AUDIT=1` sementara agar server tidak perlu kompilasi dev berulang. Guard route audit sudah dikembalikan ke `NODE_ENV === "development"` sebelum commit; prosedur di bawah tetap memakai dev server.
-- Romantic, Sunflower, Nabawi: **belum dimigrasi** sampai gate pilot selesai.
+- Romantic, Sunflower, dan Nabawi dimigrasi setelah pilot; rincian dan gate menyusul di bagian bawah.
+
+## Romantic 01
+
+Arah visual: editorial dusty blue. Cover foto full-bleed dengan scrim gelap; mode tanpa foto memakai ilustrasi cermin berdiri orisinal. Intro berupa strip foto melingkar (fallback motif cincin, lengkung, daun, berlian), profil mempelai berupa kapsul vertikal selang-seling kiri/kanan pada lebar ≥26rem, band countdown petrol gelap, band event dusty blue dengan dua kartu kaca dan Maps tepat di bawahnya, panel livestream gelap + panel doa lavender, galeri persegi rapat, love story bernomor garis, kartu gift gradien ala kartu bank, dan finale lavender.
+
+Efek: parallax dan partikel debu aktif dari `design.effects`; reduced motion menonaktifkan keduanya. Animasi pembuka hanya zoom/fade halus pada cover.
+
+## Sunflower Grace
+
+Arah visual: taman musim panas. Cover lengkung batu, panorama bukit, dan deretan bunga matahari; hero potret berbingkai lengkung dengan karangan bunga, quote karangan melingkar, profil kapsul tinggi dengan gugusan bunga matahari, countdown kartu lengkung berubin olive, dua kartu event lengkung, kartu livestream putih, galeri dua kolom rapat, panel love story krem tunggal, kartu gift krem, dan finale padang bunga.
+
+Efek: parallax taman dan partikel serbuk aktif; reduced motion mematikan animasi pembuka, parallax, dan partikel.
+
+## Islamic Nabawi
+
+Arah visual: cat air Masjid Nabawi. Cover panel bertingkat berbingkai emas di atas taman masjid (kubah hijau, menara, kurma, mawar), hero potret berbingkai lengkung dengan buket, quote panel bergaris emas, profil mempelai berbingkai lengkung, countdown sage dengan buket, dua kartu event berbingkai lengkung, panel livestream dan doa berbingkai, galeri dalam bingkai emas, panel love story menerus, panel gift emas, dan finale padang taman.
+
+Efek: parallax taman dan partikel emas halus; reduced motion mematikan animasi pembuka, parallax, dan partikel. Semua ilustrasi SVG orisinal; tidak ada piksel referensi.
+
+### Bukti gate gabungan (6–7 Desember 2026)
+
+- Typecheck, eslint tertarget, `test:auto-flex`, dan `test:invitation-layout`: lulus pada source final.
+- Browser gate produksi keempat tema: Romantic 01 **6/6 PASS**, Sunflower Grace **6/6 PASS**, Islamic Nabawi **6/6 PASS** pada 320/390/430 px × dengan/tanpa foto (Blush 6/6 sebelumnya). Per pemeriksaan: sepuluh section berurutan, `data-layout` khas tema (`romantic-v2`/`sunflower-v2`/`nabawi-v2`), Maps setelah kedua kartu event, nol overflow/teks absolute, 0 `<img>` tanpa foto, reduced motion bersih. Screenshot cover/intro/couple/gallery diperiksa manual; ukuran nama cover Sunflower diturunkan agar nama panjang ekstrem tidak pecah di tengah kata.
+- Catatan operasional: runner audit sempat dijalankan per kombinasi karena server sesi lokal sering restart dan membunuh proses latar panjang; hasil per kombinasi digabung di sini. Harness audit dikembalikan ke timeout aslinya sebelum commit; guard route audit dikembalikan ke dev-only sebelum build rilis.
 
 ## Reproduksi QA
 
@@ -48,3 +72,4 @@ Audit memakai Chrome terpasang dan transport dev-tool yang sudah tersedia dalam 
 ## Rilis
 
 Belum dilakukan. Hanya commit berkas task ini; video dan 32 PNG awal yang sudah untracked sebelum pekerjaan tidak ikut di-stage. Setelah semua gate, push main, gunakan `deploy/release.sh` sebagai root pada rilis terpisah, verifikasi login/service dan event uji sementara, lalu hapus event uji secara terarah. Kredensial tidak masuk repo.
+

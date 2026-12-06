@@ -1,0 +1,158 @@
+.theme{--nab-ivory:#fffbef;--nab-sage:#efefdd;--nab-sage-deep:#dfe5c8;--nab-olive:#646b36;--nab-leaf:#8a9a63;--nab-gold:#927b45;--nab-gold-soft:#c2a77d;--nab-line:#927b4540;background:var(--nab-sage);color:var(--inv-ink);font-size:.94rem;line-height:1.85}
+.section{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;gap:2rem;padding:4.6rem clamp(1.15rem,5.5cqi,3rem);text-align:center;overflow:clip;scroll-margin-top:0}
+.kicker{color:var(--inv-accent);font-size:.64rem;font-weight:600;letter-spacing:.24em;line-height:1.8;text-transform:uppercase}
+.title{font-family:var(--inv-display);font-size:clamp(2.2rem,8.4cqi,3.5rem);font-weight:400;line-height:1.16;text-wrap:balance}
+.scriptTitle{font-family:var(--inv-script);font-size:clamp(2.5rem,9.4cqi,3.7rem);font-weight:400;line-height:1.24;color:var(--inv-accent)}
+.stack{display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%}
+.lede{max-width:34rem;color:var(--inv-muted);font-size:.9rem;line-height:1.9;text-wrap:pretty}
+.date{font-family:var(--inv-display);font-size:.86rem;letter-spacing:.15em;line-height:1.9;text-wrap:balance}
+.divider{display:block;width:min(100%,15rem);height:auto;margin-inline:auto;color:var(--nab-gold)}
+.button{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.55rem;max-width:100%;min-height:2.8rem;padding:.75rem 1.3rem;border:1px solid #ffffff33;border-radius:99px;background:var(--inv-btn);color:var(--inv-on-btn);font-family:var(--inv-body);font-size:.76rem;font-weight:600;letter-spacing:.03em;line-height:1.5;text-decoration:none;cursor:pointer;box-shadow:0 5px 18px #646b3626;transition:background .2s,box-shadow .2s}.button:hover{background:var(--nab-olive);box-shadow:0 8px 22px #646b3638}.button:disabled{cursor:wait;opacity:.75}
+.outlineButton{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem;max-width:100%;min-height:2.45rem;padding:.55rem .9rem;border:1px solid var(--inv-line);border-radius:99px;background:var(--nab-ivory);color:var(--inv-ink);font-family:var(--inv-body);font-size:.72rem;font-weight:600;line-height:1.5;text-decoration:none;cursor:pointer}
+.note{color:var(--inv-muted);font-size:.8rem}
+.frame{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* Cover: watercolor mosque garden behind a stepped ivory-and-gold panel. */
+.cover{min-height:100svh;display:grid;place-items:center;padding:4.5rem clamp(.9rem,4.5cqi,2.2rem);background:var(--nab-sage)}
+.parallaxGate{position:absolute;inset:-14px 0;z-index:-2;pointer-events:none;transform:translate3d(0,var(--af-parallax,0px),0)}
+.garden{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.coverPanel{position:relative;z-index:1;width:min(100%,25rem);padding:clamp(1.6rem,6cqi,2.6rem) clamp(1rem,5cqi,2rem);background:#fffbefee;box-shadow:0 18px 44px #4a52201f;border-radius:.35rem}
+.coverCopy{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:.95rem}
+.coverNames{display:flex;flex-direction:column;align-items:center;width:100%;padding:.05em .04em;font-family:var(--inv-script);font-size:clamp(2.9rem,13cqi,5.4rem);font-weight:400;line-height:1.24;text-wrap:balance;color:var(--inv-ink)}
+.coverNames>span{max-width:100%;overflow-wrap:anywhere}
+.coverNames em{font-family:var(--inv-display);font-size:.4em;font-style:normal;line-height:1.1;color:var(--nab-gold);margin:.08em 0}
+.guest{display:grid;gap:.25rem;width:min(100%,19rem);padding:.85rem 1rem;border:1px solid var(--nab-line);border-radius:.35rem;background:var(--nab-ivory);color:var(--inv-ink);box-shadow:0 8px 22px #646b3612}
+.guest p{color:var(--inv-muted);font-size:.72rem;line-height:1.65}.guest strong{display:block;font-family:var(--inv-display);font-size:1.06rem;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+.cover[data-opening=true] .garden{animation:gardenIn var(--af-duration) cubic-bezier(.2,.7,.2,1) forwards}
+.cover[data-opening=true] .coverCopy{animation:coverFade var(--af-duration) ease forwards}
+
+/* Intro: framed portrait beside the welcome copy. */
+.hero{background:var(--nab-sage);gap:1.7rem;padding-block:5rem}
+.heroGrid{display:flex;flex-direction:column;align-items:center;gap:1.8rem;width:100%;max-width:38rem}
+.heroPortrait{position:relative;width:min(78%,16rem);aspect-ratio:4/5;padding:.4rem;border:1px solid var(--nab-gold);border-radius:999px 999px 1rem 1rem;background:var(--nab-ivory);box-shadow:0 0 0 6px #fffbef8c,0 16px 34px #646b3618}
+.heroPortrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 32%;border-radius:inherit}
+.heroFallback{display:grid;place-items:center;height:100%;border-radius:inherit;overflow:hidden;background:linear-gradient(165deg,#fffbef,#dfe5c8)}
+.heroBouquet{grid-area:1/1;width:82%;height:auto;opacity:.92}
+.heroMonogram{grid-area:1/1;display:flex;align-items:center;gap:.3rem;font-family:var(--inv-display);font-size:2.5rem;line-height:1.2;color:var(--inv-accent)}
+.heroMonogram i{font-family:var(--inv-script);font-size:1.3rem}
+.heroCopy{display:flex;flex-direction:column;align-items:center;gap:.8rem;width:100%}
+.heroNames{display:flex;flex-direction:column;align-items:center;width:100%;padding:.05em;font-family:var(--inv-script);font-size:clamp(2.2rem,9.8cqi,3.6rem);font-weight:400;line-height:1.24;text-wrap:balance}
+.heroNames>span{max-width:100%;overflow-wrap:anywhere}.heroNames em{font-family:var(--inv-display);font-size:.4em;font-style:normal;line-height:1.1;color:var(--nab-gold)}
+.scroll{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.5rem;padding:.55rem .95rem;border:1px solid var(--inv-line);border-radius:99px;background:#fffbefcc;color:var(--inv-ink);font-size:.7rem;letter-spacing:.04em;line-height:1.6;text-decoration:none}
+@container (min-width:34rem){
+ .heroGrid{flex-direction:row;align-items:center;gap:2rem;text-align:left}
+ .heroPortrait{flex:0 0 42%;width:auto}
+ .heroCopy{align-items:flex-start;text-align:left}
+ .heroCopy .divider,.heroCopy .scroll{align-self:flex-start}
+}
+
+/* Quote: stepped ivory panel with gold frame. */
+.paper{background:var(--nab-sage-deep)}
+.quotePanel{position:relative;width:min(100%,30rem);padding:2.6rem clamp(1.1rem,5cqi,2rem);background:var(--nab-ivory);box-shadow:0 14px 36px #4a52201a;border-radius:.35rem}
+.quoteInner{position:relative;z-index:1;display:grid;justify-items:center;gap:1rem;width:100%}
+.monogram{display:flex;align-items:center;justify-content:center;gap:.45rem;font-family:var(--inv-display);font-size:2.2rem;line-height:1.2;color:var(--inv-accent)}
+.monogram i{font-family:var(--inv-script);font-size:1.4rem}
+.quote{max-width:34rem;font-size:1rem;font-style:italic;line-height:2;text-wrap:pretty}
+
+/* Couple: two arched gold-framed profile panels. */
+.couple{background:var(--nab-sage);gap:2.2rem}
+.people{display:grid;gap:1.8rem;width:100%;max-width:36rem}
+.person{display:grid;justify-items:center;gap:1.3rem;width:100%}
+.profilePanel{position:relative;display:flex;flex-direction:column;align-items:center;gap:1.4rem;width:100%;padding:1.6rem clamp(1rem,4.5cqi,1.6rem);background:var(--nab-ivory);box-shadow:0 12px 30px #4a522017;border-radius:.35rem}
+.profilePhoto{width:min(72%,13rem);aspect-ratio:4/5;padding:.35rem;border:1px solid var(--nab-gold);border-radius:999px 999px .8rem .8rem;background:var(--nab-sage)}
+.profilePhoto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 25%;border-radius:inherit}
+.profileFallback{display:grid;place-items:center;height:100%;border-radius:inherit;overflow:hidden;background:linear-gradient(165deg,#fffbef,#dfe5c8)}
+.profileBouquet{grid-area:1/1;width:82%;height:auto;opacity:.9}
+.profileFallback span{grid-area:1/1;font-family:var(--inv-script);font-size:3.8rem;line-height:1;color:var(--inv-accent)}
+.bio{display:grid;gap:.55rem;justify-items:center;width:100%}
+.bio>p:first-child{font-family:var(--inv-script);font-size:1.7rem;line-height:1.25;color:var(--inv-accent)}
+.bio h3{width:100%;font-family:var(--inv-script);font-size:clamp(2.1rem,9cqi,3.4rem);font-weight:400;line-height:1.26;text-wrap:balance;overflow-wrap:anywhere}
+.bio strong{font-family:var(--inv-body);font-size:1rem;font-weight:600;line-height:1.7}
+.bio p{color:var(--inv-muted);font-size:.86rem;line-height:1.85;white-space:pre-line}
+.bio a{margin-top:.35rem}
+.ampersand{display:flex;align-items:center;justify-content:center;gap:1rem;width:100%;color:var(--nab-gold)}
+.ampersand::before,.ampersand::after{content:"";height:1px;flex:1;max-width:6rem;background:var(--nab-line)}
+.ampersand span{font-family:var(--inv-display);font-size:2.3rem;line-height:1}
+
+/* Countdown: sage panel with a bouquet and ivory tiles. */
+.countdownSection{background:var(--nab-sage-deep);padding-block:4.8rem}
+.countdownInner{position:relative;display:flex;flex-direction:column;align-items:center;gap:1.1rem;width:100%;max-width:32rem;padding:2.4rem clamp(1rem,4.5cqi,1.7rem);background:var(--nab-ivory);box-shadow:0 14px 36px #4a52201a;border-radius:.35rem}
+.countdownBouquet{position:absolute;top:-1.5rem;right:-1.3rem;width:7rem;height:auto;pointer-events:none;filter:drop-shadow(0 5px 9px #4a522022)}
+.countdown{margin-block:.3rem}
+.countdown>div{padding:.75rem .12rem;border:1px solid var(--nab-line);border-radius:.5rem;background:var(--nab-sage);color:var(--inv-ink)}
+.countdown b{color:var(--inv-accent)}
+.countdown small{letter-spacing:.06em}
+
+/* Event: two arch cards and Maps centred underneath. */
+.event{background:var(--nab-sage);gap:1.8rem}
+.eventCards{display:grid;gap:1.4rem;width:100%;max-width:38rem}
+.eventCard{position:relative;display:flex;flex-direction:column;align-items:center;gap:.7rem;overflow:hidden;padding:2.6rem 1.2rem 1.8rem;border:1px solid var(--nab-gold);border-radius:10rem 10rem 1rem 1rem;background:var(--nab-ivory);box-shadow:0 0 0 5px #fffbef8c,0 14px 30px #4a522014}
+.eventBouquet{position:absolute;top:-1.7rem;right:-2rem;width:8rem;height:auto;pointer-events:none;opacity:.95}
+.eventCard h3{font-family:var(--inv-script);font-size:2.5rem;font-weight:400;line-height:1.25;overflow-wrap:anywhere}
+.eventCard strong{font-family:var(--inv-display);font-size:1.05rem;font-weight:500;line-height:1.55}
+.eventCard p{color:var(--inv-muted);font-size:.85rem;line-height:1.75}
+.eventCard .divider{width:min(100%,10rem);margin-block:.15rem}
+.map{display:grid;gap:1rem;justify-items:center;width:100%;margin-top:.5rem}
+.map h3{font-family:var(--inv-script);font-size:2.2rem;font-weight:400;line-height:1.3}
+.map p{color:var(--inv-muted);font-size:.85rem;line-height:1.8}
+.map iframe{width:100%;height:15rem;border:5px solid var(--nab-ivory);border-radius:.8rem;background:var(--nab-sage);box-shadow:0 10px 26px #4a522014}
+@container (min-width:36rem){.eventCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Livestream and prayer: framed ivory panels. */
+.streamPanel{position:relative;width:100%;max-width:34rem;padding:2.5rem clamp(1rem,4.5cqi,1.8rem);background:var(--nab-ivory);box-shadow:0 12px 30px #4a522017;border-radius:.35rem}
+.streamInner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%}
+.streamInner p{color:var(--inv-muted);font-size:.9rem;line-height:1.9}
+.streamIcon{display:grid;place-items:center;width:4rem;height:4rem;border:1px solid var(--nab-line);border-radius:50%;background:var(--nab-sage);color:var(--inv-accent)}
+.prayerPanel{display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%;max-width:34rem;padding:2rem 1.1rem;border:1px solid var(--nab-line);border-radius:.7rem;background:var(--nab-sage)}
+.prayer{display:grid;gap:1rem;justify-items:center;width:100%}
+.prayer h3{font-family:var(--inv-script);font-size:2.2rem;font-weight:400;line-height:1.3;color:var(--inv-accent)}
+.prayer p{color:var(--inv-muted);font-size:.9rem;line-height:1.9}
+.prayer p[lang=ar]{color:var(--inv-ink);font-family:serif;font-size:1.7rem;line-height:2.3}
+.prayer p:last-child{color:var(--inv-accent);font-size:.78rem;letter-spacing:.06em}
+
+/* Gallery: framed two-column grid and a continuous story panel. */
+.gallerySection{background:var(--nab-sage-deep);gap:2.1rem}
+.galleryFrame{position:relative;width:100%;padding:.55rem;border:1px solid var(--nab-gold);border-radius:.5rem;background:var(--nab-ivory);box-shadow:0 12px 30px #4a522014}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;width:100%}
+.gallery button{border-radius:.2rem;background:var(--nab-sage)}
+.gallery img{aspect-ratio:1;object-position:50% 35%}
+.emptyGallery{display:grid;justify-items:center;gap:1rem;width:100%;padding:1.2rem 0;color:var(--inv-muted)}
+.emptyArt{display:block;width:min(100%,20rem);height:auto}
+.storyPanel{display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%;padding:1.7rem clamp(.9rem,4cqi,1.5rem);background:var(--nab-ivory);box-shadow:0 10px 26px #4a522014;border-radius:.35rem;text-align:left}
+.timeline{display:grid;width:100%}
+.timeline article{display:grid;gap:.35rem;padding-block:1.2rem;border-bottom:1px solid var(--nab-line)}
+.timeline article:first-child{padding-top:0}.timeline article:last-child{padding-bottom:0;border-bottom:0}
+.timeline h4{font-family:var(--inv-display);font-size:1.22rem;font-weight:600;letter-spacing:.05em;line-height:1.45}
+.timeline p{color:var(--inv-muted);font-size:.88rem;line-height:1.9;white-space:pre-line}
+
+/* Gift: single gold-framed panel holding the account cards. */
+.giftSection{background:var(--nab-sage)}
+.giftPanel{position:relative;width:100%;max-width:34rem;padding:2.4rem clamp(1rem,4.5cqi,1.8rem);background:var(--nab-ivory);box-shadow:0 14px 36px #4a52201a;border-radius:.35rem}
+.giftInner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%}
+.giftInner>svg{color:var(--inv-accent)}
+.gifts{display:grid;gap:1rem;width:100%}
+.giftCard{display:grid;gap:.6rem;padding:1.3rem 1.15rem;border:1px solid var(--nab-line);border-radius:.55rem;background:var(--nab-sage);color:var(--inv-ink);text-align:left}
+.giftHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.3rem .8rem;color:var(--inv-accent);font-size:.64rem;letter-spacing:.14em;line-height:1.7;text-transform:uppercase}
+.giftHead span{font-family:var(--inv-display);font-size:1.15rem;letter-spacing:.08em;color:var(--inv-ink)}
+.giftCard>strong{font-family:var(--inv-display);font-size:clamp(1.4rem,6.5cqi,1.9rem);font-weight:400;letter-spacing:.09em;line-height:1.35;overflow-wrap:anywhere}
+.giftCard>p{color:var(--inv-muted);font-size:.82rem;line-height:1.7;overflow-wrap:anywhere}
+.copyButton{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem;justify-self:start;min-height:2.4rem;padding:.5rem .85rem;border:1px solid var(--nab-olive);border-radius:99px;background:var(--nab-olive);color:#fff;font-size:.7rem;font-weight:600;line-height:1.5;cursor:pointer}
+.giftCard [role=status]{color:var(--inv-muted);font-size:.72rem}
+.addressCard{display:grid;gap:.7rem;width:100%;padding:1.2rem;border:1px solid var(--nab-line);border-radius:.55rem;background:var(--nab-sage);text-align:left}
+.addressCard p{color:var(--inv-muted);font-size:.86rem;line-height:1.85;white-space:pre-line;overflow-wrap:anywhere}
+.addressCard [role=status]{color:var(--inv-muted);font-size:.72rem}
+
+/* Finale: framed RSVP panel, closing copy, garden meadow. */
+.finale{background:var(--nab-sage-deep);gap:2rem;padding-bottom:0}
+.rsvpPanel{position:relative;width:100%;max-width:34rem;padding:.6rem;border:1px solid var(--nab-gold);border-radius:.5rem;background:var(--nab-ivory);box-shadow:0 14px 34px #4a522018}
+.rsvpInner{padding:1.2rem clamp(.7rem,3.5cqi,1.3rem);border:1px solid var(--nab-line);border-radius:.35rem;background:var(--nab-ivory);text-align:left}
+.theme [data-af-part=rsvp-wishes]{display:grid;gap:1.6rem;width:100%}
+.closing{display:grid;justify-items:center;gap:.9rem;width:100%;max-width:34rem;padding-top:1rem}
+.names{display:flex;flex-direction:column;align-items:center;width:100%;padding:.05em .04em;font-family:var(--inv-script);font-size:clamp(2.4rem,10cqi,4rem);font-weight:400;line-height:1.25;text-wrap:balance}
+.names>span{max-width:100%;overflow-wrap:anywhere}
+.names em{font-family:var(--inv-display);font-size:.4em;font-style:normal;line-height:1.1;color:var(--nab-gold)}
+.meadow{display:block;width:calc(100% + 2 * clamp(1.15rem,5.5cqi,3rem));max-width:none;height:auto;margin:1rem 0 0;margin-inline:calc(-1 * clamp(1.15rem,5.5cqi,3rem))}
+@keyframes gardenIn{from{transform:scale(1.05)}to{transform:scale(1)}}
+@keyframes coverFade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.parallaxGate{transform:none}.cover[data-opening=true] .garden,.cover[data-opening=true] .coverCopy{animation:none}.button{transition:none}}
+@media print{.section{break-inside:avoid}.cover,.hero{min-height:auto}.parallaxGate{position:relative;inset:auto;height:14rem}.meadow{display:none}}
