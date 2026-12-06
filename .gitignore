@@ -1,5 +1,7 @@
 node_modules/
 .next/
+.next-auto-flex-audit/
+.next-auto-flex-build/
 .env
 *.log
 *.tsbuildinfo
@@ -7,3 +9,6 @@ node_modules/
 
 # Upload media dari admin (disimpan di server, bukan di git)
 public/media/
+
+# Local, reproducible reference-video frame extracts (keep the README tracked)
+docs/ref-images/frames/

@@ -156,3 +156,20 @@ Palet HEX di bawah adalah **perkiraan visual**, bukan nilai warna CSS asli atau 
 | Pavilion Garden | Gazebo sage, merak, jembatan, bunga putih | Foto pasangan besar; monogram; kartu ivory/hijau |
 
 Pemetaan ini merupakan analisis referensi, bukan perubahan implementasi template aplikasi.
+
+## Ekstraksi tambahan untuk rework v2 — 6 Desember 2026
+
+- **116 frame** pada 0, 2, 5, 8, 10, 13, 16, 20, 24, 28, 32, 35, 40, 45, 50, dan 55 detik; timestamp di luar durasi dilewati.
+- `ffprobe` dijalankan dahulu pada setiap sumber. Hasil: Blush 60,066667 s (16), Romantic 44,799 s (13), Sunflower 51,669 s (15), Nabawi 47,103 s (14), Beauty 48,575 s (14), Crimson 45,055 s (14), Java 53,846 s (15), Pavilion 50,270 s (15).
+- Lokasi: `frames/<slug>/<detik dua digit>s.png`. `frames/` diabaikan Git; README dan skrip ekstraksi tetap tracked. FFmpeg/ffprobe portabel, tanpa instalasi global dan tanpa dependency aplikasi baru.
+- Reproduksi: set `FFMPEG_PATH` dan `FFPROBE_PATH`, jalankan `node scripts/extract-auto-flex-frames.mjs`, lalu `node scripts/auto-flex-contact-sheets.mjs`.
+- Crimson 45 s berada setelah PTS video terakhir, meskipun durasi kontainer 45,055 s. Berkas `45s.png` memakai frame video terakhir yang tersedia (seek EOF −0,2 s), bukan frame kosong.
+- Seluruh frame dibaca secara visual dalam delapan contact sheet sebelum implementasi. Tema 5–8 hanya dianalisis, **tidak** dikerjakan.
+
+### Temuan komposisi tambahan (bukan aset untuk disalin)
+
+1. **Blush**: tirai satin berumbai tampak bergerak dari bawah (2–5 s); hero taman tinggi dengan jalur tengah terang (8–13 s). Profil oval berurutan (20–24 s), bidang rose untuk event (28–32 s), kartu streaming putih/glow pink (35 s), galeri dua kolom dan bidang cerita ivory (40–45 s), gift serta penutup dibingkai mawar (50–55 s). V2 menginterpretasikan cerita sebagai timeline sulur sesuai brief, bukan menyalin paragraf referensi.
+2. **Romantic**: cover bergradien gelap berbeda dari hero foto cermin terang (0–5 s). Profil bergantian sisi pada panel putih (8–10 s). Bidang warna lebar untuk acara/stream (13–20 s), cerita editorial (24 s), galeri ritmis (28 s), form dan hadiah dipisahkan blok warna (32–40 s).
+3. **Sunflower**: kedalaman pegunungan, pepohonan, gerbang, dan foreground bunga (5–13 s). Kapsul profil besar dan divider bunga (16–20 s); event berkubah/oval (28 s); galeri rapat (32–35 s), cerita satu bidang panjang terang (40 s), foreground sunflower pada closing (50 s).
+4. **Nabawi**: panel ivory berundak tampil di atas arsitektur (0–2, 10–13 s), bukan sekadar bingkai foto. Masjid, dua menara, kurma, bunga asimetris (5–8 s). Ilustrasi pengantin tanpa wajah (20–24 s), kartu doa di atas taman (32 s), satu panel cerita panjang rata kiri (35 s), gift berpanel dan closing landscape (40–45 s).
+5. **Beauty, Crimson, Java, Pavilion**: frame tambahan menguatkan identitas panel bertingkat mint, burgundy, joglo sepia, dan gazebo sage. Tidak ada perluasan katalog atau implementasi tema 5–8.

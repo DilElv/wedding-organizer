@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // QA may isolate output on Windows when the default trace file is locked.
+  distDir: process.env.NEXT_BUILD_DIR || ".next",
   poweredByHeader: false,
   // Unggah foto, musik, dan video dari editor lewat server action, jadi batas bawaan 1 MB terlalu kecil.
   // Galeri bisa menerima video sampai 200 MB (dikompres lalu disimpan di Cloudinary).

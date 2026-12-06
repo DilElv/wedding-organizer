@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { AUTO_FLEX_KEYS, autoFlexOptions } from "../components/invitation/auto-flex/catalog";
 import { AUTO_FLEX_FLOW, autoFlexModel, countdownParts } from "../components/invitation/auto-flex/engine";
 import { PRESETS, standardSectionsFor } from "../components/invitation/presets";
@@ -59,3 +60,12 @@ form.set("accounts", JSON.stringify([{ kind: "BANK", provider: "BCA", accountNum
 assert.throws(() => parseAutoFlexForm(form));
 form.set("accounts", "[]"); form.set("liveStreamUrl", "javascript:alert(1)"); assert.throws(() => parseAutoFlexForm(form));
 console.log("PASS: form validation, incomplete accounts, safe links, expired countdown, four reference themes.");
+
+const blushLayout = readFileSync("components/invitation/auto-flex/themes/blush/layout.tsx", "utf8");
+assert.deepEqual([...blushLayout.matchAll(/<SectionShell type="([a-z]+)"/g)].map(match => match[1]), [...AUTO_FLEX_FLOW], "Blush independently composes the ten sections");
+for (const part of ["blush-satin-cover", "blush-garden-hero", "blush-stacked-ovals", "blush-vine-story"]) assert.ok(blushLayout.includes(`data-af-part="${part}"`) || blushLayout.includes(`part="${part}"`));
+assert.ok(blushLayout.indexOf('<MapBlock event=') > blushLayout.indexOf('data-af-part="event-cards"'), "Map remains below the two event cards");
+const shell = readFileSync("components/invitation/auto-flex/invitation.tsx", "utf8");
+assert.ok(shell.includes('data-layout="blush-v2"'));
+for (const flag of ["effects.parallax", "effects.particles", "motionIntensity", "prefers-reduced-motion"]) assert.ok(shell.includes(flag), `Shell consumes ${flag}`);
+console.log("PASS: Blush v2 composition, semantic parts, Maps placement, persisted motion settings.");
