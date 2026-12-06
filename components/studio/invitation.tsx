@@ -15,7 +15,7 @@ export function StudioInvitation({ doc, event, guest, guestName }: { doc: Doc; e
   const ctx = { event, guest: guest ?? (guestName ? ({ name: guestName } as InvitationGuest) : null), editing: false };
   const vars = makeVars(ctx);
   const href = studioFontsHref(doc);
-  const pages = orderPages(doc.pages);
+  const pages = doc.pageOrder === "manual" ? doc.pages : orderPages(doc.pages);
   const hasOpening = Boolean(doc.opening && doc.opening.preset !== "none");
   const [ready, setReady] = useState(!hasOpening);
   const main = useRef<HTMLElement>(null);

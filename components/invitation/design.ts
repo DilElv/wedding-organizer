@@ -3,8 +3,10 @@
 
 import type { ArtPack } from "./art";
 import type { LuxeKey } from "./luxe/catalog";
+import type { AutoFlexKey, AutoFlexOptions } from "./auto-flex/catalog";
 
 export type TemplateKey =
+  | AutoFlexKey
   | LuxeKey
   | "MINANGKABAU" | "JAVANESE" | "SUNDANESE" | "BETAWI" | "BALINESE" | "BUGIS"
   | "MINANG" | "BOTANICAL" | "NOIR" | "MINIMAL" | "ROYAL" | "GARDEN"
@@ -18,6 +20,7 @@ export type Palette = {
 };
 
 export type Design = {
+  autoFlex?: AutoFlexOptions;
   palette: Palette;
   fonts: { display: string; body: string; script: string };
   radius: "none" | "soft" | "round";

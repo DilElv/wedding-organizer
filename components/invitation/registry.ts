@@ -206,3 +206,7 @@ for (const type of ["cover", "couple", "intro", "event", "story", "gallery"] as 
 }
 
 export const isSectionType = (value: unknown): value is SectionType => typeof value === "string" && value in SECTION_DEFS;
+
+for (const type of ["cover", "intro", "quote", "couple", "countdown", "event", "livestream", "gallery", "gift", "finale"] as const) {
+  SECTION_DEFS[type].variants.push({ value: "autoflex", label: "Auto-Flex", hint: "Tata letak mengalir otomatis mengikuti data form" });
+}

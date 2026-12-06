@@ -12,17 +12,18 @@ import { PRESETS } from "@/components/invitation/presets";
 import type { TemplateKey } from "@/components/invitation/design";
 import { StudioInvitation } from "@/components/studio/invitation";
 import { sanitizeDoc } from "@/lib/canvas/schema";
+import { autoFlexOptions, isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const event = await prisma.event.findUnique({ where: { slug }, select: { title: true, groomName: true, brideName: true, coverImage: true, eventDate: true } });
+  const event = await prisma.event.findUnique({ where: { slug }, select: { title: true, groomName: true, brideName: true, coverImage: true, eventDate: true, template: true, design: true } });
   if (!event) return { title: "Undangan tidak ditemukan" };
   return {
     title: `${event.groomName} & ${event.brideName} — Undangan Pernikahan`,
     description: `Undangan pernikahan ${event.groomName} & ${event.brideName}. Kami menantikan kehadiran dan doa restu Anda.`,
-    openGraph: { title: `${event.groomName} & ${event.brideName}`, images: event.coverImage ? [event.coverImage] : undefined },
+    openGraph: { title: `${event.groomName} & ${event.brideName}`, images: event.coverImage && (!isAutoFlexKey(event.template) || autoFlexOptions((event.design as Record<string, unknown> | null)?.autoFlex).photoMode === "with") ? [event.coverImage] : undefined },
   };
 }
 
@@ -53,5 +54,5 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
   if (!event.isPublished) return <InvitationClosed event={{ ...event, eventDate: event.eventDate.toISOString() }} reason="unpublished" />;
   if (event.activeUntil && event.activeUntil.getTime() < Date.now()) return <InvitationClosed event={{ ...event, eventDate: event.eventDate.toISOString() }} reason="expired" />;
   if (event.canvas) return <><StudioInvitation doc={sanitizeDoc(event.canvas)} event={toInvitationEvent(event)} guestName={String((await searchParams).to ?? "").slice(0, 80) || undefined} /><Track /></>;
-  return <><Invitation event={toInvitationEvent(event)} /><Track /></>;
+  return <><Invitation event={toInvitationEvent(event)} guestName={String((await searchParams).to ?? "").slice(0, 100) || undefined} /><Track /></>;
 }

@@ -8,6 +8,8 @@ import { SectionView, type Ctx } from "./sections";
 import { SECTION_DEFS } from "./registry";
 import type { InvitationEvent, InvitationGuest } from "./types";
 import { orderSections } from "@/lib/invitation-order";
+import { isAutoFlexKey } from "./auto-flex/catalog";
+import { AutoFlexInvitation } from "./auto-flex/invitation";
 
 type EditorMessage =
   | { source: "javiera-editor"; type: "update"; template: string; design: unknown; sections: unknown }
@@ -30,7 +32,11 @@ const NAV: { type: SectionData["type"]; grouped?: boolean; label: string; icon: 
   { type: "rsvp", grouped: true, label: "RSVP", icon: Send }, { type: "wishes", grouped: true, label: "Ucapan", icon: MessageCircleHeart },
 ];
 
-export function Invitation({ event: initialEvent, guest, preview = false }: { event: InvitationEvent; guest?: InvitationGuest | null; preview?: boolean }) {
+export function Invitation(props: { event: InvitationEvent; guest?: InvitationGuest | null; guestName?: string; preview?: boolean; initiallyOpen?: boolean }) {
+  return isAutoFlexKey(props.event.template) ? <AutoFlexInvitation {...props}/> : <LegacyInvitation {...props}/>;
+}
+
+function LegacyInvitation({ event: initialEvent, guest, preview = false }: { event: InvitationEvent; guest?: InvitationGuest | null; preview?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const [event, setEvent] = useState<InvitationEvent>(initialEvent);
   const [design, setDesign] = useState<Design>(initialEvent.design);

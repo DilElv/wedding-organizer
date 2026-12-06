@@ -9,6 +9,8 @@ import { parseLocalDateTime } from "@/lib/datetime";
 import { Prisma } from "@prisma/client";
 import { PRESETS, standardSectionsFor } from "@/components/invitation/presets";
 import type { TemplateKey } from "@/components/invitation/design";
+import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
+import { saveAutoFlexInvitation } from "./auto-flex-actions";
 
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -55,6 +57,15 @@ export async function createEvent(form: FormData) {
 
 /** Build and publish a complete, six-section invitation directly from the template form. */
 export async function createReadyInvitation(form: FormData): Promise<{ ok: boolean; eventId?: string; message?: string }> {
+  if (isAutoFlexKey(String(form.get("template") || ""))) {
+    // The legacy wizard shares creation validation with the Form-to-Live engine.
+    const next = new FormData();
+    for (const [key, value] of form.entries()) next.append(key, value);
+    next.set("groomName", String(form.get("groom") || "")); next.set("brideName", String(form.get("bride") || ""));
+    next.set("eventDate", String(form.get("date") || "")); next.set("timezone", "Asia/Jakarta"); next.set("photoMode", "with");
+    next.set("coverNote", String(form.get("greetingText") || ""));
+    return saveAutoFlexInvitation(next);
+  }
   try {
     const user = await admin();
     const rawGroom = String(form.get("groom") || "").trim();

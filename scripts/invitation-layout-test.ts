@@ -11,6 +11,8 @@ import { standardSectionsFor } from "../components/invitation/presets";
 import type { SectionData } from "../components/invitation/design";
 import { orderSections } from "../lib/invitation-order";
 import { contrastRatio, invitationTime, parentDescription } from "../lib/invitation-text";
+import { isAutoFlexKey } from "../components/invitation/auto-flex/catalog";
+import { AUTO_FLEX_FLOW } from "../components/invitation/auto-flex/engine";
 
 const vars: TextVars = {
   pria: "Muhammad Daffa Abdurrahman Pratama Kusumawardhana", wanita: "Luffia Annisa Putri Maharani Kusumawardhani",
@@ -65,6 +67,10 @@ for (const example of [...EXAMPLES, { id: "starter", build: starterDoc }]) {
   console.log(`${example.id}: ${doc.pages.length} pages; layout, safe zones, growth, flow and character budgets pass`);
 }
 for (const preset of Object.values(PRESETS)) {
+  if (isAutoFlexKey(preset.key)) {
+    assert.deepEqual(preset.sections.map(s => s.type), [...AUTO_FLEX_FLOW], `${preset.key}: ten-section Auto-Flex flow`);
+    continue;
+  }
   const types = orderSections(preset.sections).map(s => s.type);
   assert.deepEqual(types, ["cover", "intro", "countdown", "event", "location", "finale"], `${preset.key}: standard six-section flow`);
   for (const [a, b] of [["cover", "greeting"], ["greeting", "couple"], ["couple", "countdown"], ["countdown", "event"], ["event", "location"], ["location", "rsvp"]]) {

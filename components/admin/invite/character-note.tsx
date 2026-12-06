@@ -16,11 +16,11 @@ export function CharacterNote({ value, ideal, id }: { value: string; ideal: numb
 export function GuidedInput({ ideal, ...props }: InputHTMLAttributes<HTMLInputElement> & { ideal: number }) {
   const [value, setValue] = useState(String(props.defaultValue ?? ""));
   const note = useId();
-  return <><input {...props} aria-describedby={note} onChange={e => { setValue(e.target.value); props.onChange?.(e); }} /><CharacterNote id={note} value={value} ideal={ideal} /></>;
+  return <><input {...props} aria-describedby={note} onChange={e => { setValue(e.target.value); props.onChange?.(e); }} /><CharacterNote id={note} value={String(props.value ?? value)} ideal={ideal} /></>;
 }
 
 export function GuidedTextarea({ ideal, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { ideal: number }) {
   const [value, setValue] = useState(String(props.defaultValue ?? ""));
   const note = useId();
-  return <><textarea {...props} aria-describedby={note} onChange={e => { setValue(e.target.value); props.onChange?.(e); }} /><CharacterNote id={note} value={value} ideal={ideal} /></>;
+  return <><textarea {...props} aria-describedby={note} onChange={e => { setValue(e.target.value); props.onChange?.(e); }} /><CharacterNote id={note} value={String(props.value ?? value)} ideal={ideal} /></>;
 }

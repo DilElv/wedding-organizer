@@ -2,6 +2,7 @@ import { DEFAULT_STYLE, FONTS, HEX, isUrl, type Design, type Palette, type Secti
 import { PRESETS, standardSectionsFor } from "./presets";
 import { ART_PACKS } from "./art";
 import { SECTION_DEFS, isSectionType } from "./registry";
+import { autoFlexOptions, isAutoFlexKey } from "./auto-flex/catalog";
 
 const FONT_SET = new Set(FONTS.map((font) => font.family));
 const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(value as T) ? (value as T) : fallback);
@@ -41,6 +42,7 @@ export function resolveDesign(template: string, raw: unknown): Design {
   for (const key of Object.keys(merged) as (keyof Palette)[]) if (typeof palette[key] === "string" && HEX.test(palette[key] as string)) merged[key] = palette[key] as string;
   const font = (value: unknown, fallback: string) => (typeof value === "string" && FONT_SET.has(value) ? value : fallback);
   return {
+    ...(isAutoFlexKey(template) ? { autoFlex: autoFlexOptions(input.autoFlex) } : {}),
     palette: merged,
     fonts: { display: font(fonts.display, base.fonts.display), body: font(fonts.body, base.fonts.body), script: font(fonts.script, base.fonts.script) },
     radius: pick(input.radius, ["none", "soft", "round"], base.radius),

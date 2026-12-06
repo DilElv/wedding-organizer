@@ -53,7 +53,7 @@ export default async function EventLayout({ children, params }: { children: Reac
             </RowAction>
           )}
           <Link href={`/invite/${event.slug}`} target="_blank" className="btn-secondary"><ExternalLink size={16} aria-hidden /> Lihat undangan</Link>
-          {admin && <Link href={`/events/${event.id}/undangan`} className="btn-secondary"><Palette size={16} aria-hidden /> Customize di Canvas Editor</Link>}
+          {admin && <Link href={`/events/${event.id}/undangan?mode=canvas`} className="btn-secondary"><Palette size={16} aria-hidden /> Edit di Canvas Editor</Link>}
           <CopyButton value={`${base}/invite/${event.slug}`} label="Salin link" className="btn-secondary" />
         </div>
       </div>

@@ -3,6 +3,8 @@ import { requireSession } from "@/lib/access";
 import { PRESETS, TEMPLATE_KEYS } from "@/components/invitation/presets";
 import { googleFontsHref } from "@/components/invitation/design";
 import { TemplateWizard, type TemplateCardInfo } from "@/components/admin/invite/template-wizard";
+import { AutoFlexForm } from "@/components/admin/invite/auto-flex-form";
+import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +25,12 @@ function categoryFor(key: string, tags: string[]) {
   return "Wedding Nusantara";
 }
 
-export default async function NewInvitationPage() {
+export default async function NewInvitationPage({ searchParams }: { searchParams: Promise<{ catalog?: string }> }) {
   const user = await requireSession();
   if (user.role !== "ADMIN") redirect("/events");
+  if ((await searchParams).catalog !== "legacy") return <AutoFlexForm/>;
 
-  const templates: TemplateCardInfo[] = TEMPLATE_KEYS.map((key) => {
+  const templates: TemplateCardInfo[] = TEMPLATE_KEYS.filter((key) => !isAutoFlexKey(key)).map((key) => {
     const preset = PRESETS[key];
     return {
       key,

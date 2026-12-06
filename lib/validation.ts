@@ -25,6 +25,7 @@ export const checkinSchema = z.object({
 }).refine((value) => Boolean(value.token || value.guestId || value.walkIn), { message: "Data check-in tidak lengkap." });
 
 export const templateSchema = z.enum([
+  "BLUSH_BLOSSOM", "ROMANTIC_01", "SUNFLOWER_GRACE", "ISLAMIC_NABAWI",
   "ROYAL_JAVANESE", "FLORAL_ROMANCE", "MINIMALIST_LUXE", "EDITORIAL_CINEMATIC", "GARDEN_ROMANCE", "ISLAMIC_NUSANTARA",
   "MINANGKABAU", "JAVANESE", "SUNDANESE", "BETAWI", "BALINESE", "BUGIS", "MINANG", "BOTANICAL", "NOIR", "MINIMAL",
   "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO",

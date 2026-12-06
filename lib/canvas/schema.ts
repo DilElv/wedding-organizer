@@ -107,7 +107,7 @@ export type Theme = {
   ink: string; muted: string; accent: string; bg: string; surface: string; btn: string; onBtn: string;
 };
 
-export type Doc = { v: 1; theme: Theme; pages: Page[]; opening?: Opening };
+export type Doc = { v: 1; theme: Theme; pages: Page[]; opening?: Opening; pageOrder?: "manual" };
 
 export const DEFAULT_THEME: Theme = {
   display: "Cormorant Garamond", body: "Mulish", script: "Pinyon Script",
@@ -272,7 +272,7 @@ export function sanitizeDoc(input: unknown): Doc {
       ...(pg.layerOrder === "manual" ? { layerOrder: "manual" as const } : {}) };
   });
   if (!pages.length) pages.push({ id: newId(), h: BASE_H, bg: { kind: "color", color: theme.bg }, els: [] });
-  return { v: 1, theme, pages, opening: sanitizeOpening(d.opening) };
+  return { v: 1, theme, pages, opening: sanitizeOpening(d.opening), ...(d.pageOrder === "manual" ? { pageOrder: "manual" as const } : {}) };
 }
 
 /** Isi teks dinamis: {pria}, {wanita}, {tanggal}, {tamu}, {lokasi} diganti data acara saat ditampilkan. */

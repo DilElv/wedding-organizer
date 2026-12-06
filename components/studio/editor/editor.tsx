@@ -77,7 +77,7 @@ function buildEl(payload: DropPayload, x: number, y: number, theme: Theme): El |
 
 export function StudioEditor({ eventId, slug, initial, published, event: initialEvent, photos: initialPhotos, data }: Props) {
   const [event, setEvent] = useState(initialEvent);
-  const startDoc = useMemo(() => { const value = initial ?? starterDoc(); return { ...value, pages: orderPages(value.pages) }; }, [initial]);
+  const startDoc = useMemo(() => { const value = initial ?? starterDoc(); return { ...value, pages: value.pageOrder === "manual" ? value.pages : orderPages(value.pages) }; }, [initial]);
   const { doc, set, live, commit, undo, redo, canUndo, canRedo } = useHistory<Doc>(startDoc);
   const [pageId, setPageId] = useState(startDoc.pages[0]?.id ?? "");
   const [sel, setSel] = useState<string[]>([]);
@@ -284,7 +284,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   const applyDesign = (raw: unknown, name: string) => {
     if (!window.confirm(`Ganti desain sekarang dengan "${name}"? Bisa dibatalkan dengan Undo (Ctrl+Z).`)) return;
     const next = sanitizeDoc(JSON.parse(JSON.stringify(raw)));
-    next.pages = orderPages(next.pages);
+    if (next.pageOrder !== "manual") next.pages = orderPages(next.pages);
     set(next); setPageId(next.pages[0].id); setSel([]);
     toast.success(`Desain "${name}" dipakai. Ubah teks, warna, dan foto sesuai acara.`);
   };

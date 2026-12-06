@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { AUTO_FLEX_KEYS, autoFlexOptions } from "../components/invitation/auto-flex/catalog";
+import { AUTO_FLEX_FLOW, autoFlexModel, countdownParts } from "../components/invitation/auto-flex/engine";
+import { PRESETS, standardSectionsFor } from "../components/invitation/presets";
+import { resolveDesign, resolveSections, sanitizeSections, switchTemplate } from "../components/invitation/resolve";
+import { parseAutoFlexForm } from "../lib/auto-flex-form";
+import { contrastRatio } from "../lib/invitation-text";
+import { autoFlexCanvas } from "../lib/canvas/auto-flex";
+import { layoutPage, isContent, CONTENT_GAP } from "../lib/canvas/layout";
+import { auditEvent } from "./fixtures/invitation";
+
+assert.equal(AUTO_FLEX_KEYS.length, 4, "Only phase-one themes are advertised as ready");
+for (const key of AUTO_FLEX_KEYS) {
+  const event = auditEvent(key, true);
+  event.design = { ...event.design, autoFlex: { ...autoFlexOptions(), photoMode: "without", groomNickname: "Muhammad Daffa Pratama", brideNickname: "Luffia Annisa Rahmawati", giftAddress: "Jalan Contoh No. 8" } };
+  const before = JSON.stringify(event);
+  assert.deepEqual(PRESETS[key].sections.map(s => s.type), [...AUTO_FLEX_FLOW]);
+  assert.deepEqual(standardSectionsFor(key).map(s => s.type), [...AUTO_FLEX_FLOW]);
+  const sections = sanitizeSections(event.sections);
+  assert.ok(sections.every(s => s.variant === "autoflex"));
+  assert.deepEqual(resolveSections(key, sections.map(s => ({ ...s, isVisible: s.visible }))).map(s => s.type), [...AUTO_FLEX_FLOW]);
+  assert.deepEqual(switchTemplate(key, sections).map(s => s.type), [...AUTO_FLEX_FLOW]);
+  const design = resolveDesign(key, JSON.parse(JSON.stringify(event.design)));
+  assert.equal(design.autoFlex?.photoMode, "without");
+  assert.equal(design.autoFlex?.giftAddress, "Jalan Contoh No. 8");
+  assert.ok(contrastRatio(design.palette.ink, design.palette.surface) >= 4.5, "Guest card WCAG AA");
+  assert.ok(contrastRatio(design.palette.onBtn, design.palette.btn) >= 4.5, "Button WCAG AA");
+  const model = autoFlexModel(event);
+  assert.equal(model.cover, null); assert.deepEqual(model.gallery, []);
+  assert.equal(model.people[0].name, event.groomName);
+  assert.equal(model.people[0].nickname, "Muhammad Daffa Pratama");
+  assert.ok(!model.people[0].parents.includes("Putra dari Putra"));
+  const photoModel = autoFlexModel({ ...event, design: { ...design, autoFlex: { ...design.autoFlex!, photoMode: "with" } } });
+  assert.equal(photoModel.cover, event.coverImage); assert.equal(photoModel.gallery.length, 4);
+  const doc = autoFlexCanvas(event);
+  assert.equal(doc.pages.length, 10);
+  assert.equal(doc.pageOrder, "manual", "Advanced fork preserves semantic ten-section order");
+  const mapPages = doc.pages.flatMap((p, index) => p.els.some(e => e.type === "widget" && e.props.widget === "map") ? [index] : []);
+  assert.deepEqual(mapPages, [5]);
+  assert.ok(!doc.pages.flatMap(p => p.els).some(e => e.type === "image"), "No-photo canvas has no image slots");
+  for (const page of doc.pages) {
+    const content = layoutPage(page, { pria: event.groomName, wanita: event.brideName, ortu_pria: event.groomParents || "", ortu_wanita: event.brideParents || "", hari: "Minggu", tanggal: "6 Juni 2027", jam: "08.00", tamu: "Bapak Nama Tamu Panjang dan Keluarga", lokasi: event.venue, alamat: event.address }).els.filter(isContent).sort((a,b) => a.y - b.y);
+    for (const [i, a] of content.entries()) for (const b of content.slice(i + 1)) {
+      if (a.x >= b.x + b.w || b.x >= a.x + a.w) continue;
+      assert.ok(b.y >= a.y + a.h + CONTENT_GAP - .01, `${key}: canvas content must flow without overlap`);
+    }
+  }
+  assert.equal(JSON.stringify(event), before, "Conversion never mutates public source");
+  console.log(`${key}: ten sections, photo modes, long names, contrast, serialization, canvas fork and map placement PASS`);
+}
+assert.deepEqual(countdownParts("2027-01-02T01:01:01Z", Date.parse("2027-01-01T00:00:00Z")), [1,1,1,1]);
+assert.deepEqual(countdownParts("2020-01-01T00:00:00Z", Date.now()), [0,0,0,0]);
+assert.deepEqual(countdownParts("invalid", Date.now()), [0,0,0,0]);
+assert.equal(autoFlexOptions({ groomInstagram: "javascript:alert(1)", photoMode: "invalid" }).groomInstagram, "");
+const form = new FormData();
+for (const [k,v] of Object.entries({ template: "BLUSH_BLOSSOM", groomName: "Muhammad Daffa Pratama", brideName: "Luffia Annisa Rahmawati", eventDate: "2027-06-06T08:00", timezone: "Asia/Jakarta", venue: "Masjid", address: "Jalan Contoh", photoMode: "without" })) form.set(k,v);
+assert.equal(parseAutoFlexForm(form).groomName, "Muhammad Daffa Pratama");
+form.set("accounts", JSON.stringify([{ kind: "BANK", provider: "BCA", accountNumber: "", holder: "Daffa" }]));
+assert.throws(() => parseAutoFlexForm(form));
+form.set("accounts", "[]"); form.set("liveStreamUrl", "javascript:alert(1)"); assert.throws(() => parseAutoFlexForm(form));
+console.log("PASS: form validation, incomplete accounts, safe links, expired countdown, four reference themes.");

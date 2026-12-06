@@ -3,6 +3,9 @@ import { SECTION_DEFS } from "./registry";
 import { LUXE_PRESETS } from "./luxe/presets";
 import { LUXE_KEYS } from "./luxe/catalog";
 import { orderSections } from "@/lib/invitation-order";
+import { AUTO_FLEX_KEYS, isAutoFlexKey } from "./auto-flex/catalog";
+import { AUTO_FLEX_THEMES } from "./auto-flex/themes";
+import { autoFlexSections } from "./auto-flex/engine";
 
 export type Preset = {
   key: TemplateKey;
@@ -26,6 +29,10 @@ const deep: Partial<SectionStyle> = { bg: "deep" };
 const surface: Partial<SectionStyle> = { bg: "surface" };
 
 export const PRESETS: Record<TemplateKey, Preset> = {
+  BLUSH_BLOSSOM: { ...AUTO_FLEX_THEMES.BLUSH_BLOSSOM, sections: autoFlexSections() },
+  ROMANTIC_01: { ...AUTO_FLEX_THEMES.ROMANTIC_01, sections: autoFlexSections() },
+  SUNFLOWER_GRACE: { ...AUTO_FLEX_THEMES.SUNFLOWER_GRACE, sections: autoFlexSections() },
+  ISLAMIC_NABAWI: { ...AUTO_FLEX_THEMES.ISLAMIC_NABAWI, sections: autoFlexSections() },
   ...LUXE_PRESETS,
   MINANGKABAU: {
     key: "MINANGKABAU", label: "Minangkabau Royal Heritage", mood: "Marun, emas antik, dan gading dengan gonjong Rumah Gadang serta songket yang tenang.", tags: ["Gonjong", "Songket", "Marun dan emas"],
@@ -241,7 +248,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
 };
 
 export const CULTURAL_KEYS: TemplateKey[] = ["MINANGKABAU", "JAVANESE", "SUNDANESE", "BETAWI", "BALINESE", "BUGIS"];
-export const TEMPLATE_KEYS = [...LUXE_KEYS, ...CULTURAL_KEYS, "MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO"] as TemplateKey[];
+export const TEMPLATE_KEYS = [...AUTO_FLEX_KEYS, ...LUXE_KEYS, ...CULTURAL_KEYS, "MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO"] as TemplateKey[];
 export const isCulturalTemplate = (key: string): boolean => CULTURAL_KEYS.includes(key as TemplateKey);
 export const templateLabels = Object.fromEntries(TEMPLATE_KEYS.map((key) => [key, PRESETS[key].label])) as Record<TemplateKey, string>;
 
@@ -250,6 +257,7 @@ const SOURCE_SECTIONS = Object.fromEntries(Object.entries(PRESETS).map(([key, pr
 
 /** Convert every built-in visual preset into the same six user-facing sections. */
 export function standardSectionsFor(template: TemplateKey, current?: readonly SectionSeed[]): SectionSeed[] {
+  if (isAutoFlexKey(template)) return autoFlexSections(current);
   const base = SOURCE_SECTIONS[template];
   const saved = current ?? [];
   const at = (list: readonly SectionSeed[], type: SectionType) => list.find((section) => section.type === type);

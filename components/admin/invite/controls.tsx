@@ -20,11 +20,12 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 export function TextInput({ value, onChange, placeholder, max, ideal, label, multiline = false, rows = 3 }: { value: string; onChange: (value: string) => void; placeholder?: string; max?: number; ideal?: number; label?: string; multiline?: boolean; rows?: number }) {
   const cls = "field";
   const note = useId();
-  const a11y = { "aria-label": label ?? placeholder, "aria-describedby": ideal ? note : undefined };
+  const budget = ideal ?? Math.min(max ?? 160, multiline ? 200 : 60);
+  const a11y = { "aria-label": label ?? placeholder, "aria-describedby": note };
   return <>{multiline
     ? <textarea {...a11y} className={`${cls} min-h-24`} rows={rows} value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     : <input {...a11y} className={cls} value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
-    {ideal && <CharacterNote id={note} value={value} ideal={ideal} />}</>;
+    <CharacterNote id={note} value={value} ideal={budget} /></>;
 }
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (value: T) => void; options: { value: T; label: string }[]; label: string }) {
