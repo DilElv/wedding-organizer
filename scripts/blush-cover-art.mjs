@@ -84,15 +84,15 @@ async function tintTree(id, box, color, clip) {
   const pixels = Buffer.alloc(box.width * box.height * 4);
   for (let p = 0; p < source.length; p++) {
     // This retains fine engraved hatching as partial alpha rather than a solid silhouette.
-    const ink = clamp((244 - source[p]) / 158);
+    const ink = clamp((247 - source[p]) / 158);
     const y = Math.floor(p / box.width);
     const fade = clamp((box.height - y) / 135);
-    const alpha = Math.pow(ink, 1.35) * mask[p * 4 + 3] / 255 * fade * fade * (3 - 2 * fade);
+    const alpha = Math.pow(ink, 1.03) * mask[p * 4 + 3] / 255 * fade * fade * (3 - 2 * fade);
     // Preserve engraved tonal structure as pigment as well as alpha. Near foliage
     // has a shaded underside instead of one uniform pink transparency.
-    pixels[p * 4] = color[0] - ink * 24; pixels[p * 4 + 1] = color[1] - ink * 28; pixels[p * 4 + 2] = color[2] - ink * 19; pixels[p * 4 + 3] = Math.round(alpha * 255);
+    pixels[p * 4] = color[0] - ink * 32; pixels[p * 4 + 1] = color[1] - ink * 35; pixels[p * 4 + 2] = color[2] - ink * 23; pixels[p * 4 + 3] = Math.round(alpha * 255);
   }
-  return sharp(pixels, { raw: { width: box.width, height: box.height, channels: 4 } }).png().toBuffer();
+  return sharp(pixels, { raw: { width: box.width, height: box.height, channels: 4 } }).sharpen({ sigma: .65, m1: .4, m2: 1.2 }).png().toBuffer();
 }
 
 async function placement(input, x, y, width, angle = 0, flip = false, opacity = 1) {
@@ -127,7 +127,7 @@ async function articulateTrees(tree) {
     branches.push(await sharp(data,{raw:{width:info.width,height:info.height,channels:4}}).png().toBuffer());
   }
   for(const [side,x,y,width,angle,flip] of [["left",-10,512,570,-16,false],["right",850,559,594,14,true]]){
-    for(let group=0;group<4;group++)await blank().composite([await placement(branches[group],x,y,width,angle,flip,.76)]).webp({quality:90,alphaQuality:100}).toFile(`${output}/tree-${side}-${["base","bough","crown","tips"][group]}.webp`);
+    for(let group=0;group<4;group++)await blank().composite([await placement(branches[group],x,y,width,angle,flip,.94)]).webp({quality:93,alphaQuality:100}).toFile(`${output}/tree-${side}-${["base","bough","crown","tips"][group]}.webp`);
     const companion=side==="left"?[[-48,936,450,-8,true,.43],[46,1192,305,-12,false,.24]]:[[884,960,458,4,false,.45],[791,1185,310,17,true,.24]];
     await blank().composite(await Promise.all(companion.map(args=>placement(tree,...args)))).webp({quality:88,alphaQuality:100}).toFile(`${output}/tree-${side}-understory.webp`);
   }
@@ -143,7 +143,7 @@ if (process.argv.includes("--build")) {
   const foliage = await cutout("foliacea", { left: 99, top: 478, width: 605, height: 550 });
   const roseleaf = await cutout("foliacea", { left: 99, top: 478, width: 605, height: 550 }, { kind: "roseleaf" });
   const bud = await cutout("foliacea", { left: 495, top: 28, width: 150, height: 140 });
-  const tree = await tintTree("oak", { left: 77, top: 52, width: 671, height: 450 }, [212, 151, 180], "M0 307L20 247L48 224L72 187L111 178L124 143L169 121L214 122L230 67L261 55L270 5L309 0L324 33L356 34L382 64L427 62L443 103L481 113L488 143L532 145L535 182L580 205L587 241L641 253L665 300L640 323L651 369L604 406L540 423L470 450L104 450L51 412L9 398Z");
+  const tree = await tintTree("oak", { left: 77, top: 52, width: 671, height: 450 }, [195, 126, 158], "M0 307L20 247L48 224L72 187L111 178L124 143L169 121L214 122L230 67L261 55L270 5L309 0L324 33L356 34L382 64L427 62L443 103L481 113L488 143L532 145L535 182L580 205L587 241L641 253L665 300L640 323L651 369L604 406L540 423L470 450L104 450L51 412L9 398Z");
   for (const [name, buffer] of Object.entries({ rose, shell, ivory, wild, foliage, bud, tree })) await sharp(buffer).webp({ quality: 90, alphaQuality: 100 }).toFile(`${review}/${name}.webp`);
 
   // Pale distant trees shrink toward the vanishing point; each near tree remains independent.

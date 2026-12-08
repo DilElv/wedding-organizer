@@ -4,7 +4,7 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { useReveal } from "../../kit/use-reveal";
 import styles from "./theme.module.css";
 
-export type BlushRevealVariant = "rise" | "clip" | "scale";
+export type BlushRevealVariant = "rise" | "clip" | "scale" | "left" | "right" | "unfold";
 
 /** Blush-only reveal variants. The shared section shell keeps its single
  *  IntersectionObserver; this adds a second one only for a specific ornament. */

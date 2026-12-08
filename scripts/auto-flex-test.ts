@@ -71,7 +71,7 @@ for (const { key, folder, parts } of v2Themes) {
   const layout = readFileSync(`components/invitation/auto-flex/themes/${folder}/layout.tsx`, "utf8");
   const cover = key === "BLUSH_BLOSSOM" ? readFileSync("components/invitation/auto-flex/themes/blush/cover.tsx", "utf8") : "";
   const shellSource = cover + layout;
-  assert.deepEqual([...shellSource.matchAll(/<SectionShell type="([a-z]+)"/g)].map(match => match[1]), [...AUTO_FLEX_FLOW], `${key}: semantic data mapping remains intact`);
+  assert.deepEqual([...shellSource.matchAll(/<(?:SectionShell|BlushSection) type="([a-z]+)"/g)].map(match => match[1]), [...AUTO_FLEX_FLOW], `${key}: semantic data mapping remains intact`);
   for (const part of parts) assert.ok(shellSource.includes(`data-af-part="${part}"`) || shellSource.includes(`part="${part}"`), `${key} includes ${part}`);
   assert.ok(layout.indexOf('<MapBlock event=') > layout.indexOf('data-af-part="event-cards"'), `${key}: Map remains below the two event cards`);
   assert.ok(!/style=\{\{[^}]*position/.test(layout), `${key}: no inline absolutely positioned text`);
@@ -91,3 +91,11 @@ assert.ok(blushCss.includes(".motion.opened .copy > * { animation: none; }"), "B
 assert.ok(blushLayout.includes("function BlushIntro("), "Blush parallax mounts with its intro");
 assert.ok(blushLayout.includes("focus({ preventScroll: true })"), "Blush opening transfers keyboard focus without a second scroll");
 console.log("PASS: Blush, Romantic, Sunflower and Nabawi v2 compositions, semantic parts, Maps placement, persisted motion settings.");
+
+const thumbnail = readFileSync("components/invitation/auto-flex/themes/blush/thumbnail.tsx", "utf8");
+assert.ok(thumbnail.includes('data-blush-thumbnail="living-garden-2"'), "Thumbnail identifies the actual current artwork");
+assert.ok(!thumbnail.includes('preserveAspectRatio="none"'), "Landscape thumbnail never stretches portrait artwork");
+assert.ok(!blushLayout.includes("setTimeout"), "The Blush layout does not race the shell opening timer");
+const parallax = readFileSync("components/invitation/auto-flex/kit/use-parallax.ts", "utf8");
+assert.ok(parallax.includes("invitationScrollRoot(element)"), "Parallax uses the preview's actual scroll container");
+console.log("PASS: Blush current thumbnail, proportional art, single opening clock and dialog scroll root.");

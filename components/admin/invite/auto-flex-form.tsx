@@ -35,7 +35,7 @@ function PreviewDialog({ event, onClose }: { event: InvitationEvent; onClose: ()
     document.body.style.overflow = "hidden";
     return () => { element?.close(); document.body.style.overflow = overflow; };
   }, []);
-  return <dialog ref={dialog} onClose={onClose} aria-label="Pratinjau undangan" className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none overflow-y-auto border-0 bg-slate-900/95 p-3 text-slate-800 backdrop:bg-slate-900/80"><button type="button" onClick={onClose} className="sticky top-2 z-[110] ml-auto block rounded-full bg-white px-5 py-3 text-sm font-bold">Tutup Pratinjau ×</button><div className="mx-auto mt-3 max-w-[430px]"><AutoFlexInvitation event={event} preview/></div></dialog>;
+  return <dialog ref={dialog} data-invitation-scroll onClose={onClose} aria-label="Pratinjau undangan" className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none overflow-y-auto border-0 bg-slate-900/95 p-3 text-slate-800 backdrop:bg-slate-900/80"><button type="button" onClick={onClose} className="sticky top-2 z-[110] ml-auto block rounded-full bg-white px-5 py-3 text-sm font-bold">Tutup Pratinjau ×</button><div className="mx-auto mt-3 max-w-[430px]"><AutoFlexInvitation event={event} preview/></div></dialog>;
 }
 
 export function AutoFlexForm({ event, eventId, hasCanvas = false }: { event?: InvitationEvent; eventId?: string; hasCanvas?: boolean }) {

@@ -53,7 +53,7 @@
 .sway { transform-origin: var(--stem-pivot, 50% 100%); }
 
 .distant { opacity: 1; filter: saturate(1.16) contrast(1.06); }
-.trees { filter: saturate(1.14) contrast(1.05); }
+.trees { filter: saturate(1.08) contrast(1.03); }
 .distant .layer, .trees .layer { mix-blend-mode: multiply; }
 .arch { filter: drop-shadow(1px 2px 1px #8a48551c); }
 .lower .layer { top: auto; bottom: var(--art-bottom, 0); }
@@ -153,15 +153,15 @@
 }
 .motion[data-opening=true] .copy > * { animation: none; }
 .cover:has(.art[data-running=false]) .copy > * { animation-play-state: paused; }
-.motion.opened :is(.layer, .sway, .light), .motion.opened .copy > * { animation: none; }
+.motion.opened .layer, .motion.opened .copy > * { animation: none; }
 .motion.opened:not([data-opening=true]) .copy { opacity: 1; transform: none; }
 /* Satin panels sit above the garden but behind the cover copy, so the closing
    sequence never hides the button or steals a click. */
-.curtain { position: absolute; inset: 0; z-index: 1; display: flex; overflow: hidden; pointer-events: none; filter: drop-shadow(0 6px 8px #7f405730); }
-.panel { position: relative; width: 50%; height: 100%; overflow: hidden; will-change: transform; background: linear-gradient(100deg, #a96f88, #f2cfdd 14%, #ba819b 28%, #f7dfeb 45%, #c38ba3 60%, #f3d2e0 80%, #bd819b); }
-.panel[data-side=left] { transform-origin: left center; }
-.panel[data-side=right] { transform-origin: right center; }
-.fold { position: absolute; top: -2%; bottom: -2%; left: calc(var(--fold) * 25%); width: 25.5%; background: linear-gradient(90deg, #9c617b, #f7dfeb 16%, #c38ba3 36%, #fff0f6 52%, #b97c97 72%, #f3d2e0); box-shadow: inset 0 0 22px #7f405730, inset 1px 0 0 #ffe8f0, inset -1px 0 0 #8f4f69; transform-origin: center; }
+.curtain { position: absolute; inset: 0; z-index: 1; display: flex; overflow: hidden; pointer-events: none; filter: drop-shadow(0 -3px 6px #7f405726); }
+.panel { position: relative; width: 50%; height: 100%; overflow: hidden; background: linear-gradient(100deg, #bb7b95, #f6dce5 14%, #cc93a9 28%, #fff0f3 45%, #d3a0b5 60%, #f5d7e2 80%, #c68ba4); }
+.panel[data-side=left] { transform-origin: left top; --pull: -1; clip-path: ellipse(125% 58% at 0 124%); }
+.panel[data-side=right] { transform-origin: right top; --pull: 1; clip-path: ellipse(125% 58% at 100% 124%); }
+.fold { position: absolute; top: -2%; bottom: -2%; left: calc(var(--fold) * 25%); width: 25.5%; background: linear-gradient(90deg, #b37491, #f9e2eb 16%, #cf99b0 36%, #fff3f6 52%, #c28aa4 72%, #f5d7e3); box-shadow: inset 0 0 22px #7f40571a, inset 1px 0 0 #ffe8f0, inset -1px 0 0 #8f4f6933; transform-origin: top center; }
 .panelEdge { position: absolute; top: 0; bottom: 0; width: 6px; background: linear-gradient(180deg, #8f4f69, #f3d2e0 45%, #8f4f69); opacity: .8; }
 .panel[data-side=left] .panelEdge { right: 0; }
 .panel[data-side=right] .panelEdge { left: 0; }
@@ -169,13 +169,10 @@
 .petalBurst { position: absolute; left: 50%; top: 52%; width: 0; height: 0; }
 .petalBurst i { position: absolute; width: 9px; height: 12px; margin: -6px 0 0 -4px; border-radius: 80% 15% 80% 15%; background: linear-gradient(135deg, #fbe3ea, #d98fae); opacity: 0; animation: petalBurst 1.35s cubic-bezier(.2,.7,.3,1) var(--bd) both; }
 
-.curtain[data-curtain-state=opening] .panel[data-side=left] { animation: panelOpenLeft var(--curtain-duration, 1.3s) cubic-bezier(.22,.61,.36,1) 180ms both; }
-.curtain[data-curtain-state=opening] .panel[data-side=right] { animation: panelOpenRight var(--curtain-duration, 1.3s) cubic-bezier(.22,.61,.36,1) 180ms both; }
-.curtain[data-curtain-state=opening] .fold { animation: foldOpen 230ms cubic-bezier(.22,.61,.36,1) both; animation-delay: calc(var(--fold) * 40ms); }
-.curtain[data-curtain-state=opening] .centerLight { animation: centerSweep 760ms ease-out 140ms both; }
-.curtain[data-curtain-state=closing] .panel[data-side=left] { animation: panelCloseLeft 680ms cubic-bezier(.22,.61,.36,1) both; }
-.curtain[data-curtain-state=closing] .panel[data-side=right] { animation: panelCloseRight 680ms cubic-bezier(.22,.61,.36,1) both; }
-.curtain[data-curtain-state=closing] .fold { animation: foldSettle 220ms cubic-bezier(.22,.61,.36,1) 680ms both; }
+.curtain[data-curtain-state=opening] .panel[data-side=left] { animation: panelOpenLeft var(--curtain-duration, 1.8s) cubic-bezier(.45,0,.2,1) both; }
+.curtain[data-curtain-state=opening] .panel[data-side=right] { animation: panelOpenRight var(--curtain-duration, 1.8s) cubic-bezier(.45,0,.2,1) both; }
+.curtain[data-curtain-state=opening] .fold { animation: foldOpen calc(var(--curtain-duration, 1.8s) * .72) cubic-bezier(.22,.61,.36,1) both; animation-delay: calc(var(--fold) * 45ms); }
+.curtain[data-curtain-state=opening] .centerLight { animation: centerSweep var(--curtain-duration, 1.8s) ease-out both; }
 .curtain[data-curtain-state=closed] .panel { transform: none; }
 .curtain[data-curtain-motion=false] :is(.fold, .panel, .centerLight, .petalBurst) { animation: none; }
 
@@ -200,30 +197,35 @@
 }
 @keyframes gardenOpen {
   0%, 15% { transform: none; }
-  48% { transform: translate3d(var(--exit-x), var(--exit-y), 0) scale(1.12); }
-  100% { transform: none; }
+  100% { transform: translate3d(var(--exit-x), var(--exit-y), 0) scale(1.08); }
 }
 @keyframes groveOpen {
   0%, 15% { transform: none; }
-  46% { transform: translate3d(var(--exit-x), 1.5%, 0) scale(1.045); }
-  100% { transform: none; }
+  100% { transform: translate3d(var(--exit-x), 1.5%, 0) scale(1.045); }
 }
-@keyframes horizonOpen { 0%, 24% { transform: none; } 65% { transform: scale(1.012) translateY(.6%); } 100% { transform: none; } }
+@keyframes horizonOpen { 0%, 24% { transform: none; } 100% { transform: scale(1.02) translateY(.6%); } }
 @keyframes gardenLight { 0%, 100% { opacity: .5; transform: rotate(-3deg); } 54% { opacity: .82; transform: rotate(4deg); } }
 @keyframes copyLeave {
-  0% { opacity: 1; transform: none; }
-  35%, 100% { opacity: 0; transform: translate3d(0, -34svh, 0); }
+  0%, 16% { opacity: 1; transform: none; }
+  48%, 100% { opacity: 0; transform: translate3d(0, -24px, 0); }
 }
-@keyframes panelOpenLeft { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-102%, 0, 0); } }
-@keyframes panelOpenRight { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(102%, 0, 0); } }
-@keyframes panelCloseLeft { from { transform: translate3d(-102%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
-@keyframes panelCloseRight { from { transform: translate3d(102%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes panelOpenLeft {
+  0% { clip-path: ellipse(125% 58% at 0 124%); transform: none; }
+  20% { clip-path: ellipse(200% 160% at 0 100%); transform: none; }
+  78% { opacity: 1; }
+  100% { clip-path: ellipse(200% 160% at 0 100%); transform: translate3d(-78%,-74%,0) rotate(-9deg) scale(.42,.66); opacity: 0; }
+}
+@keyframes panelOpenRight {
+  0% { clip-path: ellipse(125% 58% at 100% 124%); transform: none; }
+  20% { clip-path: ellipse(200% 160% at 100% 100%); transform: none; }
+  78% { opacity: 1; }
+  100% { clip-path: ellipse(200% 160% at 100% 100%); transform: translate3d(78%,-74%,0) rotate(9deg) scale(.42,.66); opacity: 0; }
+}
 @keyframes foldOpen {
   0% { transform: translate3d(0, 0, 0); }
-  45% { transform: translate3d(-7%, 1.2%, 0); }
-  100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(calc(var(--pull) * 9%), -2%, 0) skewX(calc(var(--pull) * 3deg)); }
+  100% { transform: translate3d(calc(var(--pull) * 18%), -5%, 0) scaleX(.78); }
 }
-@keyframes foldSettle { from { transform: translate3d(-5%, .8%, 0); } to { transform: none; } }
 @keyframes centerSweep {
   0% { opacity: 0; transform: translateX(-50%) scaleX(.2); }
   30% { opacity: .9; transform: translateX(-50%) scaleX(1); }
@@ -237,6 +239,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cover, .cover *, .cover *::before, .cover *::after { animation: none !important; transition: none !important; }
 }
+@media (max-width: 360px) { .cover { padding-top: 20svh; } }
 @media print {
   .cover { min-height: auto; padding-block: 12rem; }
   .cover * { animation: none !important; }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import curtainStyles from "./cover.module.css";
 
 /** Original vector drawings. No reference pixels, fonts, logos or external images. */
@@ -46,7 +46,7 @@ export function BlushDivider({ className }: { className?: string }) {
   return <svg viewBox="0 0 300 65" className={className} aria-hidden="true"><path d="M15 38Q84 5 149 36Q216 5 285 38M25 47Q89 23 149 43Q210 23 275 47" fill="none" stroke="#a9b599" strokeWidth="1.5"/><g transform="translate(150 32)"><Rose scale={.6}/><Rose x={-45} y={7} scale={.35} white/><Rose x={45} y={7} scale={.35} white/></g></svg>;
 }
 
-export type CurtainState = "opening" | "closing" | "closed" | "fade";
+export type CurtainState = "opening" | "closed";
 
 const FOLDS = 4;
 const BURST = Array.from({ length: 8 }, (_, index) => {
@@ -60,18 +60,9 @@ const BURST = Array.from({ length: 8 }, (_, index) => {
   };
 });
 
-/** Two satin panels with four moving folds each. Opening and closing share one
- *  choreography so the cover never flashes white between the two states. */
+/** Curved satin drapes gather into the top corners, with trailing folds. */
 export function SatinCurtain({ state = "opening", motion = true }: { state?: CurtainState; motion?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // A 250ms opacity-only exception to the shell's motion-off CSS. No fold,
-    // panel movement or petals run when reduced motion is requested.
-    if (motion || !ref.current || state === "closed") return;
-    const animation = ref.current.animate([{ opacity: state === "closing" ? 0 : 1 }, { opacity: state === "closing" ? 1 : 0 }], { duration: 250, easing: "ease-out", fill: "both" });
-    return () => animation.cancel();
-  }, [motion, state]);
-  return <div ref={ref} className={curtainStyles.curtain} aria-hidden="true" data-af-art="satin-curtain" data-curtain-state={state} data-curtain-motion={motion}>
+  return <div className={curtainStyles.curtain} aria-hidden="true" data-af-art="satin-curtain" data-curtain-state={state} data-curtain-motion={motion}>
     {(["left", "right"] as const).map(side => <div key={side} className={curtainStyles.panel} data-side={side}>
       {Array.from({ length: FOLDS }, (_, index) => <span key={index} className={curtainStyles.fold} style={{ "--fold": index } as CSSProperties}/>)}
       <span className={curtainStyles.panelEdge} aria-hidden="true"/>

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, CalendarDays, Gift, Heart, Video } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, type CSSProperties } from "react";
 import { invitationTime } from "@/lib/invitation-text";
 import { AR_RUM } from "../../engine";
 import { Countdown } from "../../kit/countdown";
@@ -42,34 +42,15 @@ function BlushIntro({ model, date, heroRef }: Pick<ThemeLayoutProps, "model" | "
 }
 
 export function BlushLayout(props: ThemeLayoutProps) {
-  const { event, model, recipient, date, heroRef } = props;
-  const { enabled, speed } = useMotion();
-  // Visual timing is Blush-local; the existing shell still starts audio and
-  // owns its public opened state. No design settings or customer data change.
-  const [opened, setOpened] = useState(props.opened);
-  const [opening, setOpening] = useState(false);
-  const activated = useRef(props.opened);
-  const pendingScroll = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const duration = enabled ? Math.max(1200, Math.min(1600, (event.design.openingDuration ?? 1.4) * 1000 / speed)) : 250;
-  const onOpen = () => {
-    if (opening) return;
-    setOpening(true);
-    pendingScroll.current = true;
-    if (!activated.current) { activated.current = true; props.onOpen(); }
-    timer.current = setTimeout(() => { setOpened(true); setOpening(false); }, duration);
-  };
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const { event, model, recipient, date, heroRef, opened, opening, onOpen } = props;
   useLayoutEffect(() => {
-    if (opened && !opening && pendingScroll.current && heroRef.current) {
-      pendingScroll.current = false;
+    if (opened && !opening && heroRef.current) {
       heroRef.current.tabIndex = -1;
       heroRef.current.focus({ preventScroll: true });
-      heroRef.current.scrollIntoView({ behavior: "instant", block: "start" });
     }
   }, [opened, opening, heroRef]);
 
-  return <div className={styles.theme} data-blush-opening={opening}>
+  return <div className={styles.theme} data-blush-opening={opening} data-blush-version="living-garden-2">
     <BlushCover {...props} opened={opened} opening={opening} onOpen={onOpen}/>
     {opened && <>
       <BlushPetals count={34}/>
@@ -88,7 +69,7 @@ export function BlushLayout(props: ThemeLayoutProps) {
           <h3 className={styles.salutation}>Assalamualaikum Warahmatullahi Wabarakatuh</h3>
           <p>{(event.coverNote || "Dengan memohon rahmat dan ridha Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada pernikahan kami.").replaceAll("{nama}", recipient)}</p>
         </div>
-        <div className={styles.people}>{model.people.map((person, index) => <BlushReveal key={person.gender} className={styles.person}>
+        <div className={styles.people}>{model.people.map((person, index) => <BlushReveal key={person.gender} variant={index === 0 ? "left" : "right"} className={styles.person}>
           <article data-af-part="blush-oval-profile">
             <div className={styles.portrait}>
               <BlushReveal variant="clip" className={styles.oval}>{model.withPhotos && person.photo ? <img src={person.photo} alt={person.name} width={480} height={640} loading="lazy" decoding="async"/> : <div className={styles.initialPortrait} role="img" aria-label={`Monogram ${person.nickname}`}><Heart strokeWidth={.7}/><span>{model.initials[index]}</span></div>}</BlushReveal>
@@ -108,7 +89,7 @@ export function BlushLayout(props: ThemeLayoutProps) {
       </BlushSection>
       <BlushSection type="event" part="blush-rose-event" className={styles.roseBand}>
         <div className={styles.stack}><p className={styles.eyebrow}>Our celebration</p><h2 className={styles.heading}>Rangkaian Acara</h2></div>
-        <div className={styles.eventCards} data-af-part="event-cards">{model.events.map((item, index) => <BlushReveal key={item.title} variant="scale" delay={index * .12}>
+        <div className={styles.eventCards} data-af-part="event-cards">{model.events.map((item, index) => <BlushReveal key={item.title} variant="unfold" delay={index * .14}>
           <article className={styles.eventCard} data-af-part="event-card">
             <BlushBouquet className={styles.eventBouquet}/><p className={styles.eyebrow}>0{index + 1} · With love</p><h3>{item.title}</h3><p>{date}</p>
             <strong>{item.time ? invitationTime(item.time, event.timezone) : "Waktu mengikuti konfirmasi keluarga"}</strong><span className={styles.rule} aria-hidden="true"/>
@@ -130,7 +111,7 @@ export function BlushLayout(props: ThemeLayoutProps) {
         <Gallery images={model.gallery} className={styles.gallery} empty={<><BlushSwans className={styles.swans}/><p>Kenangan terindah tumbuh di dalam hati, bersama setiap langkah yang kami lalui.</p></>}/>
         <div className={styles.storyPanel} data-af-part="blush-vine-story">
           <BlushDivider className={styles.divider}/><h3 className={styles.heading}>Love Story</h3>
-          <div className={styles.timeline}>{event.loveStoryItems.length ? event.loveStoryItems.map(item => <BlushReveal key={item.id}>
+          <div className={styles.timeline}>{event.loveStoryItems.length ? event.loveStoryItems.map(item => <BlushReveal key={item.id} variant="right">
             <article><span className={styles.vineBud} aria-hidden="true"/><div><p className={styles.eyebrow}>{item.dateLabel}</p><h4>{item.title}</h4><p>{item.description}</p></div></article>
           </BlushReveal>) : <article><span className={styles.vineBud} aria-hidden="true"/><div><p>{event.loveStory || "Dua perjalanan dipertemukan, lalu memilih melangkah bersama. Dengan doa dan restu keluarga, kami memulai babak baru dalam ikatan pernikahan."}</p></div></article>}</div>
         </div>

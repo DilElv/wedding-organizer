@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode, RefObject } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import type { AUTO_FLEX_FLOW } from "../../engine";
 import { SectionShell } from "../../kit/section";
 import { useParallax } from "../../kit/use-parallax";
 import { BlushCornerVine } from "./scene";
+import { useChapterMotion } from "./use-chapter-motion";
 import styles from "./theme.module.css";
 
 /** One consistent stationery frame for every Blush chapter: number, corner
@@ -20,7 +21,10 @@ export function BlushSection({ type, part, className = "", children, sectionRef,
   ornament?: boolean;
 }) {
   const vines = useParallax(20);
-  return <SectionShell type={type} part={part} className={`${styles.section} ${className}`} sectionRef={sectionRef} reveal={reveal} opening={opening}>
+  const local = useRef<HTMLElement>(null);
+  const ref = sectionRef ?? local;
+  useChapterMotion(ref);
+  return <SectionShell type={type} part={part} className={`${styles.section} ${className}`} sectionRef={ref} reveal={reveal} opening={opening}>
     <span className={styles.sectionNumber} aria-hidden="true"/>
     {ornament && <div ref={vines} className={styles.vines} aria-hidden="true">
       <BlushCornerVine className={`${styles.cornerVine} ${styles.cornerTopLeft}`}/>

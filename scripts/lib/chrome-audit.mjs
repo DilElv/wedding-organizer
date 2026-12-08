@@ -45,7 +45,7 @@ export async function launchChrome({ args = [] } = {}) {
   const directory = path.join(process.env.LOCALAPPDATA || process.cwd(), "Temp/opencode/auto-flex-chrome");
   mkdirSync(directory, { recursive: true });
   const profile = mkdtempSync(path.join(directory, "profile-"));
-  const child = spawn(process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", ["--headless=new", "--no-sandbox", "--disable-extensions", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--remote-debugging-port=0", `--user-data-dir=${profile}`, ...args, "about:blank"], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+    const child = spawn(process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-extensions", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--remote-debugging-port=0", `--user-data-dir=${profile}`, ...args, "about:blank"], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
   const endpoint = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Chrome startup timeout")), 30000);
     child.stderr.on("data", chunk => { const match = String(chunk).match(/DevTools listening on (ws:\/\/\S+)/); if (match) { clearTimeout(timer); resolve(match[1]); } });
@@ -59,8 +59,13 @@ export async function launchChrome({ args = [] } = {}) {
       const http = new URL(endpoint); http.protocol = "http:"; http.pathname = "/json/list";
       const targets = await (await fetch(http)).json();
       const target = targets.find(target => target.id === targetId);
-      const cdp = await Connection.open(target.webSocketDebuggerUrl);
-      await cdp.send("Page.enable"); await cdp.send("Runtime.enable");
+       const cdp = await Connection.open(target.webSocketDebuggerUrl);
+       await cdp.send("Page.enable"); await cdp.send("Runtime.enable");
+       await cdp.send("Page.setLifecycleEventsEnabled", { enabled: true });
+       const readyLoaders = new Set();
+       cdp.on("Page.lifecycleEvent", event => {
+         if (event.name === "DOMContentLoaded" || event.name === "load") readyLoaders.add(event.loaderId);
+       });
       return {
         cdp,
         async activate() { await browser.send("Target.activateTarget", { targetId }); },
@@ -72,8 +77,9 @@ export async function launchChrome({ args = [] } = {}) {
           const start = Date.now();
           while (Date.now() - start < timeout) {
             try {
-              const state = await cdp.evaluate(() => document.readyState);
-              if (state !== "loading") return;
+              // Do not mistake the previous document's readyState for the new
+              // navigation. A lazy map or remote font need not finish loading.
+              if (readyLoaders.has(result.loaderId)) return;
             } catch { /* execution context is replaced during navigation */ }
             await pause(120);
           }

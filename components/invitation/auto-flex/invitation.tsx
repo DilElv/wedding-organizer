@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ComponentType } from "react";
 import { Music2, Pause } from "lucide-react";
 import { designVars, googleFontsHref } from "../design";
 import { autoFlexModel } from "./engine";
 import { CompatibilityInvitation } from "./compatibility-layout";
 import { BlushLayout } from "./themes/blush/layout";
+import { blushOpeningSeconds } from "./themes/blush/timing";
 import { RomanticLayout } from "./themes/romantic/layout";
 import { SunflowerLayout } from "./themes/sunflower/layout";
 import { NabawiLayout } from "./themes/nabawi/layout";
@@ -56,7 +57,7 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
       setOpening(false); setOpened(true);
     }
   }, [opening, motionEnabled]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (opened && scrollOnOpen.current) {
       scrollOnOpen.current = false;
       heroRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
@@ -80,7 +81,8 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
     if (opening) return;
     if (opened) { heroRef.current?.scrollIntoView({ behavior: motionEnabled ? "smooth" : "instant" }); return; }
     play(); scrollOnOpen.current = true;
-    const duration = motionEnabled && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? Math.max(0, event.design.openingDuration ?? 1.4) * 1000 / speed : 0;
+    const seconds = event.template === "BLUSH_BLOSSOM" ? blushOpeningSeconds(event.design.openingDuration, speed) : Math.max(0, event.design.openingDuration ?? 1.4) / speed;
+    const duration = motionEnabled && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? seconds * 1000 : 0;
     if (!duration) { setOpened(true); return; }
     setOpening(true);
     timer.current = setTimeout(() => { setOpened(true); setOpening(false); }, duration);

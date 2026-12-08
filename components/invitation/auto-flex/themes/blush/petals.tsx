@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMotion } from "../../kit/motion";
+import { invitationScrollRoot } from "../../kit/scroll-root";
 import styles from "./theme.module.css";
 
 /** Blush petals: three depth bands, wind drift and a long 9–16s fall. Mobile
@@ -23,7 +24,7 @@ export function BlushPetals({ count = 34, className = "" }: { count?: number; cl
     if (!element || !particles) return;
     let visible = false;
     const update = () => setRunning(visible && !document.hidden);
-    const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); });
+    const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); }, { root: invitationScrollRoot(element) });
     observer.observe(element);
     document.addEventListener("visibilitychange", update);
     return () => { observer.disconnect(); document.removeEventListener("visibilitychange", update); };
