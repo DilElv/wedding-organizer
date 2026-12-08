@@ -41,11 +41,11 @@ class Connection {
   }
 }
 
-export async function launchChrome() {
+export async function launchChrome({ args = [] } = {}) {
   const directory = path.join(process.env.LOCALAPPDATA || process.cwd(), "Temp/opencode/auto-flex-chrome");
   mkdirSync(directory, { recursive: true });
   const profile = mkdtempSync(path.join(directory, "profile-"));
-  const child = spawn(process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", ["--headless=new", "--no-sandbox", "--disable-extensions", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+  const child = spawn(process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", ["--headless=new", "--no-sandbox", "--disable-extensions", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--remote-debugging-port=0", `--user-data-dir=${profile}`, ...args, "about:blank"], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
   const endpoint = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Chrome startup timeout")), 30000);
     child.stderr.on("data", chunk => { const match = String(chunk).match(/DevTools listening on (ws:\/\/\S+)/); if (match) { clearTimeout(timer); resolve(match[1]); } });

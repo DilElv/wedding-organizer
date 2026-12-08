@@ -1,0 +1,194 @@
+@font-face {
+  font-family: "Blush Pinyon";
+  src: url("/auto-flex/blush/cover/fonts/PinyonScript-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.cover {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100svh;
+  padding: 23svh 0 20svh;
+  overflow: clip;
+  background: #fff7f3;
+  color: #472d37;
+  font-family: "Times New Roman", Times, serif;
+  text-align: center;
+  container-type: inline-size;
+}
+.stage { display: contents; }
+
+.art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  background: radial-gradient(ellipse at 50% 40%, #fffdf9 18%, #fff3f0 58%, #eed0d7 100%);
+}
+.horizon { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 72%, #fffcf5 0 17%, transparent 55%), linear-gradient(160deg, transparent 20%, #e9b5c42b 48%, transparent 49% 60%, #f2c7cf35 61%); }
+.light { position: absolute; inset: 10% 12% 42%; background: radial-gradient(ellipse at 38% 30%, #fff9df42, transparent 65%); transform-origin: 18% 0; }
+
+.layer {
+  position: absolute;
+  top: var(--art-top, 0);
+  left: var(--art-left, 0);
+  display: block;
+  width: var(--art-width, 100%);
+  height: auto;
+  max-width: none;
+}
+
+.frame, .sway { position: absolute; inset: 0; }
+.sway { transform-origin: var(--stem-pivot, 50% 100%); }
+
+.distant .layer, .trees .layer, .arch .layer { top: var(--space-top); height: var(--space-height); object-fit: fill; }
+.distant { opacity: .8; }
+.arch { filter: drop-shadow(1px 2px 1px #8a48551c); }
+.lower .layer { top: auto; bottom: var(--art-bottom, 0); }
+.upper, .lower { filter: drop-shadow(0 2px 1px #8d40501a); }
+.paper { position: absolute; inset: 0; background: url("/auto-flex/blush/cover/paper-grain.webp") repeat; opacity: .6; }
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 78%;
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow { font-size: clamp(.7rem, 3.1cqi, 1.2rem); letter-spacing: .14em; font-weight: 400; line-height: 1.5; }
+.names {
+  display: grid;
+  justify-items: center;
+  gap: .75cqi;
+  width: 100%;
+  margin-top: 2.4cqi !important;
+  font-family: "Blush Pinyon", cursive;
+  font-size: clamp(2.5rem, 15.38cqi, 6rem);
+  font-weight: 400;
+  line-height: 1.18;
+}
+.name {
+  display: block;
+  max-width: 100%;
+  padding-inline: .08em;
+  font-size: calc(1em * var(--name-scale, 1));
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.names em { display: block; font-family: Georgia, serif; color: #925b70; font-size: .4em; font-weight: 400; font-style: italic; line-height: 1.55; }
+.date { margin-top: 3cqi !important; font-size: clamp(.7rem, 3.1cqi, 1.2rem); letter-spacing: .12em; font-weight: 400; line-height: 1.65; }
+.recipient { display: grid; justify-items: center; gap: 2cqi; width: 100%; margin-top: 6cqi; font-size: clamp(.75rem, 3.3cqi, 1.2rem); font-weight: 400; line-height: 1.55; }
+.recipient strong { max-width: 90%; font-size: 1.04em; font-weight: 400; overflow-wrap: anywhere; text-wrap: balance; }
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqi;
+  width: 78%;
+  min-height: max(44px, clamp(2rem, 9.13cqi, 3.25rem));
+  margin-top: 6cqi;
+  padding: 1.35cqi 2cqi;
+  border: 1px solid #c7819b;
+  border-radius: 999px;
+  background: #eaa3ba;
+  color: #54283a;
+  font: 400 clamp(.65rem, 3.36cqi, 1.2rem)/1.2 "Times New Roman", Times, serif;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 1px #fff8, 0 4px 12px #a64e6c1a;
+}
+.button::after { content: ""; position: absolute; inset: -5px; }
+.button svg { width: 4cqi; height: 3.4cqi; min-width: 13px; min-height: 11px; }
+.button:hover { background: #e497b0; }
+.button:disabled { cursor: wait; }
+.button:focus-visible { outline: 3px solid #743c53; outline-offset: 5px; }
+
+/* Separate entrance, ambient and exit transforms so layers never fight each other. */
+.animatedArt:not(.settled) .layer {
+  animation: layerEnter var(--blush-enter-duration) cubic-bezier(.2,.65,.3,1) both;
+  animation-delay: calc(var(--layer-index) * var(--blush-stagger));
+}
+.animatedArt .sway {
+  animation: flowerSway var(--sway-period) cubic-bezier(.45,0,.55,1) infinite;
+  animation-delay: var(--sway-phase);
+}
+.animatedArt .arch .sway { animation: none; }
+.animatedArt .light { animation: gardenLight 24s ease-in-out infinite; }
+.art[data-running=false] .light { animation-play-state: paused; }
+.art[data-running=false] .sway { animation-play-state: paused; }
+.art[data-running=false] .layer { animation-play-state: paused; }
+.motion .copy > * {
+  animation: copyEnter var(--blush-enter-duration) ease both;
+  animation-delay: calc(var(--copy-index, 2) * var(--blush-stagger));
+}
+.names { --copy-index: 3; }
+.date { --copy-index: 4; }
+.recipient { --copy-index: 5; }
+.button { --copy-index: 6; }
+.motion[data-opening=true] .frame {
+  animation: gardenOpen var(--blush-open-duration) cubic-bezier(.22,.65,.3,1) both;
+}
+.motion[data-opening=true] .trees { animation-name: groveOpen; }
+.motion[data-opening=true] .distant { animation-name: horizonOpen; }
+.motion[data-opening=true] .copy {
+  animation: copyLeave var(--blush-open-duration) ease forwards;
+}
+.motion[data-opening=true] .copy > * { animation: none; }
+.cover:has(.art[data-running=false]) .copy > * { animation-play-state: paused; }
+.motion.opened :is(.layer, .sway, .light), .motion.opened .copy > * { animation: none; }
+.curtain { position: absolute; inset: 0; z-index: 4; display: flex; pointer-events: none; animation: satinSweep var(--blush-open-duration) cubic-bezier(.4,0,.22,1) both; filter: drop-shadow(0 6px 8px #7f405730); }
+.curtain svg { width: 50%; height: 115%; }
+.curtain svg:first-child { transform-origin: 0 0; animation: satinLeft var(--blush-open-duration) ease both; }
+.curtain svg:last-child { transform-origin: 100% 0; animation: satinRight var(--blush-open-duration) ease both; }
+
+@keyframes layerEnter {
+  from { opacity: .7; transform: translate3d(calc(var(--exit-x) * .7), calc(var(--exit-y) * .6), 0) scale(1.055); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes flowerSway {
+  0%, 100% { transform: rotate(calc(var(--sway-angle) * -.55)); }
+  28% { transform: rotate(calc(var(--sway-angle) * .8)); }
+  58% { transform: rotate(calc(var(--sway-angle) * -.3)); }
+  78% { transform: rotate(var(--sway-angle)); }
+}
+@keyframes copyEnter {
+  from { transform: translate3d(0, .6rem, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes gardenOpen {
+  0%, 15% { transform: none; }
+  48% { transform: translate3d(var(--exit-x), var(--exit-y), 0) scale(1.12); }
+  100% { transform: none; }
+}
+@keyframes groveOpen {
+  0%, 15% { transform: none; }
+  46% { transform: translate3d(var(--exit-x), 1.5%, 0) scale(1.045); }
+  100% { transform: none; }
+}
+@keyframes horizonOpen { 0%, 24% { transform: none; } 65% { transform: scale(1.012) translateY(.6%); } 100% { transform: none; } }
+@keyframes gardenLight { 0%, 100% { opacity: .5; transform: rotate(-3deg); } 54% { opacity: .82; transform: rotate(4deg); } }
+@keyframes copyLeave {
+  0% { opacity: 1; transform: none; }
+  35%, 100% { opacity: 0; transform: translate3d(0, -34svh, 0); }
+}
+@keyframes satinSweep { 0% { transform: translateY(105%); } 36% { transform: translateY(0); } 72% { transform: translateY(-45%); } 100% { transform: translateY(-115%); } }
+@keyframes satinLeft { 0%, 36% { transform: none; } 100% { transform: translateX(-18%) rotate(-8deg); } }
+@keyframes satinRight { 0%, 36% { transform: none; } 100% { transform: translateX(18%) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .cover, .cover *, .cover *::before, .cover *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+  .cover { min-height: auto; padding-block: 12rem; }
+  .cover * { animation: none !important; }
+}

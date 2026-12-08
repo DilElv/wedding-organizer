@@ -1,0 +1,50 @@
+{
+  "created": "2026-12-07",
+  "purpose": "Blush Blossom layered garden, stage 4",
+  "transformations": "Flower isolation, feathered alpha matting, selective blush pigment curve retaining highlights, sage/ivory recoloring, resizing/rotation, independent rosette and sprig composition. Tree engraving canopy isolated, recolored and composed into independent depth layers. No reference-video pixels are used in these application assets.",
+  "sources": [
+    {
+      "id": "foliacea",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Redoute_-_Rosa_centifolia_foliacea.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Redoute_-_Rosa_centifolia_foliacea.jpg",
+      "artist": "Pierre-Joseph Redouté (1759–1840)",
+      "date": "1824",
+      "license": "Public Domain Mark 1.0 / PD-old-100"
+    },
+    {
+      "id": "bouquet",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Redoute_flowers01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Redoute_flowers01.jpg",
+      "artist": "Pierre-Joseph Redouté (1759–1840)",
+      "date": "before 1840",
+      "license": "Public Domain Mark 1.0 / PD-old-100"
+    },
+    {
+      "id": "wild-rose",
+      "url": "https://mdl.artvee.com/ft/53573pl.jpg",
+      "page": "https://artvee.com/dl/rosa-canina-grandiflora/",
+      "artist": "Pierre-Joseph Redouté (1759–1840)",
+      "date": "1817–1824",
+      "license": "Public domain; personal and commercial reuse permitted on source page"
+    },
+    {
+      "id": "oak",
+      "url": "https://www.oldbookillustrations.com/site/assets/high-res/1826/beggars-oak-1600.jpg",
+      "page": "https://www.oldbookillustrations.com/illustrations/beggars-oak/",
+      "artist": "Jacob George Strutt (1784–1867)",
+      "date": "1826",
+      "license": "Public domain; illustration reuse unrestricted by Old Book Illustrations terms"
+    }
+  ],
+  "originalArt": [
+    "branch-arch.webp",
+    "paper-grain.webp"
+  ],
+  "fonts": [
+    {
+      "family": "Pinyon Script",
+      "source": "https://github.com/google/fonts/tree/main/ofl/pinyonscript",
+      "license": "SIL Open Font License 1.1; bundled as fonts/OFL.txt"
+    }
+  ]
+}

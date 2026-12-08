@@ -1,0 +1,156 @@
+{
+  "grove-horizon": {
+    "left": 179,
+    "top": 1258,
+    "width": 468,
+    "height": 236,
+    "bottom": 126
+  },
+  "grove-left": {
+    "left": 0,
+    "top": 568,
+    "width": 393,
+    "height": 1052,
+    "bottom": 0
+  },
+  "grove-right": {
+    "left": 463,
+    "top": 591,
+    "width": 369,
+    "height": 1024,
+    "bottom": 5
+  },
+  "tree-left-understory": {
+    "left": 0,
+    "top": 810,
+    "width": 207,
+    "height": 489,
+    "bottom": 321
+  },
+  "tree-right-understory": {
+    "left": 627,
+    "top": 834,
+    "width": 205,
+    "height": 465,
+    "bottom": 321
+  },
+  "tree-left-base": {
+    "left": 0,
+    "top": 471,
+    "width": 297,
+    "height": 232,
+    "bottom": 917
+  },
+  "tree-left-bough": {
+    "left": 0,
+    "top": 341,
+    "width": 123,
+    "height": 279,
+    "bottom": 1000
+  },
+  "tree-left-crown": {
+    "left": 16,
+    "top": 345,
+    "width": 218,
+    "height": 242,
+    "bottom": 1033
+  },
+  "tree-left-tips": {
+    "left": 155,
+    "top": 415,
+    "width": 133,
+    "height": 141,
+    "bottom": 1064
+  },
+  "tree-right-base": {
+    "left": 532,
+    "top": 525,
+    "width": 300,
+    "height": 230,
+    "bottom": 865
+  },
+  "tree-right-bough": {
+    "left": 714,
+    "top": 381,
+    "width": 118,
+    "height": 290,
+    "bottom": 949
+  },
+  "tree-right-crown": {
+    "left": 597,
+    "top": 386,
+    "width": 221,
+    "height": 256,
+    "bottom": 978
+  },
+  "tree-right-tips": {
+    "left": 541,
+    "top": 465,
+    "width": 135,
+    "height": 148,
+    "bottom": 1007
+  },
+  "branch-arch": {
+    "left": 24,
+    "top": 13,
+    "width": 785,
+    "height": 1489,
+    "bottom": 118
+  },
+  "flowers-upper-left": {
+    "left": 0,
+    "top": 0,
+    "width": 181,
+    "height": 418,
+    "bottom": 1202
+  },
+  "flowers-upper-right": {
+    "left": 660,
+    "top": 0,
+    "width": 172,
+    "height": 421,
+    "bottom": 1199
+  },
+  "flowers-lower-left": {
+    "left": 0,
+    "top": 1203,
+    "width": 281,
+    "height": 417,
+    "bottom": 0
+  },
+  "flowers-lower-right": {
+    "left": 561,
+    "top": 1197,
+    "width": 271,
+    "height": 423,
+    "bottom": 0
+  },
+  "sprigs-upper-left": {
+    "left": 0,
+    "top": 0,
+    "width": 228,
+    "height": 298,
+    "bottom": 1322
+  },
+  "sprigs-upper-right": {
+    "left": 595,
+    "top": 0,
+    "width": 237,
+    "height": 331,
+    "bottom": 1289
+  },
+  "sprigs-lower-left": {
+    "left": 0,
+    "top": 1404,
+    "width": 137,
+    "height": 216,
+    "bottom": 0
+  },
+  "sprigs-lower-right": {
+    "left": 695,
+    "top": 1399,
+    "width": 137,
+    "height": 221,
+    "bottom": 0
+  }
+}

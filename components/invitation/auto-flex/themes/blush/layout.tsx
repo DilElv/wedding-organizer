@@ -1,38 +1,56 @@
 "use client";
 
-import { ArrowDown, CalendarDays, Gift, Heart, Mail, Video } from "lucide-react";
-import { invitationTime, readableInk } from "@/lib/invitation-text";
+import { ArrowDown, CalendarDays, Gift, Heart, Video } from "lucide-react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { invitationTime } from "@/lib/invitation-text";
 import { AR_RUM } from "../../engine";
 import { Countdown } from "../../kit/countdown";
 import { Gallery } from "../../kit/gallery";
 import { EventMapLink, MapBlock } from "../../kit/map-block";
-import { GiftAccount, GiftAddress, Monogram, Names, PersonCopy, Prayer } from "../../kit/content";
+import { GiftAccount, GiftAddress, Monogram, PersonCopy, Prayer } from "../../kit/content";
 import { Particles } from "../../kit/particles";
 import { Rsvp } from "../../kit/rsvp";
 import { Divider, Reveal, SectionShell } from "../../kit/section";
 import { useParallax } from "../../kit/use-parallax";
+import { useMotion } from "../../kit/motion";
 import type { ThemeLayoutProps } from "../../kit/types";
-import { BlushBouquet, BlushDivider, BlushGarden, BlushSwans, SatinCurtain } from "./scene";
+import { BlushBouquet, BlushDivider, BlushSwans } from "./scene";
+import { BlushCover, BlushGardenArt } from "./cover";
 import styles from "./theme.module.css";
 
-export function BlushLayout(props: ThemeLayoutProps) {
-  const { event, model, recipient, date, opened, opening, onOpen, heroRef } = props;
+function BlushNames({ model, className }: Pick<ThemeLayoutProps, "model"> & { className: string }) {
+  const bride = model.people.find(person => person.gender === "wanita")!;
+  const groom = model.people.find(person => person.gender === "pria")!;
+  const name = (value: string) => <span style={{ "--name-scale": Math.max(.57, Math.min(1, 14 / Array.from(value.trim()).length)) } as CSSProperties}>{value}</span>;
+  return <div className={className} data-af-part="names">{name(bride.nickname)}<em>&amp;</em>{name(groom.nickname)}</div>;
+}
+
+function BlushIntro({ model, date, heroRef }: Pick<ThemeLayoutProps, "model" | "date" | "heroRef">) {
+  // Mount the parallax hook alongside its element, not while the invitation is closed.
   const gate = useParallax(16);
+  const { enabled, speed } = useMotion();
+  return <SectionShell type="intro" part="blush-garden-hero" className={`${styles.section} ${styles.hero}`} sectionRef={heroRef} reveal={false}>
+    <div ref={gate} className={styles.parallaxGate} data-af-part="parallax-gate"><BlushGardenArt settled/></div><Particles kind="petals" count={10}/>
+    <div className={`${styles.heroCopy} ${enabled ? styles.introMotion : ""}`} style={{ "--intro-duration": `${.7 / speed}s` } as CSSProperties}><p className={styles.eyebrow}>A new chapter, together</p><BlushNames model={model} className={styles.names}/><p className={styles.date}>{date}</p><BlushSwans className={styles.swans}/><a href="#af-quote" className={styles.scroll}><ArrowDown size={16}/>Gulir untuk cerita kami</a></div>
+  </SectionShell>;
+}
+
+export function BlushLayout(props: ThemeLayoutProps) {
+  const { event, model, recipient, date, opened, heroRef } = props;
+  const wasOpened = useRef(opened);
+  useLayoutEffect(() => {
+    // Blush only: land and move keyboard focus before the newly mounted intro paints.
+    if (opened && !wasOpened.current && heroRef.current) {
+      heroRef.current.tabIndex = -1;
+      heroRef.current.focus({ preventScroll: true });
+      heroRef.current.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+    wasOpened.current = opened;
+  }, [opened, heroRef]);
   return <div className={styles.theme}>
-    <SectionShell type="cover" part="blush-satin-cover" className={`${styles.section} ${styles.cover}`} reveal={false} opening={opening}>
-      <BlushGarden className={styles.garden}/>
-      <SatinCurtain className={styles.curtains}/>
-      <div className={styles.coverCopy} data-af-part="cover-copy">
-        <p className={styles.eyebrow}>THE WEDDING OF</p><Names model={model} heading className={styles.names}/><p className={styles.date}>{date}</p>
-        <div data-af-part="guest-card" className={styles.guest} style={{ color: readableInk(event.design.palette.ink, event.design.palette.surface) }}><p>Kepada Yth.<br/>Bapak/Ibu/Saudara/i</p><strong>{recipient}</strong></div>
-        <button type="button" className={styles.button} onClick={onOpen} disabled={opening} aria-busy={opening}><Mail size={16}/>{opening ? "Membuka undangan…" : opened ? "Lihat Undangan" : "Buka Undangan"}</button>
-      </div>
-    </SectionShell>
+    <BlushCover {...props}/>
     {opened && <>
-      <SectionShell type="intro" part="blush-garden-hero" className={`${styles.section} ${styles.hero}`} sectionRef={heroRef} reveal={false}>
-        <div ref={gate} className={styles.parallaxGate} data-af-part="parallax-gate"><BlushGarden className={styles.garden}/></div><Particles kind="petals" count={18}/>
-        <div className={styles.heroCopy}><p className={styles.eyebrow}>A new chapter, together</p><Names model={model} className={styles.names}/><p className={styles.date}>{date}</p><BlushSwans className={styles.swans}/><a href="#af-quote" className={styles.scroll}><ArrowDown size={16}/>Gulir untuk cerita kami</a></div>
-      </SectionShell>
+      <BlushIntro model={model} date={date} heroRef={heroRef}/>
       <SectionShell type="quote" part="blush-ivory-quote" className={`${styles.section} ${styles.paper}`}>
         <div className={styles.stack}>{model.cover && <img src={model.cover} alt={`${model.people[0].nickname} & ${model.people[1].nickname}`} width={600} height={720} loading="lazy" decoding="async" className={styles.keepsake} style={{ objectPosition: event.coverFocus || "50% 35%" }}/>}<div className={styles.seal}><BlushDivider className={styles.divider}/><Monogram model={model} className={styles.monogram}/></div><h2 className={styles.heading}>We Found Love</h2><blockquote className={styles.quote}>{event.quote || AR_RUM}</blockquote><p className={styles.eyebrow}>{event.quoteSource || "QS. Ar-Rum: 21"}</p></div>
       </SectionShell>
@@ -56,7 +74,7 @@ export function BlushLayout(props: ThemeLayoutProps) {
         <div className={styles.ivoryCard}><Gift size={32} strokeWidth={1}/><p className={styles.eyebrow}>A little token of love</p><h2 className={styles.heading}>Wedding Gift</h2><p>Doa restu dan kehadiran Anda adalah hadiah terindah. Jika berkenan berbagi tanda kasih, silakan gunakan pilihan berikut.</p>{event.envelopeAccounts.map(account => <GiftAccount key={account.id} account={account} className={styles.account} buttonClassName={styles.button}/>)}<GiftAddress address={model.options.giftAddress} className={styles.account} buttonClassName={styles.button}/>{!event.envelopeAccounts.length && !model.options.giftAddress && <p>Doa tulus Anda sudah menjadi hadiah yang sangat berarti bagi kami.</p>}</div>
       </SectionShell>
       <SectionShell type="finale" part="blush-garden-finale" className={`${styles.section} ${styles.paper}`}>
-        <div className={styles.ivoryCard}><p className={styles.eyebrow}>Your presence means so much</p><h2 className={styles.heading}>Wishes &amp; RSVP</h2><Rsvp {...props}/></div><div className={styles.closing} data-af-part="closing"><BlushDivider className={styles.divider}/><h3 className={styles.heading}>Terima Kasih</h3><p>{event.closingMessage || "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu."}</p><p className={styles.eyebrow}>Kami Yang Berbahagia</p><Names model={model} className={styles.closingNames}/><p>Beserta keluarga besar</p><BlushSwans className={styles.swans}/></div>
+        <div className={styles.ivoryCard}><p className={styles.eyebrow}>Your presence means so much</p><h2 className={styles.heading}>Wishes &amp; RSVP</h2><Rsvp {...props}/></div><div className={styles.closing} data-af-part="closing"><BlushDivider className={styles.divider}/><h3 className={styles.heading}>Terima Kasih</h3><p>{event.closingMessage || "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu."}</p><p className={styles.eyebrow}>Kami Yang Berbahagia</p><BlushNames model={model} className={styles.closingNames}/><p>Beserta keluarga besar</p><BlushSwans className={styles.swans}/></div>
       </SectionShell>
     </>}
   </div>;

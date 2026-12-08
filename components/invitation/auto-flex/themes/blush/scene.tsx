@@ -2,7 +2,13 @@ import { useId } from "react";
 
 /** Original vector drawings. No reference pixels, fonts, logos or external images. */
 function Rose({ x = 0, y = 0, scale = 1, white = false }: { x?: number; y?: number; scale?: number; white?: boolean }) {
-  return <g transform={`translate(${x} ${y}) scale(${scale})`} stroke={white ? "#d9beb8" : "#b8708d"} strokeWidth=".65"><path d="M-13 10Q-40 17-39-9Q-14-13-8 1M10 10Q36 12 39-13Q13-14 7 1" fill="#a9b49a" stroke="#8a9a7d"/>{Array.from({ length: 7 }, (_, i) => <path key={i} transform={`rotate(${i * 51.43})`} d="M0 2C-28 9-31-22-8-25C12-28 23-11 9 5Z" fill={white ? (i % 2 ? "#fffdf6" : "#f5e9df") : (i % 2 ? "#eab4c5" : "#d594ad")}/>)}<path d="M-12 0C-15-20 12-23 17-5C23 14-7 22-14 8C-21-6 4-16 10-3C17 10-3 13-5 4C-8-4 7-6 5 2" fill={white ? "#fff9ed" : "#efbed0"}/></g>;
+  const id = `rose-${useId().replaceAll(":", "")}`;
+  return <g transform={`translate(${x} ${y}) scale(${scale})`} stroke={white ? "#c6aaa0" : "#a64e70"} strokeWidth=".65">
+    <defs><radialGradient id={id} cx="30%" cy="20%" r="85%"><stop stopColor={white ? "#fffef7" : "#fff0ee"}/><stop offset=".44" stopColor={white ? "#f9ecdc" : "#e8a5ba"}/><stop offset="1" stopColor={white ? "#d7b8a5" : "#b7557c"}/></radialGradient></defs>
+    <path d="M-13 10Q-40 17-39-9Q-14-13-8 1M10 10Q36 12 39-13Q13-14 7 1" fill="#92a07d" stroke="#6f845e"/>
+    {Array.from({ length: 7 }, (_, i) => <g key={i} transform={`rotate(${i * 51.43})`}><path d="M0 2C-28 9-31-22-8-25C12-28 23-11 9 5Z" fill={`url(#${id})`}/><path d="M-20-13Q-14-25 0-20" fill="none" stroke={white ? "#fffdf6" : "#ffe7e7"} strokeWidth="1.1"/></g>)}
+    <path d="M-12 0C-15-20 12-23 17-5C23 14-7 22-14 8C-21-6 4-16 10-3C17 10-3 13-5 4C-8-4 7-6 5 2" fill={`url(#${id})`}/>
+  </g>;
 }
 
 function RoseSpray({ mirrored = false }: { mirrored?: boolean }) {
@@ -23,7 +29,16 @@ export function BlushBouquet({ className }: { className?: string }) {
 }
 
 export function BlushSwans({ className }: { className?: string }) {
-  return <svg className={className} viewBox="0 0 300 135" aria-hidden="true" data-af-art="swans"><g fill="none" stroke="#d9bdbb" strokeWidth="1"><path d="M10 114Q150 93 290 114M34 124Q150 109 266 124"/></g>{[false, true].map(mirror => <g key={String(mirror)} transform={mirror ? "translate(300 0) scale(-1 1)" : undefined}><path d="M36 89Q5 61 28 61Q53 90 102 67Q121 62 111 45Q93 23 115 16Q134 12 139 28L134 33Q128 17 119 26Q112 34 126 51Q145 84 108 100Q64 116 36 89Z" fill="#fffcf3" stroke="#cfbcb9" strokeWidth="1.2"/><path d="M42 83Q66 99 105 82M44 78Q73 88 101 77" fill="none" stroke="#e2d5cd"/><path d="M139 28L149 33L136 36Z" fill="#c59d76"/><circle cx="131" cy="25" r="1.4" fill="#6a5154"/></g>)}</svg>;
+  return <svg className={className} viewBox="0 0 300 135" aria-hidden="true" data-af-art="swans"><g fill="none" stroke="#d9bdbb" strokeWidth="1"><path d="M10 114Q150 93 290 114M34 124Q150 109 266 124"/></g>{[false, true].map(mirror => <g key={String(mirror)} data-swan={mirror ? "right" : "left"} transform={mirror ? "translate(300 0) scale(-1 1)" : undefined}>
+    {/* One head-to-neck contour. The bill overlaps its socket, without a second
+        diagonal head outline cutting through the mouth (also when mirrored). */}
+    <path d="M36 89Q5 61 28 61Q53 90 102 67Q121 62 111 45C98 30 101 19 115 16C128 12 137 18 139 27L138 33C129 32 128 22 120 26C112 30 117 40 126 51Q145 84 108 100Q64 116 36 89Z" fill="#fffcf3" stroke="#cfbcb9" strokeWidth="1.2" strokeLinejoin="round"/>
+    <path d="M42 83Q66 99 105 82M44 78Q73 88 101 77" fill="none" stroke="#e2d5cd"/>
+    <path d="M136 26.5Q140 27 145 30L149 32Q144 35 137 34L135.5 31Z" fill="#c28a58" stroke="#a77655" strokeWidth=".65" strokeLinejoin="round"/>
+    <path d="M136 26.5Q138 27.5 137.5 33.8L135.5 32Q136.5 29.5 135.5 28Z" fill="#665052"/>
+    <path d="M139 31.7L147 32" fill="none" stroke="#855946" strokeWidth=".55" strokeLinecap="round"/>
+    <circle cx="130.5" cy="24.5" r="1.35" fill="#59464a"/>
+  </g>)}</svg>;
 }
 
 export function BlushDivider({ className }: { className?: string }) {

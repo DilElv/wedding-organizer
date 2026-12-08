@@ -62,15 +62,17 @@ form.set("accounts", "[]"); form.set("liveStreamUrl", "javascript:alert(1)"); as
 console.log("PASS: form validation, incomplete accounts, safe links, expired countdown, four reference themes.");
 
 const v2Themes = [
-  { key: "BLUSH_BLOSSOM", folder: "blush", layout: "blush-v2", parts: ["blush-satin-cover", "blush-garden-hero", "blush-stacked-ovals", "blush-vine-story"] },
+  { key: "BLUSH_BLOSSOM", folder: "blush", layout: "blush-v2", parts: ["blush-layered-cover", "blush-garden-hero", "blush-stacked-ovals", "blush-vine-story"] },
   { key: "ROMANTIC_01", folder: "romantic", layout: "romantic-v2", parts: ["romantic-mirror-cover", "romantic-editorial-intro", "romantic-alternating-capsules", "romantic-night-countdown", "romantic-blue-event", "romantic-blue-stream", "romantic-editorial-gallery", "romantic-editorial-story", "romantic-gift-cards", "romantic-lavender-finale"] },
   { key: "SUNFLOWER_GRACE", folder: "sunflower", layout: "sunflower-v2", parts: ["sunflower-stone-arch-cover", "sunflower-arch-hero", "sunflower-wreath-quote", "sunflower-capsule-profiles", "sunflower-olive-countdown", "sunflower-garden-event", "sunflower-stream-cards", "sunflower-tight-gallery", "sunflower-story-panel", "sunflower-garden-gifts", "sunflower-meadow-finale"] },
   { key: "ISLAMIC_NABAWI", folder: "nabawi", layout: "nabawi-v2", parts: ["nabawi-stepped-cover", "nabawi-garden-hero", "nabawi-panel-quote", "nabawi-arched-profiles", "nabawi-arched-profile", "nabawi-sage-countdown", "nabawi-garden-event", "nabawi-stream-panels", "nabawi-framed-gallery", "nabawi-story-panel", "nabawi-gold-gift-panel", "nabawi-garden-finale"] },
 ];
 for (const { key, folder, parts } of v2Themes) {
   const layout = readFileSync(`components/invitation/auto-flex/themes/${folder}/layout.tsx`, "utf8");
-  assert.deepEqual([...layout.matchAll(/<SectionShell type="([a-z]+)"/g)].map(match => match[1]), [...AUTO_FLEX_FLOW], `${key} independently composes the ten sections`);
-  for (const part of parts) assert.ok(layout.includes(`data-af-part="${part}"`) || layout.includes(`part="${part}"`), `${key} includes ${part}`);
+  const cover = key === "BLUSH_BLOSSOM" ? readFileSync("components/invitation/auto-flex/themes/blush/cover.tsx", "utf8") : "";
+  const shellSource = cover + layout;
+  assert.deepEqual([...shellSource.matchAll(/<SectionShell type="([a-z]+)"/g)].map(match => match[1]), [...AUTO_FLEX_FLOW], `${key}: semantic data mapping remains intact`);
+  for (const part of parts) assert.ok(shellSource.includes(`data-af-part="${part}"`) || shellSource.includes(`part="${part}"`), `${key} includes ${part}`);
   assert.ok(layout.indexOf('<MapBlock event=') > layout.indexOf('data-af-part="event-cards"'), `${key}: Map remains below the two event cards`);
   assert.ok(!/style=\{\{[^}]*position/.test(layout), `${key}: no inline absolutely positioned text`);
 }
@@ -80,4 +82,12 @@ for (const { key, layout } of v2Themes) {
   assert.ok(shell.includes(`layout: "${layout}"`), `${key} has its own layout marker`);
 }
 for (const flag of ["effects.parallax", "effects.particles", "motionIntensity", "prefers-reduced-motion"]) assert.ok(shell.includes(flag), `Shell consumes ${flag}`);
+const blushCss = readFileSync("components/invitation/auto-flex/themes/blush/cover.module.css", "utf8");
+const blushLayout = readFileSync("components/invitation/auto-flex/themes/blush/layout.tsx", "utf8");
+assert.ok(blushCss.includes("min-height: max(44px"), "Blush cover preserves a 44px touch target");
+assert.ok(contrastRatio("#54283a", "#eaa3ba") >= 4.5, "Blush cover button meets AA contrast");
+assert.ok(contrastRatio("#54283a", "#e497b0") >= 4.5, "Blush cover hover meets AA contrast");
+assert.ok(blushCss.includes(".motion.opened .copy > * { animation: none; }"), "Blush cover entrance cannot restart after opening");
+assert.ok(blushLayout.includes("function BlushIntro("), "Blush parallax mounts with its intro");
+assert.ok(blushLayout.includes("focus({ preventScroll: true })"), "Blush opening transfers keyboard focus without a second scroll");
 console.log("PASS: Blush, Romantic, Sunflower and Nabawi v2 compositions, semantic parts, Maps placement, persisted motion settings.");
