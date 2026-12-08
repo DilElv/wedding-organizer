@@ -35,25 +35,30 @@
 .horizon { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 72%, #fffcf5 0 17%, transparent 55%), linear-gradient(160deg, transparent 20%, #e9b5c42b 48%, transparent 49% 60%, #f2c7cf35 61%); }
 .light { position: absolute; inset: 10% 12% 42%; background: radial-gradient(ellipse at 38% 30%, #fff9df42, transparent 65%); transform-origin: 18% 0; }
 
+/* Every layer is mapped to the same 832 × 1620 art board so the whole garden
+   stays visible at 390 and 430 instead of mixing width and height coordinates. */
 .layer {
   position: absolute;
   top: var(--art-top, 0);
   left: var(--art-left, 0);
   display: block;
   width: var(--art-width, 100%);
-  height: auto;
+  height: var(--art-height, auto);
   max-width: none;
+  object-fit: fill;
 }
 
-.frame, .sway { position: absolute; inset: 0; }
+.frame, .parallax, .sway { position: absolute; inset: 0; }
+.parallax { transform: translate3d(0, calc(var(--cover-parallax, 0px) * var(--parallax-factor, 0)), 0); will-change: transform; }
 .sway { transform-origin: var(--stem-pivot, 50% 100%); }
 
-.distant .layer, .trees .layer, .arch .layer { top: var(--space-top); height: var(--space-height); object-fit: fill; }
-.distant { opacity: .8; }
+.distant { opacity: 1; filter: saturate(1.16) contrast(1.06); }
+.trees { filter: saturate(1.14) contrast(1.05); }
+.distant .layer, .trees .layer { mix-blend-mode: multiply; }
 .arch { filter: drop-shadow(1px 2px 1px #8a48551c); }
 .lower .layer { top: auto; bottom: var(--art-bottom, 0); }
 .upper, .lower { filter: drop-shadow(0 2px 1px #8d40501a); }
-.paper { position: absolute; inset: 0; background: url("/auto-flex/blush/cover/paper-grain.webp") repeat; opacity: .6; }
+.paper { position: absolute; inset: 0; background: url("/auto-flex/blush/cover/paper-grain.webp") repeat; opacity: .26; mix-blend-mode: multiply; }
 
 .copy {
   display: flex;
@@ -61,7 +66,7 @@
   align-items: center;
   width: 78%;
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 .eyebrow { font-size: clamp(.7rem, 3.1cqi, 1.2rem); letter-spacing: .14em; font-weight: 400; line-height: 1.5; }
@@ -116,13 +121,15 @@
 
 /* Separate entrance, ambient and exit transforms so layers never fight each other. */
 .animatedArt:not(.settled) .layer {
-  animation: layerEnter var(--blush-enter-duration) cubic-bezier(.2,.65,.3,1) both;
+  animation: layerEnter var(--blush-enter-duration) cubic-bezier(.22,.61,.36,1) both;
   animation-delay: calc(var(--layer-index) * var(--blush-stagger));
 }
+.animatedArt.settled .layer { animation: none; }
 .animatedArt .sway {
   animation: flowerSway var(--sway-period) cubic-bezier(.45,0,.55,1) infinite;
-  animation-delay: var(--sway-phase);
+  animation-delay: calc(var(--sway-phase) + var(--sway-delay, 0s));
 }
+.animatedArt [data-depth=distant] .sway { animation-name: groveDrift; }
 .animatedArt .arch .sway { animation: none; }
 .animatedArt .light { animation: gardenLight 24s ease-in-out infinite; }
 .art[data-running=false] .light { animation-play-state: paused; }
@@ -147,14 +154,39 @@
 .motion[data-opening=true] .copy > * { animation: none; }
 .cover:has(.art[data-running=false]) .copy > * { animation-play-state: paused; }
 .motion.opened :is(.layer, .sway, .light), .motion.opened .copy > * { animation: none; }
-.curtain { position: absolute; inset: 0; z-index: 4; display: flex; pointer-events: none; animation: satinSweep var(--blush-open-duration) cubic-bezier(.4,0,.22,1) both; filter: drop-shadow(0 6px 8px #7f405730); }
-.curtain svg { width: 50%; height: 115%; }
-.curtain svg:first-child { transform-origin: 0 0; animation: satinLeft var(--blush-open-duration) ease both; }
-.curtain svg:last-child { transform-origin: 100% 0; animation: satinRight var(--blush-open-duration) ease both; }
+.motion.opened:not([data-opening=true]) .copy { opacity: 1; transform: none; }
+/* Satin panels sit above the garden but behind the cover copy, so the closing
+   sequence never hides the button or steals a click. */
+.curtain { position: absolute; inset: 0; z-index: 1; display: flex; overflow: hidden; pointer-events: none; filter: drop-shadow(0 6px 8px #7f405730); }
+.panel { position: relative; width: 50%; height: 100%; overflow: hidden; will-change: transform; background: linear-gradient(100deg, #a96f88, #f2cfdd 14%, #ba819b 28%, #f7dfeb 45%, #c38ba3 60%, #f3d2e0 80%, #bd819b); }
+.panel[data-side=left] { transform-origin: left center; }
+.panel[data-side=right] { transform-origin: right center; }
+.fold { position: absolute; top: -2%; bottom: -2%; left: calc(var(--fold) * 25%); width: 25.5%; background: linear-gradient(90deg, #9c617b, #f7dfeb 16%, #c38ba3 36%, #fff0f6 52%, #b97c97 72%, #f3d2e0); box-shadow: inset 0 0 22px #7f405730, inset 1px 0 0 #ffe8f0, inset -1px 0 0 #8f4f69; transform-origin: center; }
+.panelEdge { position: absolute; top: 0; bottom: 0; width: 6px; background: linear-gradient(180deg, #8f4f69, #f3d2e0 45%, #8f4f69); opacity: .8; }
+.panel[data-side=left] .panelEdge { right: 0; }
+.panel[data-side=right] .panelEdge { left: 0; }
+.centerLight { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: linear-gradient(180deg, transparent, #fff8ef 18% 82%, transparent); transform: translateX(-50%) scaleX(.2); opacity: 0; mix-blend-mode: screen; }
+.petalBurst { position: absolute; left: 50%; top: 52%; width: 0; height: 0; }
+.petalBurst i { position: absolute; width: 9px; height: 12px; margin: -6px 0 0 -4px; border-radius: 80% 15% 80% 15%; background: linear-gradient(135deg, #fbe3ea, #d98fae); opacity: 0; animation: petalBurst 1.35s cubic-bezier(.2,.7,.3,1) var(--bd) both; }
+
+.curtain[data-curtain-state=opening] .panel[data-side=left] { animation: panelOpenLeft var(--curtain-duration, 1.3s) cubic-bezier(.22,.61,.36,1) 180ms both; }
+.curtain[data-curtain-state=opening] .panel[data-side=right] { animation: panelOpenRight var(--curtain-duration, 1.3s) cubic-bezier(.22,.61,.36,1) 180ms both; }
+.curtain[data-curtain-state=opening] .fold { animation: foldOpen 230ms cubic-bezier(.22,.61,.36,1) both; animation-delay: calc(var(--fold) * 40ms); }
+.curtain[data-curtain-state=opening] .centerLight { animation: centerSweep 760ms ease-out 140ms both; }
+.curtain[data-curtain-state=closing] .panel[data-side=left] { animation: panelCloseLeft 680ms cubic-bezier(.22,.61,.36,1) both; }
+.curtain[data-curtain-state=closing] .panel[data-side=right] { animation: panelCloseRight 680ms cubic-bezier(.22,.61,.36,1) both; }
+.curtain[data-curtain-state=closing] .fold { animation: foldSettle 220ms cubic-bezier(.22,.61,.36,1) 680ms both; }
+.curtain[data-curtain-state=closed] .panel { transform: none; }
+.curtain[data-curtain-motion=false] :is(.fold, .panel, .centerLight, .petalBurst) { animation: none; }
 
 @keyframes layerEnter {
-  from { opacity: .7; transform: translate3d(calc(var(--exit-x) * .7), calc(var(--exit-y) * .6), 0) scale(1.055); }
+  from { opacity: 0; transform: translate3d(calc(var(--exit-x) * .55), calc(var(--exit-y) * 1.25), 0); }
+  72% { opacity: 1; }
   to { opacity: 1; transform: none; }
+}
+@keyframes groveDrift {
+  0%, 100% { transform: translate3d(calc(var(--sway-shift, 1.5%) * -1), 0, 0) rotate(calc(var(--sway-angle) * -.25)); }
+  50% { transform: translate3d(var(--sway-shift, 1.5%), 0, 0) rotate(calc(var(--sway-angle) * .25)); }
 }
 @keyframes flowerSway {
   0%, 100% { transform: rotate(calc(var(--sway-angle) * -.55)); }
@@ -182,9 +214,26 @@
   0% { opacity: 1; transform: none; }
   35%, 100% { opacity: 0; transform: translate3d(0, -34svh, 0); }
 }
-@keyframes satinSweep { 0% { transform: translateY(105%); } 36% { transform: translateY(0); } 72% { transform: translateY(-45%); } 100% { transform: translateY(-115%); } }
-@keyframes satinLeft { 0%, 36% { transform: none; } 100% { transform: translateX(-18%) rotate(-8deg); } }
-@keyframes satinRight { 0%, 36% { transform: none; } 100% { transform: translateX(18%) rotate(8deg); } }
+@keyframes panelOpenLeft { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-102%, 0, 0); } }
+@keyframes panelOpenRight { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(102%, 0, 0); } }
+@keyframes panelCloseLeft { from { transform: translate3d(-102%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes panelCloseRight { from { transform: translate3d(102%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes foldOpen {
+  0% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(-7%, 1.2%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes foldSettle { from { transform: translate3d(-5%, .8%, 0); } to { transform: none; } }
+@keyframes centerSweep {
+  0% { opacity: 0; transform: translateX(-50%) scaleX(.2); }
+  30% { opacity: .9; transform: translateX(-50%) scaleX(1); }
+  100% { opacity: 0; transform: translateX(-50%) scaleX(.25); }
+}
+@keyframes petalBurst {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0) scale(.4); }
+  12% { opacity: .9; }
+  100% { opacity: 0; transform: translate3d(var(--bx), var(--by), 0) rotate(var(--br)) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
   .cover, .cover *, .cover *::before, .cover *::after { animation: none !important; transition: none !important; }
 }

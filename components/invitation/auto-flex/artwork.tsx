@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { AutoFlexTheme } from "./themes";
+import { BlushThemeThumb } from "./themes/blush/thumbnail";
 
 /** Original layered vector artwork, not screenshots containing reference branding or people. */
 function Flower({ x, y, scale = 1, sunflower = false }: { x: number; y: number; scale?: number; sunflower?: boolean }) {
@@ -40,6 +41,7 @@ function Swans() {
 export function ThemeScene({ scene, className = "", compact = false }: { scene: AutoFlexTheme["scene"]; className?: string; compact?: boolean }) {
   const id = `af-${useId().replace(/[^a-z0-9]/gi, "")}`;
   const pink = scene === "blush", sunflower = scene === "sunflower", nabawi = scene === "nabawi";
+  if (pink) return <BlushThemeThumb className={className}/>;
   return <svg aria-hidden="true" focusable="false" className={className} viewBox="0 0 600 500" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" fill="none">
     <defs><linearGradient id={`${id}-sky`} x2="0" y2="1"><stop stopColor={pink ? "#faedf2" : scene === "romantic" ? "#c4d8dd" : "#eef4e4"} /><stop offset="1" stopColor={pink ? "#ebcbd6" : "#d5e0c7"} /></linearGradient><linearGradient id={`${id}-arch`}><stop stopColor={pink ? "#ba94a4" : "#ac8c68"}/><stop offset=".45" stopColor={pink ? "#f4dbe3" : "#e3d0ad"}/><stop offset="1" stopColor={pink ? "#b994a4" : "#aa8a65"}/></linearGradient><radialGradient id={`${id}-mist`}><stop stopColor="#fffdf4" stopOpacity=".95"/><stop offset="1" stopColor="#fffdf4" stopOpacity="0"/></radialGradient></defs>
     <path d="M0 0H600V500H0Z" fill={`url(#${id}-sky)`}/>

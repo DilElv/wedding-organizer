@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
+import curtainStyles from "./cover.module.css";
 
 /** Original vector drawings. No reference pixels, fonts, logos or external images. */
 function Rose({ x = 0, y = 0, scale = 1, white = false }: { x?: number; y?: number; scale?: number; white?: boolean }) {
@@ -45,7 +46,47 @@ export function BlushDivider({ className }: { className?: string }) {
   return <svg viewBox="0 0 300 65" className={className} aria-hidden="true"><path d="M15 38Q84 5 149 36Q216 5 285 38M25 47Q89 23 149 43Q210 23 275 47" fill="none" stroke="#a9b599" strokeWidth="1.5"/><g transform="translate(150 32)"><Rose scale={.6}/><Rose x={-45} y={7} scale={.35} white/><Rose x={45} y={7} scale={.35} white/></g></svg>;
 }
 
-export function SatinCurtain({ className }: { className?: string }) {
-  const id = useId().replaceAll(":", "");
-  return <div className={className} aria-hidden="true" data-af-art="satin-curtain">{[0, 1].map(side => <svg key={side} viewBox="0 0 300 460" preserveAspectRatio="none" data-curtain-side={side}><defs><linearGradient id={`${id}-${side}`}><stop stopColor="#a96f88"/><stop offset=".14" stopColor="#f2cfdd"/><stop offset=".28" stopColor="#ba819b"/><stop offset=".45" stopColor="#f7dfeb"/><stop offset=".6" stopColor="#c38ba3"/><stop offset=".8" stopColor="#f3d2e0"/><stop offset="1" stopColor="#bd819b"/></linearGradient><pattern id={`${id}-fringe-${side}`} width="8" height="25" patternUnits="userSpaceOnUse"><path d="M2 0V23M5 0V20" stroke="#edcfda" strokeWidth="2"/></pattern></defs><g transform={side ? "translate(300 0) scale(-1 1)" : undefined}><path d="M0 0Q150 73 300 3V460H0Z" fill={`url(#${id}-${side})`}/><path d="M0 1Q140 126 300 4Q160 193 0 100Z" fill={`url(#${id}-${side})`} stroke="#f2d7e2" strokeWidth="3"/><path d="M0 101Q154 194 300 5L300 28Q158 219 0 126Z" fill={`url(#${id}-fringe-${side})`}/><path d="M4 50Q146 150 295 8M4 77Q154 175 297 10" fill="none" stroke="#ffedf3" strokeOpacity=".5" strokeWidth="2"/></g></svg>)}</div>;
+export type CurtainState = "opening" | "closing" | "closed" | "fade";
+
+const FOLDS = 4;
+const BURST = Array.from({ length: 8 }, (_, index) => {
+  const angle = (index / 8) * Math.PI * 2 - Math.PI / 2;
+  const distance = 42 + (index % 3) * 18;
+  return {
+    x: Math.round(Math.cos(angle) * distance),
+    y: Math.round(Math.sin(angle) * distance * .72),
+    rotate: Math.round((index % 2 ? 1 : -1) * (160 + index * 24)),
+    delay: (index % 4) * 22,
+  };
+});
+
+/** Two satin panels with four moving folds each. Opening and closing share one
+ *  choreography so the cover never flashes white between the two states. */
+export function SatinCurtain({ state = "opening", motion = true }: { state?: CurtainState; motion?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // A 250ms opacity-only exception to the shell's motion-off CSS. No fold,
+    // panel movement or petals run when reduced motion is requested.
+    if (motion || !ref.current || state === "closed") return;
+    const animation = ref.current.animate([{ opacity: state === "closing" ? 0 : 1 }, { opacity: state === "closing" ? 1 : 0 }], { duration: 250, easing: "ease-out", fill: "both" });
+    return () => animation.cancel();
+  }, [motion, state]);
+  return <div ref={ref} className={curtainStyles.curtain} aria-hidden="true" data-af-art="satin-curtain" data-curtain-state={state} data-curtain-motion={motion}>
+    {(["left", "right"] as const).map(side => <div key={side} className={curtainStyles.panel} data-side={side}>
+      {Array.from({ length: FOLDS }, (_, index) => <span key={index} className={curtainStyles.fold} style={{ "--fold": index } as CSSProperties}/>)}
+      <span className={curtainStyles.panelEdge} aria-hidden="true"/>
+    </div>)}
+    <span className={curtainStyles.centerLight} aria-hidden="true"/>
+    {state === "opening" && motion && <span className={curtainStyles.petalBurst} aria-hidden="true">{BURST.map((petal, index) => <i key={index} style={{ "--bx": `${petal.x}px`, "--by": `${petal.y}px`, "--br": `${petal.rotate}deg`, "--bd": `${petal.delay}ms` } as CSSProperties}/>)}</span>}
+  </div>;
+}
+
+/** A small original vine used to frame each Blush section. */
+export function BlushCornerVine({ className }: { className?: string }) {
+  return <svg className={className} viewBox="0 0 130 190" aria-hidden="true" data-af-art="blush-corner-vine">
+    <path d="M10 184C22 129 31 82 82 20M28 145Q58 139 74 116M35 108Q10 96 3 72M52 73Q78 68 91 47M65 42Q88 38 100 20" fill="none" stroke="#a9b599" strokeWidth="1.6" strokeLinecap="round"/>
+    {[[30, 140, -38], [52, 120, 28], [18, 100, 64], [63, 78, -24], [82, 55, 32], [41, 58, -54], [92, 28, -16]].map(([x, y, angle], index) => <path key={index} d="M0 0Q-17-19-4-27Q14-15 0 0Z" fill={index % 2 ? "#b6c0a4" : "#93a486"} transform={`translate(${x} ${y}) rotate(${angle})`} opacity=".9"/>)}
+    <g transform="translate(74 116)"><circle r="8" fill="#e8b6c6"/><circle r="5" fill="#f7d7df"/><circle r="2" fill="#c98da9"/></g>
+    <g transform="translate(91 47)"><circle r="6" fill="#f3d2dc"/><circle r="2.4" fill="#c98da9"/></g>
+  </svg>;
 }
