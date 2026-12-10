@@ -130,7 +130,7 @@ export function BlushCover({ event, model, recipient, guest, guestName, opened, 
       </div>
       <button type="button" className={styles.button} onClick={onOpen} disabled={busy} aria-busy={busy}>
         <Mail aria-hidden="true" strokeWidth={1.4}/>
-        <span>{opening ? "Membuka undangan…" : opened ? "Lihat Undangan" : "Buka Undangan"}</span>
+         <span>{opening ? "Membuka undangan…" : opened ? "Lihat Undangan" : "Masuk ke Undangan"}</span>
       </button>
     </div>
     {curtainState && <SatinCurtain state={curtainState} motion={enabled}/>}

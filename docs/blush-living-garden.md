@@ -1,37 +1,37 @@
-# Blush Blossom — Romantic Living Garden v3
+# Blush Blossom — Romantic Living Garden v4
 
 ## Garden rooms
 
-The established layered cover, articulated trees, opening garden and satin choreography are retained. Later chapters now have their own compositions, instead of sharing the same corner vines and floating card.
+The established layered cover, articulated trees, and satin choreography are retained. Opening now leads to a separate ivory foyer still-life; later chapters use distinct watercolor compositions instead of repeating the cover garden.
 
-1. **Garden Window:** stone-relief arch, climbing roses, hanging branch, framed cover photo or an illustrated gazebo/monogram. The verse remains on a quiet ivory reading field.
-2. **Portrait Pavilion:** left/right portraits, different arch/mirror silhouettes, pedestal, two bouquet variants and silk. Long names wrap; the photo-free state is a designed initial portrait.
-3. **Save the Date:** a calendar leaf on layered paper with ribbon, botanical study, thin-framed countdown cells and a low garden bed. Only the initial entrance animates, not each digit update.
-4. **Celebration Garden:** the ceremony uses a rose arch; the reception a separate gazebo. Paper/stone information blocks sit beneath the artwork. The map follows both events.
-5. **Streaming & prayer:** illuminated window, hanging flowers and sheer side curtains. Prayer is an uncluttered, generously spaced ivory interlude.
-6. **Memory Album:** large lead photo, editorial companion prints, paper corners, ribbon and pressed flowers. Images use their natural ratios to avoid arbitrary face crops; the original image order and lightbox remain. No-photo mode uses the illustrated pond, not stock couples.
-7. **Growing Vine:** scroll-progress stem, buds and small milestone studies. Only supplied stories/dates are displayed; missing content is described as not yet shared.
-8. **Letters of Love:** separate envelope back, flap, letter, pocket, ribbon and monogram wax seal. Bank/address details stay in user-operated `details`; copy controls are unchanged.
-9. **Correspondence:** a textured letter card with decoration outside the input area. RSVP/wishes actions, validation and keyboard interactions are untouched; the parent entrance runs once, never scrubs while typing.
-10. **Garden Finale:** a distinct floral arch, central monogram/names, climbing edge, pond/swans and foreground flowers, without repeating the cover trees or curtain.
+1. **Ivory Foyer:** entrance-card, wax seal, silk ribbon, pressed flowers, names and date. The scroll cue is quiet and sits below the foyer.
+2. **Garden Window:** stone-relief arch, climbing roses, hanging branch, framed cover photo or an illustrated gazebo/monogram. The verse remains on a quiet ivory reading field.
+3. **Portrait Pavilion:** left/right portraits, different arch/mirror silhouettes, pedestal, two bouquet variants and silk. Long names wrap; the photo-free state is a designed initial portrait.
+4. **Save the Date:** a calendar leaf on layered paper with ribbon, botanical study, thin-framed countdown cells and a low garden bed. Only the initial entrance animates, not each digit update.
+5. **Celebration Garden:** the ceremony uses a rose arch; the reception a separate gazebo. Paper/stone information blocks sit beneath the artwork. The map follows both events.
+6. **Streaming & prayer:** relief window, hanging flowers and sheer side curtains. Prayer is an uncluttered, generously spaced ivory interlude.
+7. **Memory Album:** large lead photo, editorial companion prints, paper corners, ribbon and pressed flowers. Images use their natural ratios to avoid arbitrary face crops; the original image order and lightbox remain. No-photo mode uses the illustrated pond, not stock couples.
+8. **Growing Vine:** scroll-progress stem, buds and small milestone studies. Only supplied stories/dates are displayed; missing content is described as not yet shared.
+9. **Letters of Love:** separate envelope back, flap, letter, invitation card, pocket, ribbon and wax seal. Bank/address details stay in user-operated `details`; copy controls are unchanged.
+10. **Correspondence and finale:** RSVP card reveals once with a fading postmark; the garden then layers arch, climbing roses, pond and foreground flowers without repeating the cover trees or curtain.
 
 The color sequence flows from ivory into dusty rose, mauve and back to ivory, with gradients joining the rooms. Illustrative scenes alternate with breathing space.
 
 ## Assets and motion
 
-`scripts/blush-garden-assets.mjs` creates 12 original, deterministic local SVG studies and optimized transparent WebP variants (approximately 0.55 MB total WebP). No image-generation service is used. Source and delivery art live in `public/auto-flex/blush/garden/`.
+`scripts/blush-garden-v4.mjs` creates 13 original, deterministic transparent watercolor-style PNG studies and optimized WebP variants. Sources live in `public/auto-flex/blush/garden/source/`; delivery art lives in `public/auto-flex/blush/garden/`. See `docs/blush-asset-credits.md` for provenance.
 
-Object reveals vary by frame/portrait/paper/album. Background illustrations travel less than foreground branches. Selected leaves, bouquets, ribbons, curtains and garden beds have different slow periods and negative phases. Only transform/opacity are used for entrances and ambient animation; no pinning, mandatory snapping, scroll hijacking or continuous scroll RAF loop is introduced.
+Object reveals vary by arch mask, portrait paper, calendar flip, venue pocket, drawn streaming frame, album clip-wipe, envelope flap, postcard and garden depth. The foyer threshold expands and fades, then its ivory card settles from depth. RSVP's postmark fades as the card enters. Background illustrations travel less than foreground branches. Base stems/structures stay stable; independently aligned foliage, blooms and tips use different low-amplitude phases and periods. Only transform/opacity are animated; no pinning, mandatory snapping, scroll hijacking or continuous scroll RAF loop is introduced.
 
 `use-chapter-motion.ts` uses the common `scroll-root.ts` for both the public document and admin preview dialog. Observers pause offscreen ornaments; `visibilitychange` pauses hidden tabs. Saved motion/speed/intensity settings and OS reduced motion are respected; without motion, content stays visible. Text, inputs and controls do not move after their one-shot reveal.
 
-The picker, sidebar and Studio design library all use the v3 thumbnail, composed from the same local garden art without distorting portrait cover layers.
+The picker, sidebar and Studio design library all use the v4 thumbnail, composed from the same local garden art without distorting portrait cover layers.
 
 ## Canvas support
 
 Auto-Flex is the responsive, code-composed renderer. Its full garden motion is edited through the invitation form, not through absolute-positioned Canvas layers.
 
-Studio **Desain → Tema Auto-Flex → Blush Blossom · Versi Canvas** now explicitly offers a separate 10-page editable adaptation built from current event data (`lib/canvas/blush-garden.ts`). Text, photos, functional widgets and the 12 watercolor assets can be positioned independently; the watercolor pigment itself is fixed. It is not an identical conversion of Auto-Flex layout/motion. Merely opening Studio does not publish it or replace an existing draft. Applying a design prompts for confirmation, supports undo, and only Publish changes the public renderer.
+Studio **Desain → Tema Auto-Flex → Blush Blossom · Versi Canvas** offers a separate 10-page editable adaptation built from current event data (`lib/canvas/blush-garden.ts`). Text, photos, functional widgets and the 13 watercolor assets can be positioned independently; the watercolor pigment itself is fixed. It is not an identical conversion of Auto-Flex layout/motion. Merely opening Studio does not publish it or replace an existing draft. Applying a design prompts for confirmation, supports undo, and only Publish changes the public renderer.
 
 ## Admin mobile and deployment
 

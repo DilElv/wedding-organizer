@@ -26,12 +26,14 @@ export function blushGardenCanvas(event: InvitationEvent) {
     k.widget("guest", 36, 555, 318, 135), art("pond-garden", -25, 650, 440, 275),
   ], 930, "#f6e8ed");
   const intro = page([
-    art("garden-gazebo", -50, 30, 490, 368, { opacity: .4 }), label("A NEW CHAPTER, TOGETHER", 195),
-    t(names, 255, 43, true), t(date, 530, 16), art("garden-border", -30, 670, 450, 167),
+    art("entrance-card", 82, 20, 226, 283), art("pressed-flowers", 18, 95, 95, 133),
+    art("silk-ribbon", 32, 42, 326, 109), art("wax-seal", 248, 242, 52, 52),
+    label("A NEW CHAPTER, TOGETHER", 347), t(names, 410, 43, true), t(date, 625, 16),
+    art("garden-border", -30, 690, 450, 169),
   ], 860, "#f6e8ed");
   const quote = page([
     ...(m.cover ? [k.photo("{sampul}", 78, 97, 234, 300, "arch", 0, "#fffaf4")] : [art("garden-gazebo", 60, 200, 270, 203, { opacity: .7 }), t(mono, 175, 50, true)]),
-    art("window-relief", 45, 45, 300, 375), art("climbing-roses", 12, 110, 95, 268),
+     art("window-relief", 45, 45, 300, 375), art("climbing-roses", 12, 110, 95, 268), art("hanging-branches", 13, 8, 360, 144),
     t("We Found Love", 480, 33, true), t(event.quote || AR_RUM, 555), label(event.quoteSource || "QS. AR-RUM: 21", 925),
   ], 1030, "#f9eee7");
   const couple: El[] = [label("BISMILLAHIRRAHMANIRRAHIM", 55), t("Kedua Mempelai", 98, 38, true), t(event.coverNote || "Dengan memohon rahmat dan ridha Allah SWT, kami mengundang Anda untuk hadir dan memberikan doa restu.", 190, 15), art("garden-gazebo", -110, 440, 490, 368, { opacity: .13 })];
@@ -49,13 +51,13 @@ export function blushGardenCanvas(event: InvitationEvent) {
     k.widget("countdown", 42, 535, 306, 120), art("garden-border", -20, 735, 430, 160),
   ], 900, "#dec0ce");
   const ceremony = page([
-    label("OUR CELEBRATION", 60), t("Rangkaian Acara", 100, 37, true),
+    art("hanging-branches", -8, 0, 410, 164), label("OUR CELEBRATION", 60), t("Rangkaian Acara", 100, 37, true),
     art("floral-arch", 35, 190, 320, 363), t(mono, 325, 38, true),
     paper(28, 525, 334, 550), k.widget("event", 42, 550, 306, 500),
     art("garden-gazebo", 125, 1050, 260, 195), k.widget("map", 28, 1260, 334, 330),
   ], 1650, "#d9c2d0");
   const stream = page([
-    art("hanging-branches", 0, 20, 390, 156), paper(30, 110, 330, 480),
+    art("window-relief", 24, 8, 342, 428), art("hanging-branches", 0, 20, 390, 156), paper(30, 110, 330, 480),
     t("Live Streaming", 200, 36, true), t(event.liveStreamUrl || "Tautan siaran akan dibagikan oleh kedua mempelai.", 315, 15),
     t("Doa Pengantin", 700, 36, true), t(WEDDING_PRAYER.arabic, 800, 26), t(WEDDING_PRAYER.translation, 1000), label(WEDDING_PRAYER.source, 1180),
   ], 1280);
@@ -71,8 +73,8 @@ export function blushGardenCanvas(event: InvitationEvent) {
   });
   else { story.push(t(event.loveStory || "Cerita perjalanan kami akan dibagikan oleh kedua mempelai.", storyY, 16)); storyY += 280; }
   const gift = page([
-    art("pressed-flowers", -20, 20, 130, 182), paper(27, 170, 336, 720), label("LETTERS OF LOVE", 235), t("Wedding Gift", 285, 40, true),
-    t("Doa restu dan kehadiran Anda adalah hadiah terindah. Buka pilihan berikut jika berkenan berbagi tanda kasih.", 385, 15),
+    art("pressed-flowers", -20, 20, 130, 182), paper(27, 170, 336, 720), art("entrance-card", 139, 176, 112, 140), label("LETTERS OF LOVE", 345), t("Wedding Gift", 395, 40, true),
+    t("Doa restu dan kehadiran Anda adalah hadiah terindah. Buka pilihan berikut jika berkenan berbagi tanda kasih.", 475, 15),
     k.widget("gift", 42, 545, 306, 300), ...(m.options.giftAddress ? [t(`Alamat Kado\n${m.options.giftAddress}`, 1040, 16)] : []),
     art("silk-ribbon", 0, 855, 390, 143), art("wax-seal", 159, 928, 72, 72), t(mono, 950, 15, true),
   ], m.options.giftAddress ? 1380 : 1060, "#e5c6d1");
@@ -83,5 +85,5 @@ export function blushGardenCanvas(event: InvitationEvent) {
     t("Terima Kasih", 2310, 30, true), t(event.closingMessage || "Terima kasih atas doa dan restu Anda.", 2400, 16),
     art("pond-garden", -30, 2670, 450, 281), art("garden-border", -30, 2820, 450, 167),
   ], 3000, "#f7eee7");
-  return sanitizeDoc({ v: 1, theme, pageOrder: "manual", opening: { preset: "tirai", color: "#f6e8ed", color2: "#aa687e", ink: "#4c303c", title: names, button: "Buka Undangan", photo: false }, pages: [cover, intro, quote, page(couple, 1880, "#f2d9e2"), countdown, ceremony, stream, page(story, storyY + 80, "#eed6dc"), gift, finale] });
+  return sanitizeDoc({ v: 1, theme, pageOrder: "manual", opening: { preset: "tirai", color: "#f6e8ed", color2: "#aa687e", ink: "#4c303c", title: names, button: "Masuk ke Undangan", photo: false }, pages: [cover, intro, quote, page(couple, 1880, "#f2d9e2"), countdown, ceremony, stream, page(story, storyY + 80, "#eed6dc"), gift, finale] });
 }
