@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, CalendarDays, Gift, Heart, Video } from "lucide-react";
+import { ArrowDown, CalendarDays, Video } from "lucide-react";
 import { useLayoutEffect, type CSSProperties } from "react";
 import { invitationTime } from "@/lib/invitation-text";
 import { AR_RUM } from "../../engine";
@@ -9,15 +9,15 @@ import { Gallery } from "../../kit/gallery";
 import { EventMapLink, MapBlock } from "../../kit/map-block";
 import { GiftAccount, GiftAddress, Monogram, PersonCopy, Prayer } from "../../kit/content";
 import { Rsvp } from "../../kit/rsvp";
-import { Divider } from "../../kit/section";
 import { useParallax } from "../../kit/use-parallax";
 import { useMotion } from "../../kit/motion";
 import type { ThemeLayoutProps } from "../../kit/types";
-import { BlushBouquet, BlushDivider, BlushSwans } from "./scene";
+import { BlushSwans } from "./scene";
 import { BlushCover, BlushGardenArt } from "./cover";
 import { BlushSection } from "./section";
 import { BlushReveal } from "./reveal";
 import { BlushPetals } from "./petals";
+import { GardenArt } from "./garden-art";
 import styles from "./theme.module.css";
 
 function BlushNames({ model, className }: Pick<ThemeLayoutProps, "model"> & { className: string }) {
@@ -30,7 +30,7 @@ function BlushNames({ model, className }: Pick<ThemeLayoutProps, "model"> & { cl
 function BlushIntro({ model, date, heroRef }: Pick<ThemeLayoutProps, "model" | "date" | "heroRef">) {
   const gate = useParallax(24);
   const { enabled, speed } = useMotion();
-  return <BlushSection type="intro" part="blush-garden-hero" className={styles.hero} sectionRef={heroRef} reveal={false} ornament={false}>
+  return <BlushSection type="intro" part="blush-garden-hero" className={styles.hero} sectionRef={heroRef} reveal={false}>
     <div ref={gate} className={styles.parallaxGate} data-af-part="parallax-gate"><BlushGardenArt settled/></div>
     <div className={`${styles.heroCopy} ${enabled ? styles.introMotion : ""}`} style={{ "--intro-duration": `${.7 / speed}s` } as CSSProperties}>
       <p className={styles.eyebrow}>A new chapter, together</p>
@@ -50,87 +50,138 @@ export function BlushLayout(props: ThemeLayoutProps) {
     }
   }, [opened, opening, heroRef]);
 
-  return <div className={styles.theme} data-blush-opening={opening} data-blush-version="living-garden-2">
+  return <div className={styles.theme} data-blush-opening={opening} data-blush-version="living-garden-3">
     <BlushCover {...props} opened={opened} opening={opening} onOpen={onOpen}/>
     {opened && <>
-      <BlushPetals count={34}/>
+      <BlushPetals count={24}/>
       <BlushIntro model={model} date={date} heroRef={heroRef}/>
-      <BlushSection type="quote" part="blush-ivory-quote" className={styles.paper}>
-        <div className={styles.stack}>
-          {model.cover && <BlushReveal variant="clip" className={styles.keepsakeFrame}><img src={model.cover} alt={`${model.people[0].nickname} & ${model.people[1].nickname}`} width={600} height={720} loading="lazy" decoding="async" className={styles.keepsake} style={{ objectPosition: event.coverFocus || "50% 35%" }}/></BlushReveal>}
-          <div className={styles.seal}><BlushDivider className={styles.divider}/><Monogram model={model} className={styles.monogram}/></div>
-          <h2 className={styles.heading}>We Found Love</h2><blockquote className={styles.quote}>{event.quote || AR_RUM}</blockquote>
+
+      <BlushSection type="quote" part="blush-garden-window" className={styles.quoteScene}>
+        <BlushReveal variant="unfold" className={styles.gardenWindow}>
+          <div className={styles.windowView}>
+            <BlushReveal variant="scale" delay={.12} className={styles.windowImage}>
+              {model.cover ? <img src={model.cover} alt={`${model.people[0].nickname} & ${model.people[1].nickname}`} width={600} height={720} loading="lazy" decoding="async" style={{ objectPosition: event.coverFocus || "50% 35%" }}/>
+                : <div className={styles.monogramGarden}><GardenArt name="garden-gazebo" className={styles.windowGazebo}/><Monogram model={model} className={styles.monogram}/><span>A love in bloom</span></div>}
+            </BlushReveal>
+          </div>
+          <GardenArt name="window-relief" className={styles.windowRelief}/>
+          <GardenArt name="climbing-roses" className={styles.windowRoses} ambient/>
+          <GardenArt name="hanging-branches" className={styles.windowBranch} ambient/>
+        </BlushReveal>
+        <BlushReveal delay={.15} className={styles.versePaper}>
+          <p className={styles.eyebrow}>The garden window</p><h2 className={styles.heading}>We Found Love</h2>
+          <blockquote className={styles.quote}>{event.quote || AR_RUM}</blockquote>
           <p className={styles.eyebrow}>{event.quoteSource || "QS. Ar-Rum: 21"}</p>
-        </div>
+        </BlushReveal>
       </BlushSection>
-      <BlushSection type="couple" part="blush-stacked-ovals" className={styles.paper}>
-        <div className={styles.stack}>
-          <p className={styles.eyebrow}>Bismillahirrahmanirrahim</p><h2 className={styles.heading}>Kedua Mempelai</h2>
+
+      <BlushSection type="couple" part="blush-portrait-pavilion" className={styles.pavilion}>
+        <GardenArt name="garden-gazebo" className={styles.pavilionDistance}/>
+        <BlushReveal className={styles.stack}><p className={styles.eyebrow}>Bismillahirrahmanirrahim</p><h2 className={styles.heading}>Kedua Mempelai</h2>
           <h3 className={styles.salutation}>Assalamualaikum Warahmatullahi Wabarakatuh</h3>
           <p>{(event.coverNote || "Dengan memohon rahmat dan ridha Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada pernikahan kami.").replaceAll("{nama}", recipient)}</p>
-        </div>
+        </BlushReveal>
         <div className={styles.people}>{model.people.map((person, index) => <BlushReveal key={person.gender} variant={index === 0 ? "left" : "right"} className={styles.person}>
-          <article data-af-part="blush-oval-profile">
+          <article data-af-part="blush-pavilion-profile">
             <div className={styles.portrait}>
-              <BlushReveal variant="clip" className={styles.oval}>{model.withPhotos && person.photo ? <img src={person.photo} alt={person.name} width={480} height={640} loading="lazy" decoding="async"/> : <div className={styles.initialPortrait} role="img" aria-label={`Monogram ${person.nickname}`}><Heart strokeWidth={.7}/><span>{model.initials[index]}</span></div>}</BlushReveal>
-              <BlushBouquet className={styles.profileBouquet}/>
+              <div className={styles.portraitFrame}>{model.withPhotos && person.photo ? <img src={person.photo} alt={person.name} width={480} height={640} loading="lazy" decoding="async"/>
+                : <div className={styles.initialPortrait} role="img" aria-label={`Monogram ${person.nickname}`}><span>{model.initials[index]}</span><small>In full bloom</small></div>}</div>
+              <span className={styles.pedestal} aria-hidden="true"/>
+              <GardenArt name={index === 0 ? "bouquet-mauve" : "bouquet-ivory"} className={styles.profileBouquet} ambient/>
+              <GardenArt name="silk-ribbon" className={styles.portraitRibbon} ambient/>
             </div>
             <PersonCopy person={person} index={index} className={styles.bio} buttonClassName={styles.button}/>
           </article>
-          {index === 0 && <Divider className={styles.divider}><BlushDivider/></Divider>}
+          {index === 0 && <span className={styles.coupleAmp} aria-hidden="true">&amp;</span>}
         </BlushReveal>)}</div>
       </BlushSection>
-      <BlushSection type="countdown" part="blush-ivory-countdown" className={styles.roseBand}>
-        <div className={styles.ivoryCard}>
-          <BlushDivider className={styles.divider}/><p className={styles.eyebrow}>Save the date</p>
+
+      <BlushSection type="countdown" part="blush-save-the-date" className={styles.dateScene}>
+        <GardenArt name="pressed-flowers" className={styles.dateBotanical}/>
+        <BlushReveal variant="unfold" className={styles.stationery}>
+          <GardenArt name="silk-ribbon" className={styles.dateRibbon} ambient/>
+          <p className={styles.eyebrow}>Save the date</p>
+          <div className={styles.calendarLeaf}><span>{new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: event.timezone }).format(new Date(event.eventDate))}</span><b>{new Intl.DateTimeFormat("id-ID", { day: "2-digit", timeZone: event.timezone }).format(new Date(event.eventDate))}</b><span>{new Intl.DateTimeFormat("id-ID", { year: "numeric", timeZone: event.timezone }).format(new Date(event.eventDate))}</span></div>
           <h2 className={styles.heading}>Menuju Hari Bahagia</h2><p className={styles.date}>{date}</p>
           <Countdown date={event.eventDate}/><a className={styles.button} href={`/api/calendar/${event.slug}`}><CalendarDays size={16}/>Simpan ke Kalender</a>
-        </div>
+        </BlushReveal>
+        <GardenArt name="garden-border" className={styles.lowFlowers} ambient/>
       </BlushSection>
-      <BlushSection type="event" part="blush-rose-event" className={styles.roseBand}>
-        <div className={styles.stack}><p className={styles.eyebrow}>Our celebration</p><h2 className={styles.heading}>Rangkaian Acara</h2></div>
-        <div className={styles.eventCards} data-af-part="event-cards">{model.events.map((item, index) => <BlushReveal key={item.title} variant="unfold" delay={index * .14}>
-          <article className={styles.eventCard} data-af-part="event-card">
-            <BlushBouquet className={styles.eventBouquet}/><p className={styles.eyebrow}>0{index + 1} · With love</p><h3>{item.title}</h3><p>{date}</p>
+
+      <BlushSection type="event" part="blush-celebration-garden" className={styles.celebration}>
+        <GardenArt name="hanging-branches" className={styles.eventCanopy} ambient/>
+        <BlushReveal className={styles.stack}><p className={styles.eyebrow}>Meet us in the garden</p><h2 className={styles.heading}>Rangkaian Acara</h2></BlushReveal>
+        <div className={styles.eventCards} data-af-part="event-cards">{model.events.map((item, index) => <article key={item.title} className={`${styles.eventCard} ${index === 1 ? styles.reception : ""}`} data-af-part="event-card">
+          <BlushReveal variant={index === 0 ? "scale" : "right"} className={styles.venueIllustration}>
+            <GardenArt name={index === 0 ? "floral-arch" : "garden-gazebo"}/>
+            {index === 0 && <Monogram model={model} className={styles.archMonogram}/>}
+          </BlushReveal>
+          <BlushReveal delay={.12} className={styles.eventDetails}><p className={styles.eyebrow}>0{index + 1} · The celebration</p><h3>{item.title}</h3><p>{date}</p>
             <strong>{item.time ? invitationTime(item.time, event.timezone) : "Waktu mengikuti konfirmasi keluarga"}</strong><span className={styles.rule} aria-hidden="true"/>
             <strong>{item.venue}</strong><p>{item.address}</p><EventMapLink event={event} item={item} className={styles.button}/>
-          </article>
-        </BlushReveal>)}</div>
-        <MapBlock event={event} className={styles.map}/>
+          </BlushReveal>
+        </article>)}</div>
+        <BlushReveal className={styles.mapPaper}><p className={styles.eyebrow}>A place to celebrate</p><MapBlock event={event} className={styles.map}/></BlushReveal>
       </BlushSection>
-      <BlushSection type="livestream" part="blush-glow-stream" className={styles.paper}>
-        <div className={styles.streamCard} data-af-part="blush-stream-card">
-          <Video size={42} strokeWidth={1}/><p className={styles.eyebrow}>Celebrate from anywhere</p><h2 className={styles.heading}>Live Streaming</h2>
-          <p>Bagi keluarga dan sahabat yang berhalangan hadir, bergabunglah secara virtual melalui siaran langsung kami.</p>
-          {event.liveStreamUrl ? <a href={event.liveStreamUrl} className={styles.button} target="_blank" rel="noopener noreferrer"><Video size={15}/>Saksikan Live Streaming</a> : <p>Tautan siaran akan dibagikan oleh kedua mempelai.</p>}
+
+      <BlushSection type="livestream" part="blush-streaming-window" className={styles.streamScene}>
+        <BlushReveal variant="unfold" className={styles.streamWindow}>
+          <GardenArt name="hanging-branches" className={styles.streamFlowers} ambient/>
+          <span className={`${styles.sheerCurtain} ${styles.curtainLeft}`} aria-hidden="true"/><span className={`${styles.sheerCurtain} ${styles.curtainRight}`} aria-hidden="true"/>
+          <div className={styles.streamCopy}><p className={styles.eyebrow}>Through the garden window</p><h2 className={styles.heading}>Live Streaming</h2>
+            <p>Bagi keluarga dan sahabat yang berhalangan hadir, bergabunglah secara virtual melalui siaran langsung kami.</p>
+            {event.liveStreamUrl ? <a href={event.liveStreamUrl} className={styles.button} target="_blank" rel="noopener noreferrer"><Video size={16}/>Saksikan Live Streaming</a> : <p className={styles.streamNote}>Tautan siaran akan dibagikan oleh kedua mempelai.</p>}
+          </div>
+        </BlushReveal>
+        <BlushReveal className={styles.prayerSpace}><Prayer className={styles.prayer}/></BlushReveal>
+      </BlushSection>
+
+      <BlushSection type="gallery" part="blush-memory-album" className={styles.memoryScene}>
+        <BlushReveal className={styles.stack}><p className={styles.eyebrow}>Collected with love</p><h2 className={styles.heading}>The Memory Album</h2></BlushReveal>
+        <div className={styles.album}>
+          <GardenArt name="silk-ribbon" className={styles.albumRibbon}/><GardenArt name="pressed-flowers" className={styles.albumFlowers}/>
+          <Gallery images={model.gallery} className={styles.gallery} empty={<div className={styles.emptyAlbum}><GardenArt name="pond-garden"/><Monogram model={model} className={styles.monogram}/><p>Ruang untuk kenangan indah.</p><span>Setiap momen akan selalu tersimpan di hati.</span></div>}/>
+          <p className={styles.albumCaption}>{model.gallery.length ? "Our moments, forever in bloom · Sentuh foto untuk memperbesar" : "A little keepsake of our day"}</p>
         </div>
-        <BlushDivider className={styles.divider}/><Prayer className={styles.prayer}/>
-      </BlushSection>
-      <BlushSection type="gallery" part="blush-vine-memories" className={styles.roseBand}>
-        <div className={styles.stack}><p className={styles.eyebrow}>Our moments</p><h2 className={styles.heading}>Our Gallery</h2></div>
-        <Gallery images={model.gallery} className={styles.gallery} empty={<><BlushSwans className={styles.swans}/><p>Kenangan terindah tumbuh di dalam hati, bersama setiap langkah yang kami lalui.</p></>}/>
         <div className={styles.storyPanel} data-af-part="blush-vine-story">
-          <BlushDivider className={styles.divider}/><h3 className={styles.heading}>Love Story</h3>
-          <div className={styles.timeline}>{event.loveStoryItems.length ? event.loveStoryItems.map(item => <BlushReveal key={item.id} variant="right">
-            <article><span className={styles.vineBud} aria-hidden="true"/><div><p className={styles.eyebrow}>{item.dateLabel}</p><h4>{item.title}</h4><p>{item.description}</p></div></article>
-          </BlushReveal>) : <article><span className={styles.vineBud} aria-hidden="true"/><div><p>{event.loveStory || "Dua perjalanan dipertemukan, lalu memilih melangkah bersama. Dengan doa dan restu keluarga, kami memulai babak baru dalam ikatan pernikahan."}</p></div></article>}</div>
+          <BlushReveal className={styles.stack}><p className={styles.eyebrow}>The growing vine</p><h3 className={styles.heading}>Love Story</h3></BlushReveal>
+          <div className={styles.timeline}>{event.loveStoryItems.length ? event.loveStoryItems.map((item, index) => <BlushReveal key={item.id} variant={index % 2 ? "right" : "left"}>
+            <article><span className={styles.vineBud} aria-hidden="true"/><div>{item.dateLabel && <p className={styles.eyebrow}>{item.dateLabel}</p>}<h4>{item.title}</h4><p>{item.description}</p></div><GardenArt name={index % 2 ? "bouquet-ivory" : "pressed-flowers"} className={styles.milestoneFlower}/></article>
+          </BlushReveal>) : <BlushReveal><article><span className={styles.vineBud} aria-hidden="true"/><div><p>{event.loveStory || "Cerita perjalanan kami akan dibagikan oleh kedua mempelai."}</p></div></article></BlushReveal>}</div>
         </div>
       </BlushSection>
-      <BlushSection type="gift" part="blush-ivory-gifts" className={styles.paper}>
-        <div className={styles.ivoryCard}>
-          <Gift size={32} strokeWidth={1}/><p className={styles.eyebrow}>A little token of love</p><h2 className={styles.heading}>Wedding Gift</h2>
-          <p>Doa restu dan kehadiran Anda adalah hadiah terindah. Jika berkenan berbagi tanda kasih, silakan gunakan pilihan berikut.</p>
-          {event.envelopeAccounts.map(account => <GiftAccount key={account.id} account={account} className={styles.account} buttonClassName={styles.button}/>)}
-          <GiftAddress address={model.options.giftAddress} className={styles.account} buttonClassName={styles.button}/>
-          {!event.envelopeAccounts.length && !model.options.giftAddress && <p>Doa tulus Anda sudah menjadi hadiah yang sangat berarti bagi kami.</p>}
-        </div>
+
+      <BlushSection type="gift" part="blush-letters-of-love" className={styles.letterScene}>
+        <GardenArt name="pressed-flowers" className={styles.letterFlowers} ambient/>
+        <BlushReveal variant="unfold" className={styles.envelope}>
+          <span className={styles.envelopeBack} aria-hidden="true"/>
+          <div className={styles.letterPaper}><p className={styles.eyebrow}>Letters of love</p><h2 className={styles.heading}>Wedding Gift</h2>
+            <p>Doa restu dan kehadiran Anda adalah hadiah terindah. Jika berkenan berbagi tanda kasih, silakan buka pilihan berikut.</p>
+            {event.envelopeAccounts.map(account => <GiftAccount key={account.id} account={account} className={styles.account} buttonClassName={styles.button}/>)}
+            <GiftAddress address={model.options.giftAddress} className={styles.account} buttonClassName={styles.button}/>
+            {!event.envelopeAccounts.length && !model.options.giftAddress && <p>Doa tulus Anda sudah menjadi hadiah yang sangat berarti bagi kami.</p>}
+          </div>
+          <span className={styles.envelopePocket} aria-hidden="true"/><GardenArt name="silk-ribbon" className={styles.letterRibbon} ambient/>
+          <div className={styles.waxSeal}><GardenArt name="wax-seal"/><Monogram model={model} className={styles.sealMonogram}/></div>
+        </BlushReveal>
       </BlushSection>
-      <BlushSection type="finale" part="blush-garden-finale" className={styles.paper}>
-        <div className={styles.ivoryCard}><p className={styles.eyebrow}>Your presence means so much</p><h2 className={styles.heading}>Wishes &amp; RSVP</h2><Rsvp {...props}/></div>
-        <div className={styles.closing} data-af-part="closing">
-          <BlushDivider className={styles.divider}/><Monogram model={model} className={`${styles.monogram} ${styles.finaleMonogram}`}/>
-          <h3 className={styles.heading}>Terima Kasih</h3><p>{event.closingMessage || "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu."}</p>
-          <p className={styles.eyebrow}>Kami Yang Berbahagia</p><BlushNames model={model} className={styles.closingNames}/><p>Beserta keluarga besar</p><BlushSwans className={styles.swans}/>
+
+      <BlushSection type="finale" part="blush-garden-finale" className={styles.finaleScene}>
+        <BlushReveal className={styles.correspondence}>
+          <GardenArt name="pressed-flowers" className={styles.correspondenceFlower}/>
+          <div className={styles.correspondenceHeading}><p className={styles.eyebrow}>A note for the happy couple</p><h2 className={styles.heading}>Wishes &amp; RSVP</h2><p>Sepucuk pesan dan kabar kehadiran Anda.</p></div>
+          <Rsvp {...props}/>
+        </BlushReveal>
+        <div className={styles.finaleGarden} data-af-part="closing">
+          <BlushReveal variant="scale" className={styles.finaleArch}><GardenArt name="floral-arch"/></BlushReveal>
+          <GardenArt name="climbing-roses" className={styles.finaleRoses} ambient/>
+          <div className={styles.closing}>
+            <BlushReveal variant="scale" className={styles.finaleSeal}><Monogram model={model} className={styles.finaleMonogram}/></BlushReveal>
+            <BlushReveal delay={.1} className={styles.stack}><p className={styles.eyebrow}>Kami yang berbahagia</p><BlushNames model={model} className={styles.closingNames}/><h3 className={styles.heading}>Terima Kasih</h3></BlushReveal>
+            <BlushReveal delay={.15} className={styles.closingNote}><p>{event.closingMessage || "Merupakan kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu."}</p><p>Beserta keluarga besar</p></BlushReveal>
+          </div>
+          <div className={styles.finalePond}><GardenArt name="pond-garden"/><BlushSwans className={styles.finaleSwans}/></div>
+          <GardenArt name="garden-border" className={styles.finaleForeground} ambient/>
         </div>
       </BlushSection>
     </>}

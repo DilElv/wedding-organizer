@@ -32,11 +32,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-pearl/90 px-4 backdrop-blur lg:hidden">
           <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-2 font-sscript text-3xl leading-none text-gold-deep">{site.logoUrl ? <img src={site.logoUrl} alt="Javiera Wedding" className="h-9 w-12 object-contain" /> : "Javiera"}<span className="text-base font-sbody font-semibold text-ink">{site.logoUrl ? "Javiera" : ""}</span></Link>
           <div className="flex items-center gap-1">
-            <Link href="/account" aria-label="Akun saya" className="grid h-9 w-9 place-items-center rounded-full bg-gold/20 text-sm font-semibold text-gold-deep">{initial}</Link>
+            <Link href="/account" aria-label="Akun saya" className="grid h-11 w-11 place-items-center rounded-full bg-gold/20 text-sm font-semibold text-gold-deep">{initial}</Link>
             <form action={logout}><button className="grid h-11 w-11 place-items-center rounded-lg text-slate-500" title="Keluar" aria-label="Keluar"><LogOut size={19} /></button></form>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1400px] px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-[1400px] px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">{children}</main>
       </div>
       <BottomNav items={items} />
     </div>

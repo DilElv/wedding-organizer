@@ -20,6 +20,12 @@ Setiap rilis menempati folder sendiri, jadi rilis lama tetap ada untuk rollback.
 Skrip itu membuat backup database, `npm ci`, `prisma migrate deploy`, build, mengganti symlink `current`,
 me-restart service, lalu mengecek `/login`. Bila pengecekan gagal, rilis sebelumnya dipulihkan otomatis.
 
+Untuk rilis khusus tampilan tanpa perubahan schema, gunakan
+`deploy/release.sh /opt/wedding-organizer/releases/<stempel> --skip-migrations`.
+Backup dan seluruh pemeriksaan build tetap berjalan; tidak ada migrasi atau pembersihan data.
+Kemas dengan `git archive` dari commit yang telah dipush, simpan hash dalam `REVISION` di folder rilis,
+dan jalankan proses rilis melalui unit `systemd-run` dengan log persisten agar tahan koneksi SSH terputus.
+
 ## Rollback manual
 
 ```

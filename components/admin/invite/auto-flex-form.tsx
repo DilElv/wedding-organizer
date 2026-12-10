@@ -12,6 +12,7 @@ import { autoFlexSections } from "@/components/invitation/auto-flex/engine";
 import type { InvitationEvent } from "@/components/invitation/types";
 import { GuidedInput, GuidedTextarea } from "./character-note";
 import { parseLocalDateTime, toLocalInput } from "@/lib/datetime";
+import styles from "./auto-flex-form.module.css";
 
 const PARTS = ["Cover / Sampul", "Cinematic Intro & Hero", "QS. Ar-Rum: 21 & Inisial", "Salam & Profil Mempelai", "Save The Date & Countdown", "Akad, Resepsi & Google Maps", "Live Streaming & Doa", "Our Gallery & Love Story", "Wedding Gift", "Wishes, RSVP & Penutup"];
 type Account = { kind: "BANK" | "EWALLET"; provider: string; accountNumber: string; holder: string };
@@ -30,12 +31,13 @@ function PreviewDialog({ event, onClose }: { event: InvitationEvent; onClose: ()
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     element?.showModal();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { element?.close(); document.body.style.overflow = overflow; };
+    return () => { element?.close(); document.body.style.overflow = overflow; previousFocus?.focus({ preventScroll: true }); };
   }, []);
-  return <dialog ref={dialog} data-invitation-scroll onClose={onClose} aria-label="Pratinjau undangan" className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none overflow-y-auto border-0 bg-slate-900/95 p-3 text-slate-800 backdrop:bg-slate-900/80"><button type="button" onClick={onClose} className="sticky top-2 z-[110] ml-auto block rounded-full bg-white px-5 py-3 text-sm font-bold">Tutup Pratinjau ×</button><div className="mx-auto mt-3 max-w-[430px]"><AutoFlexInvitation event={event} preview/></div></dialog>;
+  return <dialog ref={dialog} data-invitation-scroll onClose={onClose} aria-label="Pratinjau undangan" className={styles.dialog}><div className={styles.previewBar}><button type="button" autoFocus onClick={onClose}>Tutup Pratinjau ×</button></div><div className={styles.previewBody}><AutoFlexInvitation event={event} preview/></div></dialog>;
 }
 
 export function AutoFlexForm({ event, eventId, hasCanvas = false }: { event?: InvitationEvent; eventId?: string; hasCanvas?: boolean }) {
@@ -51,7 +53,7 @@ export function AutoFlexForm({ event, eventId, hasCanvas = false }: { event?: In
   const objects = useRef<Record<string, string[]>>({});
   useEffect(() => () => { Object.values(objects.current).flat().forEach(url => URL.revokeObjectURL(url)); }, []);
   const theme = AUTO_FLEX_THEMES[key];
-  const previewEvent = useMemo(() => ({ ...draft, template: key, design: { ...theme.design, autoFlex: { ...autoFlexOptions(draft.design.autoFlex), photoMode: mode } }, envelopeAccounts: accounts.map((a, i) => ({ ...a, id: `account-${i}` })), loveStoryItems: stories.map((s, i) => ({ ...s, id: `story-${i}`, dateLabel: s.dateLabel || null })) }), [draft, key, theme, mode, accounts, stories]);
+  const previewEvent = useMemo(() => ({ ...draft, template: key, design: { ...(draft.template === key ? draft.design : theme.design), autoFlex: { ...autoFlexOptions(draft.design.autoFlex), photoMode: mode } }, envelopeAccounts: accounts.map((a, i) => ({ ...a, id: `account-${i}` })), loveStoryItems: stories.map((s, i) => ({ ...s, id: `story-${i}`, dateLabel: s.dateLabel || null })) }), [draft, key, theme, mode, accounts, stories]);
   const sync = (change: FormEvent<HTMLFormElement>) => {
     const form = new FormData(change.currentTarget);
     setDraft(current => {
@@ -63,7 +65,7 @@ export function AutoFlexForm({ event, eventId, hasCanvas = false }: { event?: In
       return { ...current, ...patch, timezone: zone, ...(date ? { eventDate: date.toISOString() } : {}), design: { ...current.design, autoFlex: autoFlexOptions(Object.fromEntries(["groomNickname", "brideNickname", "groomInstagram", "brideInstagram", "giftAddress", "photoMode"].map(name => [name, form.get(name)]))) } };
     });
   };
-  const file = (name: string, label: string, audio = false, multiple = false, current = false) => <label className="grid gap-2 rounded-xl border border-dashed bg-slate-50 p-3 text-sm font-medium text-slate-700"><span className="flex items-center gap-2"><ImagePlus size={16}/>{label}{current && <span className="text-xs text-emerald-700">Sudah tersimpan</span>}</span><input type="file" name={name} accept={audio ? "audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/aac" : "image/jpeg,image/png,image/webp,image/avif"} multiple={multiple} onChange={e => {
+  const file = (name: string, label: string, audio = false, multiple = false, current = false) => <label className="grid gap-2 rounded-xl border border-dashed bg-slate-50 p-3 text-sm font-medium text-slate-700"><span className={styles.uploadTitle}><ImagePlus size={16}/>{label}{current && <span className="text-xs text-emerald-700">Sudah tersimpan</span>}</span><input type="file" name={name} accept={audio ? "audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/aac" : "image/jpeg,image/png,image/webp,image/avif"} multiple={multiple} onChange={e => {
     const files = Array.from(e.target.files || []);
     if (files.some(f => f.size > 15 * 1024 * 1024) || files.length > 16) { setFileError("Maksimal 15 MB per file dan 16 foto galeri."); e.target.value = ""; return; }
     setFileError("");
@@ -73,14 +75,15 @@ export function AutoFlexForm({ event, eventId, hasCanvas = false }: { event?: In
     const prop = { coverFile: "coverImage", groomFile: "groomPhoto", brideFile: "bridePhoto", musicFile: "musicUrl", galleryFiles: "galleryImages" }[name];
     if (prop) setDraft(prev => ({ ...prev, [prop]: multiple ? urls : urls[0] || null }));
   }}/><span className="text-xs font-normal leading-5 text-slate-500">{multiple ? "Maks. 16 foto; unggahan baru mengganti galeri lama. " : "Opsional; kosongkan untuk mempertahankan file lama. "}Maks. 15 MB/file, total unggahan 200 MB. Nama file tidak memengaruhi tata letak.</span></label>;
-  return <div className="grid gap-6">
-    <header className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-gold-deep">Auto-Flex · Form-to-Live</p><h1 className="mt-2 text-3xl font-bold">{eventId ? "Data Undangan Siap Pakai" : "Isi sekali. Undangan langsung jadi."}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Empat tema referensi tahap pertama, masing-masing dengan 10 section. Nama panjang otomatis turun baris tanpa menggeser elemen secara manual.</p></div>{eventId && <Link className="btn-secondary" href={`/events/${eventId}/undangan?mode=canvas`}><Layers size={16}/>Edit di Canvas Editor</Link>}</header>
+  return <div className={styles.root}>
+    <header className={styles.intro}><div><p className="text-xs font-bold uppercase tracking-[.2em] text-gold-deep">Auto-Flex · Form-to-Live</p><h1>{eventId ? "Data Undangan Siap Pakai" : "Isi sekali. Undangan langsung jadi."}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Pilih tema, lalu isi data undangan. Nama, alamat, dan cerita panjang mengikuti tinggi konten tanpa perlu menggeser elemen.</p></div>{eventId && <Link className="btn-secondary" href={`/events/${eventId}/undangan?mode=canvas`}><Layers size={16}/>Edit di Canvas Editor</Link>}</header>
+    {eventId && key === "BLUSH_BLOSSOM" && <p className="rounded-xl border bg-white p-4 text-sm leading-6 text-slate-600">Blush Blossom Living Garden diedit melalui form ini. Canvas Editor menyediakan versi komposisi yang dapat digeser per elemen di tab <strong>Desain → Tema Auto-Flex</strong>; efek taman dan gerak Auto-Flex tidak dikonversi persis. Membuka Canvas tidak mengganti undangan publik sampai Anda menekan Terbitkan.</p>}
     {hasCanvas && <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Proyek ini memiliki canvas kustom yang tetap menjadi tampilan publik. Form memperbarui data bersama tanpa menghapus canvas Anda.</p>}
     {result.ok && result.slug && <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-emerald-50 p-4 text-emerald-900"><Check size={20}/><span>{eventId ? "Data undangan berhasil diperbarui." : "Undangan sudah dibuat dan diterbitkan."}</span><Link className="font-bold underline" href={`/invite/${result.slug}`} target="_blank">Buka undangan ↗</Link>{result.eventId && <Link className="font-bold underline" href={`/events/${result.eventId}/undangan`}>Kelola undangan</Link>}</div>}
     <form action={action} onChange={sync} className="grid gap-6" onSubmit={e => { if (fileError) e.preventDefault(); }}>
       {eventId && <input type="hidden" name="eventId" value={eventId}/>}
       <input type="hidden" name="template" value={key}/><input type="hidden" name="accounts" value={JSON.stringify(accounts)}/><input type="hidden" name="stories" value={JSON.stringify(stories)}/>
-      <fieldset className="grid gap-3"><legend className="mb-3 font-bold">1. Pilih tema</legend><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{AUTO_FLEX_KEYS.map(value => <button key={value} type="button" aria-pressed={key === value} onClick={() => setKey(value)} className={`overflow-hidden rounded-2xl border-2 bg-white text-left ${key === value ? "border-gold ring-2 ring-gold/20" : "border-transparent"}`}><ThemeScene scene={AUTO_FLEX_THEMES[value].scene} className="aspect-[6/4] w-full" compact/>{value === "BLUSH_BLOSSOM" ? <span className="flex min-h-11 items-center justify-between gap-2 px-3 py-2 text-sm font-semibold text-[#54283a]">Blush Blossom{key === value && <span aria-label="Terpilih" className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#85435e] text-base text-white">✓</span>}</span> : <span className="block px-3 pb-3 text-sm font-semibold">{AUTO_FLEX_THEMES[value].label}{key === value && " ✓"}</span>}</button>)}</div><p className="text-xs text-slate-500">Tema 5–8 disiapkan pada tahap berikutnya; tidak ditampilkan sebagai template yang sudah siap.</p></fieldset>
+      <fieldset className="grid gap-3"><legend className="mb-3 font-bold">1. Pilih tema</legend><div className={styles.themeChoices}>{AUTO_FLEX_KEYS.map(value => <button key={value} type="button" aria-pressed={key === value} onClick={() => setKey(value)} className={styles.themeCard}><ThemeScene scene={AUTO_FLEX_THEMES[value].scene} className="aspect-[6/4] w-full" compact/><span className={styles.themeLabel}>{AUTO_FLEX_THEMES[value].label}{key === value && <span className={styles.selected}><Check size={16} aria-hidden/><span className="sr-only">Terpilih</span></span>}</span></button>)}</div><p className="text-xs text-slate-500">Pilih seluruh kartu tema. Tanda centang menunjukkan tema yang dipilih.</p></fieldset>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid gap-5">
           <section className="card grid gap-4 p-5"><h2 className="font-bold">2. Mode & mempelai</h2><fieldset className="flex flex-wrap gap-4"><legend className="mb-2 text-sm font-medium">Mode foto</legend>{([ ["with", "Dengan Foto"], ["without", "Tanpa Foto"] ] as const).map(([value, label]) => <label key={value} className="flex gap-2 text-sm"><input type="radio" name="photoMode" value={value} checked={mode === value} onChange={() => setMode(value)}/>{label}</label>)}</fieldset><p className="text-xs text-slate-500">Tanpa Foto memakai ilustrasi dan monogram; file lama tetap tersimpan. Tidak ada batas karakter untuk pilihan mode.</p>

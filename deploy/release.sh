@@ -3,12 +3,13 @@
 # Urutan: backup database, install, migrasi, build, (opsional) bersihkan data uji, ganti rilis, cek kesehatan.
 # Bila cek kesehatan gagal, rilis sebelumnya dipulihkan otomatis.
 #
-# Pemakaian: deploy/release.sh /opt/wedding-organizer/releases/<stempel> [--cleanup-demo]
+# Pemakaian: deploy/release.sh /opt/wedding-organizer/releases/<stempel> [--skip-migrations|--cleanup-demo]
 set -euo pipefail
 
 APP=/opt/wedding-organizer
 REL="${1:?folder rilis wajib diisi}"
 CLEANUP="${2:-}"
+case "$CLEANUP" in ""|--skip-migrations|--cleanup-demo) ;; *) echo "Opsi rilis tidak dikenal"; exit 1 ;; esac
 SERVICE=wedding-organizer
 PORT=3400
 APP_USER=weddingapp
@@ -36,7 +37,11 @@ run_app "npm ci --no-audit --no-fund"
 run_app "npx prisma generate"
 
 log "3/6 Migrasi database"
-run_app "npx prisma migrate deploy"
+if [ "$CLEANUP" = "--skip-migrations" ]; then
+  log "Rilis desain: migrasi database dilewati secara eksplisit"
+else
+  run_app "npx prisma migrate deploy"
+fi
 
 log "4/6 Build"
 run_app "NODE_OPTIONS=--max-old-space-size=1280 nice -n 10 ionice -c3 npm run build"

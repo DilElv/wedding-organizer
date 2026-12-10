@@ -6,10 +6,12 @@ import { invitationScrollRoot, invitationViewport } from "../../kit/scroll-root"
 
 /** Scroll-linked ornaments only. Reading content never gets scrubbed or pinned. */
 export function useChapterMotion(ref: RefObject<HTMLElement | null>) {
-  const { enabled, parallax, intensity } = useMotion();
+  const { enabled, parallax, intensity, speed } = useMotion();
   useEffect(() => {
     const element = ref.current;
-    if (!element || !enabled) return;
+    if (!element || !enabled || !("IntersectionObserver" in window)) return;
+    element.style.setProperty("--garden-intensity", String(intensity));
+    element.style.setProperty("--garden-speed", String(speed));
     const root = invitationScrollRoot(element);
     const target = root ?? window;
     let frame = 0;
@@ -30,11 +32,13 @@ export function useChapterMotion(ref: RefObject<HTMLElement | null>) {
     };
     const schedule = () => { if (!frame && visible && !document.hidden) frame = requestAnimationFrame(update); };
     const visibility = () => {
+      element.dataset.chapterRunning = String(visible && !document.hidden);
       if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else schedule();
     };
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       element.dataset.chapterActive = String(visible);
+      element.dataset.chapterRunning = String(visible && !document.hidden);
       if (visible) schedule(); else { cancelAnimationFrame(frame); frame = 0; }
     }, { root });
     observer.observe(element);
@@ -59,8 +63,11 @@ export function useChapterMotion(ref: RefObject<HTMLElement | null>) {
       window.removeEventListener("resize", schedule);
       document.removeEventListener("visibilitychange", visibility);
       element.style.removeProperty("--chapter-travel");
+      element.style.removeProperty("--garden-intensity");
+      element.style.removeProperty("--garden-speed");
       element.querySelector<HTMLElement>("[data-af-part=blush-vine-story]")?.style.removeProperty("--story-progress");
       delete element.dataset.chapterActive;
+      delete element.dataset.chapterRunning;
     };
-  }, [ref, enabled, parallax, intensity]);
+  }, [ref, enabled, parallax, intensity, speed]);
 }

@@ -3,9 +3,11 @@ import { AR_RUM, WEDDING_PRAYER, autoFlexModel } from "@/components/invitation/a
 import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
 import { kit } from "./kit";
 import { sanitizeDoc, type Doc, type El, type Page, type Theme } from "./schema";
+import { blushGardenCanvas } from "./blush-garden";
 
 /** Explicit advanced-editor fork. The public Auto-Flex document is untouched until Publish. */
 export function autoFlexCanvas(event: InvitationEvent): Doc {
+  if (event.template === "BLUSH_BLOSSOM") return blushGardenCanvas(event);
   const model = autoFlexModel(event), d = event.design, p = d.palette;
   const theme: Theme = { ...d.fonts, ...p };
   const k = kit(theme, p.surface);
@@ -23,7 +25,7 @@ export function autoFlexCanvas(event: InvitationEvent): Doc {
   if (model.gallery.length) story.push(k.widget("gallery", 30, 175, 330, 390));
   event.loveStoryItems.forEach((item, i) => story.push(text(`${item.title}\n${item.dateLabel || ""}\n${item.description}`, 650 + i * 260)));
   if (!event.loveStoryItems.length) story.push(text(event.loveStory || "Bersama, memulai sebuah cerita baru.", 650));
-  return sanitizeDoc({ v: 1, theme, pageOrder: "manual", opening: { preset: event.template === "BLUSH_BLOSSOM" ? "tirai" : "amplop", color: p.bg, color2: p.accent, ink: p.ink, title: names, button: "Buka Undangan", photo: false }, pages: [
+  return sanitizeDoc({ v: 1, theme, pageOrder: "manual", opening: { preset: "amplop", color: p.bg, color2: p.accent, ink: p.ink, title: names, button: "Buka Undangan", photo: false }, pages: [
     cover, hero, quote, page(couple, 1650), page([head("Save The Date"), text("{hari}, {tanggal}", 180, 20), k.widget("countdown", 30, 300, 330, 110)], 750),
     page([head("Rangkaian Acara"), k.widget("event", 30, 190, 330, 430), k.widget("map", 30, 730, 330, 310)], 1150),
     page([head("Live Streaming"), text(event.liveStreamUrl || "Tautan siaran dibagikan oleh mempelai.", 200), text("Doa Pengantin", 350, 35, true), text(WEDDING_PRAYER.arabic, 440, 26), text(`${WEDDING_PRAYER.translation}\n${WEDDING_PRAYER.source}`, 600)], 1000),

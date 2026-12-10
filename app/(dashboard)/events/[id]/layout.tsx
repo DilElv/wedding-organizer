@@ -8,6 +8,7 @@ import { EventTabs, type EventTab } from "@/components/admin/event-tabs";
 import { RowAction } from "@/components/admin/row-action";
 import { Badge } from "@/components/ui/kit";
 import { setEventPublished } from "../actions";
+import styles from "@/components/admin/event-layout.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -31,30 +32,30 @@ export default async function EventLayout({ children, params }: { children: Reac
 
   return (
     <>
-      <nav aria-label="Jejak halaman" className="mb-3 flex items-center gap-1.5 text-sm text-slate-500">
-        <Link href="/events" className="inline-flex min-h-10 items-center hover:text-gold-deep">Proyek</Link><ChevronRight size={14} aria-hidden /><span className="truncate text-slate-700">{event.title}</span>
+      <nav aria-label="Jejak halaman" className={styles.breadcrumb}>
+        <Link href="/events" className="hover:text-gold-deep">Proyek</Link><ChevronRight size={14} aria-hidden /><span>{event.title}</span>
       </nav>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">{event.title}</h2>
+      <div className={styles.header}>
+        <div className={styles.identity}>
+          <div className={styles.titleRow}>
+            <h2>{event.title}</h2>
             <Badge tone={status.tone}>{status.label}</Badge>
           </div>
-          <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-slate-500">
-            <span className="inline-flex items-center gap-1.5"><CalendarDays size={15} aria-hidden />{new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeZone: event.timezone }).format(event.eventDate)}</span>
-            <span className="inline-flex items-center gap-1.5"><MapPin size={15} aria-hidden />{event.venue}</span>
+          <p className={styles.meta}>
+            <span><CalendarDays size={15} aria-hidden />{new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeZone: event.timezone }).format(event.eventDate)}</span>
+            <span><MapPin size={15} aria-hidden />{event.venue}</span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {admin && !event.archivedAt && (
-            <RowAction action={setEventPublished} fields={{ eventId: event.id, published: event.isPublished ? "false" : "true" }} label={event.isPublished ? "Nonaktifkan undangan" : "Tayangkan undangan"}
-              confirm={event.isPublished ? "Nonaktifkan undangan? Tamu tidak bisa membukanya sampai ditayangkan lagi." : undefined} className={`!w-auto gap-2 border px-4 text-sm font-semibold ${event.isPublished ? "bg-white text-slate-700" : "!bg-gold !text-ink"}`}>
-              <span className="flex items-center gap-2"><Power size={16} aria-hidden />{event.isPublished ? "Nonaktifkan" : "Tayangkan"}</span>
-            </RowAction>
-          )}
-          <Link href={`/invite/${event.slug}`} target="_blank" className="btn-secondary"><ExternalLink size={16} aria-hidden /> Lihat undangan</Link>
+        <div className={styles.actions}>
+          <Link href={`/invite/${event.slug}`} target="_blank" rel="noopener noreferrer" className={`btn-secondary ${styles.view}`}><ExternalLink size={16} aria-hidden /> Lihat undangan</Link>
           {admin && <Link href={`/events/${event.id}/undangan?mode=canvas`} className="btn-secondary"><Palette size={16} aria-hidden /> Edit di Canvas Editor</Link>}
           <CopyButton value={`${base}/invite/${event.slug}`} label="Salin link" className="btn-secondary" />
+          {admin && !event.archivedAt && (
+            <div className={styles.deactivation}><RowAction action={setEventPublished} fields={{ eventId: event.id, published: event.isPublished ? "false" : "true" }} label={event.isPublished ? "Nonaktifkan undangan" : "Tayangkan undangan"}
+              confirm={event.isPublished ? "Nonaktifkan undangan? Tamu tidak bisa membukanya sampai ditayangkan lagi." : undefined} className={`gap-2 ${event.isPublished ? "" : "!bg-gold !text-ink"}`}>
+              <span className="flex items-center gap-2"><Power size={16} aria-hidden />{event.isPublished ? "Nonaktifkan" : "Tayangkan"}</span>
+            </RowAction></div>
+          )}
         </div>
       </div>
       <EventTabs eventId={event.id} tabs={tabs} />

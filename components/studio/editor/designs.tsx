@@ -11,6 +11,10 @@ import { EXAMPLES } from "@/lib/canvas/examples";
 import { deleteDesign, listDesigns, saveDesign, type SavedDesign } from "@/app/(dashboard)/events/canvas-actions";
 import { PageCanvas, themeVars } from "../render";
 import type { WidgetCtx } from "../widgets";
+import { AUTO_FLEX_KEYS } from "@/components/invitation/auto-flex/catalog";
+import { AUTO_FLEX_THEMES } from "@/components/invitation/auto-flex/themes";
+import { ThemeScene } from "@/components/invitation/auto-flex/artwork";
+import { autoFlexCanvas } from "@/lib/canvas/auto-flex";
 
 /** Gambar mini halaman pertama, dirender dengan renderer yang sama (satuan --u menyesuaikan lebar kartu). */
 function Thumb({ doc, vars, ctx }: { doc: Doc; vars: TextVars; ctx: WidgetCtx }) {
@@ -75,6 +79,17 @@ export function DesignsPanel({ doc, vars, ctx, onApply }: { doc: Doc; vars: Text
         <button type="button" onClick={create} disabled={!name.trim() || busy === "new"} className="btn-primary !min-h-10 text-sm">
           {busy === "new" ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Simpan tema
         </button>
+      </section>
+
+      <section className="grid gap-3 rounded-xl border border-[#d7b9c5] bg-[#fff8f5] p-3">
+        <h2 className="text-sm font-bold text-[#754052]">Tema Auto-Flex</h2>
+        <p className="text-xs leading-5 text-slate-600">Termasuk Blush Blossom. Pilihan ini membuat salinan komposisi Canvas dari data acara, dengan teks, foto, widget, dan ornamen yang bisa digeser. Bukan salinan persis motion/layout Auto-Flex. Undangan publik baru berubah setelah Terbitkan.</p>
+        <div className="grid grid-cols-2 gap-3">
+          {AUTO_FLEX_KEYS.map(key => <button key={key} type="button" onClick={() => onApply(autoFlexCanvas({ ...ctx.event, template: key, design: { ...AUTO_FLEX_THEMES[key].design, autoFlex: ctx.event.design.autoFlex } }), `${AUTO_FLEX_THEMES[key].label} · Canvas`)} className="grid min-w-0 gap-2 rounded-xl border bg-white p-1.5 text-left transition hover:ring-2 hover:ring-amber-400">
+            <ThemeScene scene={AUTO_FLEX_THEMES[key].scene} className="aspect-[6/4] w-full rounded-lg" compact/>
+            <span className="px-1 pb-1 text-xs font-semibold">{AUTO_FLEX_THEMES[key].label}<span className="block text-[11px] font-normal text-slate-500">Versi Canvas</span></span>
+          </button>)}
+        </div>
       </section>
 
       <section className="grid gap-2">

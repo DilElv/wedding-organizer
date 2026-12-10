@@ -28,6 +28,7 @@ import { EventDataEditor, type EventData } from "@/components/admin/invite/event
 import type { EnvelopeRow, StoryRow } from "@/app/(dashboard)/events/data-actions";
 import { orderPages } from "@/lib/canvas/order";
 import { appendElements, reorderLayers } from "@/lib/canvas/layers";
+import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
 
 type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "pembuka" | "data" | "desain";
 const TABS: { id: Tab; label: string; icon: typeof Flower2 }[] = [
@@ -335,6 +336,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
           <button type="button" onClick={publish} disabled={save === "saving"} className="btn-primary !min-h-9 !px-3 text-sm"><Rocket size={16} /> {isLive ? "Perbarui" : "Terbitkan"}</button>
         </div>
       </header>
+      {isAutoFlexKey(event.template) && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#dfc8d2] bg-[#fff7f5] px-3 py-2 text-xs leading-5 text-[#754052]"><span>Versi Canvas adalah komposisi terpisah; motion Auto-Flex tidak disalin persis. Publik tetap memakai desain lama sampai Terbitkan.</span><a href={`/events/${eventId}/undangan`} className="inline-flex min-h-11 items-center font-bold underline">Kembali ke form Auto-Flex</a></div>}
 
       <div className="flex min-h-0 flex-1">
         {/* Rel tab kiri */}
@@ -413,9 +415,9 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
       </div>
 
       {/* Bilah bawah untuk tablet dan HP */}
-      <nav className="flex shrink-0 justify-around border-t border-slate-200 bg-white py-1 lg:hidden" aria-label="Pustaka">
+      <nav className="flex min-w-0 shrink-0 gap-1 overflow-x-auto overscroll-x-contain border-t border-slate-200 bg-white pb-[calc(.25rem+env(safe-area-inset-bottom))] pt-1 lg:hidden" aria-label="Pustaka">
         {TABS.map((t) => (
-          <button key={t.id} type="button" onClick={() => { setTab(t.id); setSheet(true); }} className="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold text-slate-600">
+          <button key={t.id} type="button" onClick={() => { setTab(t.id); setSheet(true); }} className="flex min-h-11 min-w-12 shrink-0 flex-col items-center justify-center gap-0.5 px-2 py-1 text-[10px] font-semibold text-slate-600">
             <t.icon size={19} aria-hidden /> {t.label}
           </button>
         ))}
