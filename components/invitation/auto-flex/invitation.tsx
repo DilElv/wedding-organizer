@@ -42,6 +42,7 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
   const heroRef = useRef<HTMLElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openingRemaining = useRef(0);
   const scrollOnOpen = useRef(false);
   const motionEnabled = !reduced && event.design.motion !== "none";
   useEffect(() => {
@@ -51,6 +52,15 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
     return () => media.removeEventListener("change", update);
   }, []);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(() => {
+    if (!opening || hidden || !motionEnabled) return;
+    const start = performance.now();
+    timer.current = setTimeout(() => { setOpened(true); setOpening(false); }, openingRemaining.current);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      openingRemaining.current = Math.max(0, openingRemaining.current - (performance.now() - start));
+    };
+  }, [opening, hidden, motionEnabled]);
   useEffect(() => {
     if (opening && !motionEnabled) {
       if (timer.current) clearTimeout(timer.current);
@@ -78,17 +88,26 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
   };
   const speed = Math.max(.5, Math.min(2, event.design.motionSpeed || 1));
   const onOpen = () => {
-    if (opening) return;
+    if (opening) {
+      if (event.template === "BLUSH_BLOSSOM") {
+        if (timer.current) clearTimeout(timer.current);
+        setOpened(true); setOpening(false);
+      }
+      return;
+    }
     if (opened) { heroRef.current?.scrollIntoView({ behavior: motionEnabled ? "smooth" : "instant" }); return; }
     play(); scrollOnOpen.current = true;
     const seconds = event.template === "BLUSH_BLOSSOM" ? blushOpeningSeconds(event.design.openingDuration, speed) : Math.max(0, event.design.openingDuration ?? 1.4) / speed;
     const duration = motionEnabled && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? seconds * 1000 : 0;
     if (!duration) { setOpened(true); return; }
+    openingRemaining.current = duration;
+    if (event.template === "BLUSH_BLOSSOM") setOpened(true);
     setOpening(true);
-    timer.current = setTimeout(() => { setOpened(true); setOpening(false); }, duration);
   };
   const date = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: event.timezone }).format(new Date(event.eventDate));
-  const fonts = googleFontsHref(event.design.fonts);
+  // The reference-specific Blush faces are local CSS candidates. Do not let an
+  // unused remote stylesheet suspend React's opening hydration during offline QA.
+  const fonts = event.template === "BLUSH_BLOSSOM" ? null : googleFontsHref(event.design.fonts);
   const intensity = { subtle: .65, normal: 1, dynamic: 1.25 }[event.design.motionIntensity] ?? 1;
   return <MotionContext value={{ enabled: motionEnabled, parallax: motionEnabled && event.design.effects.parallax, particles: motionEnabled && event.design.effects.particles, intensity, speed }}><div className={styles.root} data-autoflex="1" data-layout={layout} data-theme={theme} data-photo-mode={model.options.photoMode} data-motion={motionEnabled ? "on" : "off"} data-tab-hidden={hidden} style={{ ...designVars(event.design), "--af-duration": `${(event.design.openingDuration ?? 1.4) / speed}s` } as CSSProperties}>
     {fonts && <link rel="stylesheet" href={fonts} precedence="default"/>}

@@ -1,0 +1,45 @@
+{
+  "license": "SIL Open Font License 1.1, individual licenses bundled",
+  "files": [
+    {
+      "file": "GreatVibes-Regular.ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/GreatVibes-Regular.ttf",
+      "sha256": "8d509802186f1b51572531ecf313e8098f9a5bfdfaca93f0c9b34467f9982d15"
+    },
+    {
+      "file": "greatvibes-OFL.txt",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/OFL.txt",
+      "sha256": "61093a21f5e63dedf54222b3c09997e54c0fe43e3851d21386e02ddcbc246d49"
+    },
+    {
+      "file": "AlexBrush-Regular.ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/alexbrush/AlexBrush-Regular.ttf",
+      "sha256": "df702038d8e27797230c77959c139eeea38cac0caf53e19ea5b513d3b0d3362d"
+    },
+    {
+      "file": "alexbrush-OFL.txt",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/alexbrush/OFL.txt",
+      "sha256": "0ee34ce7c99b0deb7f7332bca0a4950d3796c23c00de77ada8aa29a4b55ff2c2"
+    },
+    {
+      "file": "Italianno-Regular.ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/italianno/Italianno-Regular.ttf",
+      "sha256": "f6ae96dea0da46c73370eb0575848ab0eda190315bdfda3f5b252bba3dc9173c"
+    },
+    {
+      "file": "italianno-OFL.txt",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/italianno/OFL.txt",
+      "sha256": "bce79721f0203586872bbd7016922baf449980bdd1c44550a821112a3b547185"
+    },
+    {
+      "file": "STIXTwoText[wght].ttf",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/stixtwotext/STIXTwoText%5Bwght%5D.ttf",
+      "sha256": "7962b8b7811e6a896c9a91a0bccbb5241047770eb24d4997c5cb5fe21d5c0df2"
+    },
+    {
+      "file": "stixtwotext-OFL.txt",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/stixtwotext/OFL.txt",
+      "sha256": "62c0967a997b9691326d35b1f90baf085a557327b711618bc4161325ce1bb1b2"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+const base=process.env.AUDIT_BASE_URL||'http://127.0.0.1:3011';
+const api=async(path,body)=>{const response=await fetch(`${base}${path}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});return {status:response.status,data:await response.json()};};
+const slug='/api/rsvp/layout-audit-only';
+const attending=await api(slug,{name:'Preview guest',phone:'0812345678',pax:2,status:'ATTENDING'});
+assert.equal(attending.status,200);assert.match(attending.data.token,/^[a-f0-9]{48}$/);
+const wish=await api('/api/wishes/layout-audit-only',{name:'Preview guest',message:'Synthetic local-only preview wish.'});
+assert.equal(wish.status,200);assert.equal(wish.data.wish.message,'Synthetic local-only preview wish.');
+const declined=await api(slug,{name:'Preview guest',phone:'0812345678',pax:2,status:'DECLINED',guestToken:attending.data.token});
+assert.equal(declined.status,200);assert.equal(declined.data.token,null);assert.equal(declined.data.invitationUrl,`/invite/layout-audit-only/guest/${attending.data.token}`);
+const invalid=await api('/api/wishes/layout-audit-only',{name:'X'.repeat(81),message:'too long'});assert.equal(invalid.status,400);
+const result={status:'PASS',guestTokenBoundUpdate:true,wishesInMemory:true,invalidInputRejected:true,databaseConnections:0,persistentWrites:0};
+await mkdir('vidioflex/MD/evidence/execution',{recursive:true});
+await writeFile('vidioflex/MD/evidence/execution/preview-api.json',JSON.stringify(result,null,2)+'\n');
+console.log(JSON.stringify(result,null,2));

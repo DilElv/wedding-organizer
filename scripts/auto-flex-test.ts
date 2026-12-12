@@ -82,18 +82,25 @@ for (const { key, layout } of v2Themes) {
   assert.ok(shell.includes(`layout: "${layout}"`), `${key} has its own layout marker`);
 }
 for (const flag of ["effects.parallax", "effects.particles", "motionIntensity", "prefers-reduced-motion"]) assert.ok(shell.includes(flag), `Shell consumes ${flag}`);
-const blushCss = readFileSync("components/invitation/auto-flex/themes/blush/cover.module.css", "utf8");
+// Stage3 locked target replaces the legacy Living Garden CSS. Test active sources.
+const blushCss = readFileSync("components/invitation/auto-flex/themes/blush/reference.module.css", "utf8");
+const blushOpening = readFileSync("components/invitation/auto-flex/themes/blush/reference-opening.tsx", "utf8");
+const blushManifest = JSON.parse(readFileSync("public/auto-flex/blush/reference/asset-manifest.json", "utf8"));
 const blushLayout = readFileSync("components/invitation/auto-flex/themes/blush/layout.tsx", "utf8");
-assert.ok(blushCss.includes("min-height: max(44px"), "Blush cover preserves a 44px touch target");
-assert.ok(contrastRatio("#54283a", "#eaa3ba") >= 4.5, "Blush cover button meets AA contrast");
-assert.ok(contrastRatio("#54283a", "#e497b0") >= 4.5, "Blush cover hover meets AA contrast");
-assert.ok(blushCss.includes(".motion.opened .copy > * { animation: none; }"), "Blush cover entrance cannot restart after opening");
+assert.equal(blushManifest.assets.length, 29, "All artwork slots are tracked");
+assert.equal(blushManifest.positioning.coverLiveStackReferenceY.button, 611);
+assert.ok(blushCss.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"), "S08 countdown is 2×2");
+assert.ok(blushCss.includes("#ffdfd9") && blushCss.includes("#fbdfe1") && blushCss.includes("#f6e9e1"), "Distinct locked grounds");
+for (const [foreground, background] of [["#0c090c", "#eaa4b7"], ["#0c090c", "#4c9e69"], ["#fcfaf8", "#da1a22"], ["#625154", "#fcfaf8"]]) assert.ok(contrastRatio(foreground, background) >= 4.5, "Authorized reference-control exception meets text AA");
+assert.ok(blushCss.includes('color:#0c090c!important'), 'Reference rose fills retain accessible dark labels');
+assert.ok(blushOpening.includes('Lewati animasi'), "The compressed opening remains skippable");
 assert.ok(blushLayout.includes("function BlushIntro("), "Blush parallax mounts with its intro");
 assert.ok(blushLayout.includes("focus({ preventScroll: true })"), "Blush opening transfers keyboard focus without a second scroll");
 console.log("PASS: Blush, Romantic, Sunflower and Nabawi v2 compositions, semantic parts, Maps placement, persisted motion settings.");
 
 const thumbnail = readFileSync("components/invitation/auto-flex/themes/blush/thumbnail.tsx", "utf8");
-assert.ok(thumbnail.includes('data-blush-thumbnail="living-garden-2"'), "Thumbnail identifies the actual current artwork");
+assert.ok(thumbnail.includes('data-blush-thumbnail="reference-preview-8"'), "Thumbnail identifies the active reference preview artwork");
+assert.ok(!thumbnail.includes('garden-gazebo') && !thumbnail.includes('pond-garden'), 'Picker does not advertise retired non-reference scenes');
 assert.ok(!thumbnail.includes('preserveAspectRatio="none"'), "Landscape thumbnail never stretches portrait artwork");
 assert.ok(!blushLayout.includes("setTimeout"), "The Blush layout does not race the shell opening timer");
 const parallax = readFileSync("components/invitation/auto-flex/kit/use-parallax.ts", "utf8");

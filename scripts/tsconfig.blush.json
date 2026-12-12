@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "incremental": false, "types": ["node", "react", "react-dom"] },
+  "include": ["../next-env.d.ts", "../components/invitation/auto-flex/themes/blush/*.tsx", "../components/invitation/auto-flex/themes/blush/timing.ts", "../app/dev/blush-reference/page.tsx"],
+  "exclude": ["../node_modules", "../.next", "../.next-auto-flex-audit", "../.next-auto-flex-build", "../vidioflex"]
+}

@@ -1,0 +1,881 @@
+{
+  "schemaVersion": 1,
+  "sourceHash": "782e9bbc5ff4266ce5570ffccb48eb5b13b9f1b6f58b0ffaa71355a038e8554d",
+  "designSystemSha256": "afe5d819dc309839a7268adeb7b5d3b718ad2aa7bc0091b889a36add65184a89",
+  "status": "interactive-preview-local-licensed-art-not-final",
+  "stage4": "temporarily-deferred-not-completed",
+  "cropWindowsReference": {
+    "quote-wreath": [
+      0,
+      325,
+      418,
+      284
+    ],
+    "interlude-wreath": [
+      0,
+      490,
+      418,
+      226
+    ],
+    "profile-sprig-left": [
+      0,
+      215,
+      418,
+      355
+    ],
+    "profile-sprig-right": [
+      0,
+      0,
+      418,
+      355
+    ],
+    "event-oval": [
+      9,
+      120,
+      400,
+      690
+    ],
+    "countdown-panel": [
+      0,
+      0,
+      418,
+      493
+    ]
+  },
+  "cropWindowStatus": "Captured-state registration proposals; final art must be reviewed in these slots without changing layout",
+  "positioning": {
+    "sourceCenterX": 209,
+    "deliveryCenterX": 424,
+    "sourceReadingHeightFraction": [
+      0.22,
+      0.8
+    ],
+    "deliveryReadingY": [
+      362.56,
+      1318.4
+    ],
+    "sourceSafetyPx": 8,
+    "deliverySafetyXY": [
+      16.229665071770334,
+      16.236453201970445
+    ],
+    "coverLiveStackReferenceY": {
+      "kicker": 237,
+      "firstDisplayName": 300,
+      "ampersand": 360,
+      "secondDisplayName": 426,
+      "date": 483,
+      "recipient": 530,
+      "button": 611
+    },
+    "heroLiveStackReferenceY": {
+      "scriptKicker": 230,
+      "firstDisplayName": 285,
+      "ampersand": 330,
+      "secondDisplayName": 390,
+      "date": 445,
+      "scrollCue": 505
+    },
+    "coverButtonReferenceXYWH": [
+      95,
+      592,
+      228,
+      39
+    ],
+    "coverButtonDeliveryXYWH": [
+      192.72727272727272,
+      1201.497536945813,
+      462.5454545454545,
+      79.15270935960592
+    ],
+    "canopyDeliveryWidth": [
+      169.60000000000002,
+      296.79999999999995
+    ],
+    "note": "Live positions are keep-clear targets, not generated glyphs. Pivots inherited as exact production interpretation, not recovered source measurements. Source observed text centers map by independent x/y scale.",
+    "coverLiveStackDeliveryY": {
+      "kicker": 481.00492610837443,
+      "firstDisplayName": 608.8669950738916,
+      "ampersand": 730.6403940886701,
+      "secondDisplayName": 864.5911330049262,
+      "date": 980.2758620689656,
+      "recipient": 1075.665024630542,
+      "button": 1240.0591133004928
+    },
+    "heroLiveStackDeliveryY": {
+      "scriptKicker": 466.7980295566503,
+      "firstDisplayName": 578.4236453201971,
+      "ampersand": 669.7536945812808,
+      "secondDisplayName": 791.5270935960592,
+      "date": 903.152709359606,
+      "scrollCue": 1024.9261083743843
+    }
+  },
+  "sceneLayers": {
+    "S01": [
+      "garden-base",
+      "distant-trees",
+      "middle-trees",
+      "twig-arch",
+      "bouquet-left",
+      "bouquet-right"
+    ],
+    "S03": [
+      "garden-base",
+      "distant-trees",
+      "middle-trees",
+      "canopy-left",
+      "canopy-right",
+      "twig-arch",
+      "bouquet-left",
+      "bouquet-right"
+    ],
+    "S04": [
+      "garden-base",
+      "distant-trees",
+      "middle-trees",
+      "twig-arch",
+      "bouquet-left",
+      "bouquet-right",
+      "airborne-accent"
+    ]
+  },
+  "membershipStatus": "proposed reconstruction; final scene membership requires human artwork review",
+  "typography": {
+    "script": "Locally bundled OFL Great Vibes after rendered comparison; Pinyon Script ampersand",
+    "serif": "Locally bundled OFL STIX Two Text, normal and true variable bold",
+    "acceptance": "Compared with reference glyphs and calibrated in actual page. Closest licensed selection, NOT identified source font or full locked morphology acceptance."
+  },
+  "assets": [
+    {
+      "id": "opening-master",
+      "scene": "S01",
+      "role": "coherent opening master",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/opening-master.webp",
+      "sha256": "7a714f9db5b56487d4da9afff7ac30ac0bfe41e1ebb733c44905022943d8ac85",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Offline licensed-art composite, NOT an accepted Step4 master.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "garden-base",
+      "scene": "S01-S04",
+      "role": "inpainted garden wash",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/garden-base.webp",
+      "sha256": "cfa2cd5ef6b39124522cd842a6e857301455bfbef5817a07cf9e7b6853d58851",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Locked pale garden ground.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "distant-trees",
+      "scene": "S01-S04",
+      "role": "Low-contrast distant garden silhouettes",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 10,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/distant-trees.webp",
+      "sha256": "a53735e413a25034d23f6d46bbc26ba04167a1109909fa341cab74e22b5e8584",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Existing licensed tree engraving; pale atmospheric layer.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "middle-trees",
+      "scene": "S01-S04",
+      "role": "Irregular middle-distance pink/lilac branches and clustered leaves",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 20,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/middle-trees.webp",
+      "sha256": "50fc943833e5f2d244fd75d5d2d9a3561e73d0dd6f1f447842f3d7671f287cc6",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Three registered local grove layers; no reference pixels.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "canopy-left",
+      "scene": "S01-S04",
+      "role": "Dense left foreground canopy, outer20–35%W",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        0,
+        824
+      ],
+      "z": 30,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/canopy-left.webp",
+      "sha256": "12d1408e70b8bd70b39125ebe72429b66a0230dcf665ee51d50700b8224e475d",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Existing left tree engraving; not final reference canopy.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "canopy-right",
+      "scene": "S01-S04",
+      "role": "Distinct right canopy, not mirrored left",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        848,
+        824
+      ],
+      "z": 31,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/canopy-right.webp",
+      "sha256": "6347b77554ae912817f824a4988fa47660443fbe8c8002e0e539e124936b18dc",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Distinct existing right tree arrangement.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "twig-arch",
+      "scene": "S01-S04",
+      "role": "Interwoven muted rose-taupe woody top arch and attached blossoms",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 40,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/twig-arch.webp",
+      "sha256": "f177e9135a60fa68725e66b0668e373fd7fad9ba26a99f2ea2182c3775547db2",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Local top arch plus PD painted flowers; provisional silhouette/material.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "bouquet-left",
+      "scene": "S01-S04",
+      "role": "Dimensional irregular lower-left flowers, coherent stems",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        0,
+        824
+      ],
+      "z": 50,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/bouquet-left.webp",
+      "sha256": "1756ed855d06012820c644223392fd7960f2cd6975eab53c25e578a1bdf86c00",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Asymmetric PD painted petal/leaf arrangement.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "bouquet-right",
+      "scene": "S01-S04",
+      "role": "Distinct lower-right cream and pink blooms",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        848,
+        824
+      ],
+      "z": 51,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/bouquet-right.webp",
+      "sha256": "361020eaaca8ba1a7fbe5e18e9568f037496d8e36a35e45cb4b2dc6888979955",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Different PD painted petal/leaf arrangement.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "garden-passage-composite",
+      "scene": "S03",
+      "role": "reviewed dense garden scene",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/garden-passage-composite.webp",
+      "sha256": "d145d0ac52c7f9f5154d52f39ba3107ae76a91a754eea914a6e040de18df4a04",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Dense passage alternative, not used on top of registered layers.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "curtain-composite",
+      "scene": "S02",
+      "role": "reviewed satin scene",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        0
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/curtain-composite.webp",
+      "sha256": "23332e7183469507edb259afb829623c59c38395fd2b7fdd54ae53659f81fd64",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "provenance": "/auto-flex/blush/reference/local/cloth-provenance.json"
+    },
+    {
+      "id": "curtain-left",
+      "scene": "S02",
+      "role": "curtain-left",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "z": 60,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/curtain-left.webp",
+      "sha256": "5436c642f47da169f663663ef50fa66310dd67d5f3e6ec3b4eb762e3c7f3784d",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "provenance": "/auto-flex/blush/reference/local/cloth-provenance.json"
+    },
+    {
+      "id": "curtain-right",
+      "scene": "S02",
+      "role": "curtain-right",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        848,
+        0
+      ],
+      "z": 61,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/curtain-right.webp",
+      "sha256": "7e3f783f6fa712e400a763a2d63f2aaa2f16173c08b47b737e91a0fb8000189a",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "provenance": "/auto-flex/blush/reference/local/cloth-provenance.json"
+    },
+    {
+      "id": "curtain-swag",
+      "scene": "S02",
+      "role": "curtain-swag",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        0
+      ],
+      "z": 70,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/curtain-swag.webp",
+      "sha256": "8d9cade46909c289d70c0663be2279640caf8e4a982d6bfda59a01cbf5100a61",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "provenance": "/auto-flex/blush/reference/local/cloth-provenance.json"
+    },
+    {
+      "id": "hero-composite",
+      "scene": "S04",
+      "role": "settled light hero art",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/hero-composite.webp",
+      "sha256": "7a714f9db5b56487d4da9afff7ac30ac0bfe41e1ebb733c44905022943d8ac85",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Shared light garden family, text is live.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "airborne-accent",
+      "scene": "S04",
+      "role": "tiny petal/butterfly-like accent",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        360
+      ],
+      "z": 80,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/airborne-accent.webp",
+      "sha256": "0b3a91584343f82175f1c0a9ab99992e6ecf376a25496395219e9eebf630fe02",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "provenance": "/auto-flex/blush/reference/local/cloth-provenance.json"
+    },
+    {
+      "id": "quote-wreath",
+      "scene": "S05",
+      "role": "transparent botanical ornament",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 40,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/quote-wreath.webp",
+      "sha256": "4b91795baa6819a9bc265deff41762f503857be0d976de3fb9514ed13c921921",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Open painted botanical wreath; exact pink bow remains unavailable.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "interlude-wreath",
+      "scene": "S09",
+      "role": "transparent botanical ornament",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 40,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/interlude-wreath.webp",
+      "sha256": "c96b3fb82066ad3a48219eacadb79b0207e4ddac880d6f1fd8c4c4b13bf3e3f6",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Smaller empty-centre wreath; no second monogram.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "profile-sprig-left",
+      "scene": "S06",
+      "role": "transparent botanical ornament",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 40,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/profile-sprig-left.webp",
+      "sha256": "00326f4839e63733614e54723282c7147fcbd4cd1b906a7522d659f5c2455642",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Small PD painted capsule sprig, left.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "profile-sprig-right",
+      "scene": "S07",
+      "role": "transparent botanical ornament",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 40,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/profile-sprig-right.webp",
+      "sha256": "1b22c09a60948dda19daa7d41cf7e113fa6f25a344945037c278ad5bdd3a4bc4",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Different right capsule sprig; never mirrors portrait.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "profile-divider",
+      "scene": "S06-S07",
+      "role": "transparent botanical ornament",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 40,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/profile-divider.webp",
+      "sha256": "9f9f89bc352887854ee16913c7e0069634c67279c7ef7c44cabb896f6c3d9c0f",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Quiet painted divider, provisional bow morphology.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "story-sprigs",
+      "scene": "S15",
+      "role": "transparent botanical ornament",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 40,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/story-sprigs.webp",
+      "sha256": "13c4d44c35811112ecaf16a621865a89373cb31e772b2c7c41b7bb73b63a4319",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Paired restrained story sprigs.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "profile-paper",
+      "scene": "S06-S07",
+      "role": "scene art",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/profile-paper.webp",
+      "sha256": "7cfccd01d598b38557300d391e41e67cd5f375d9728b045bc36eb31d65966457",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Faint local botanical paper; exact reference contours not available.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "countdown-panel",
+      "scene": "S08",
+      "role": "scene art",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/countdown-panel.webp",
+      "sha256": "61949eabe75ac6a4e620cbd81fa85f46af0131c97380f259f937e94ade8ac85d",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Pale arched-panel artwork registered within the countdown-specific crop window; live digits stay separate.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "event-oval",
+      "scene": "S10-S11",
+      "role": "scene art",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/event-oval.webp",
+      "sha256": "597664b6225856f9d34d0dd9eba481dfe08b665fedb2dbfda00a9eeb3d10e952",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Registered oval scene; native painted flowers, transparent outside plate.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "utility-paper",
+      "scene": "S12-S13",
+      "role": "scene art",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/utility-paper.webp",
+      "sha256": "7cfccd01d598b38557300d391e41e67cd5f375d9728b045bc36eb31d65966457",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Faint local botanical paper; exact reference contours not available.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "story-paper",
+      "scene": "S15",
+      "role": "scene art",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/story-paper.webp",
+      "sha256": "7cfccd01d598b38557300d391e41e67cd5f375d9728b045bc36eb31d65966457",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Faint local botanical paper; exact reference contours not available.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "gift-panel",
+      "scene": "S16",
+      "role": "scene art",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": true,
+      "src": "/auto-flex/blush/reference/local/gift-panel.webp",
+      "sha256": "c06756803dd5ac10b66c72ccf71a174cf55f4cbe7d68589abee30d0d340a3823",
+      "status": "temporary",
+      "placeholder": "transparent-reserved-slot",
+      "reason": "Quiet transparent floral perimeter, no financial text.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    },
+    {
+      "id": "closing-art",
+      "scene": "S18",
+      "role": "scene art",
+      "canvas": [
+        848,
+        1648
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "pivot": [
+        424,
+        824
+      ],
+      "z": 0,
+      "alpha": false,
+      "src": "/auto-flex/blush/reference/local/closing-art.webp",
+      "sha256": "7a714f9db5b56487d4da9afff7ac30ac0bfe41e1ebb733c44905022943d8ac85",
+      "status": "temporary",
+      "placeholder": "neutral-locked-ground",
+      "reason": "Same original/licensed perimeter as opening; no source photos or branding.",
+      "provenance": "/auto-flex/blush/reference/local/provenance.json"
+    }
+  ],
+  "otherMissing": [
+    "exact source-font morphology remains unverified",
+    "approved bank brand marks (text provider names used)",
+    "project photos wherever not supplied"
+  ]
+}

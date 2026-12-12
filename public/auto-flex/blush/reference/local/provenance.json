@@ -1,0 +1,309 @@
+{
+  "status": "temporary-local-licensed-compositions-not-final-reference-art",
+  "method": "Sharp raster composition and tonal processing, not AI generation.",
+  "sources": [
+    {
+      "file": "public/auto-flex/blush/cover/distant-grove.webp",
+      "sha256": "82df54f86902219614d1f8c0b671593c6e2e9630daebb2638d563973b92b3abc"
+    },
+    {
+      "file": "public/auto-flex/blush/cover/grove-left.webp",
+      "sha256": "a6ec47829aa94424beb0b3e1d27d0ba38505a65981243c49fa3487e7f0a3a21c"
+    },
+    {
+      "file": "public/auto-flex/blush/cover/grove-right.webp",
+      "sha256": "34614ef907c75046daf5990dc00bd48ba59f08a410f27948ccca1442bca59745"
+    },
+    {
+      "file": "public/auto-flex/blush/cover/grove-horizon.webp",
+      "sha256": "669280110b55d62b2296dc7db5775c5ccf0c6eb07698e942096a595c7d68db85"
+    },
+    {
+      "file": "public/auto-flex/blush/cover/trees-left.webp",
+      "sha256": "60d5aac6199b21f8502cc34f927fa238d5a3c666f820145ed4a4cda0bfa01a64"
+    },
+    {
+      "file": "public/auto-flex/blush/cover/trees-right.webp",
+      "sha256": "52445126a3a9871a0fc1bd0f6a01ac451a261aff93c977c2ae60acfc2450ce84"
+    },
+    {
+      "file": "docs/ref-images/frames/blush-cover-stage1/rose.webp",
+      "sha256": "3e579784d77ae9b77ded74a48e612e6a39bca999f11af140328cdf6b9671d6b6"
+    },
+    {
+      "file": "docs/ref-images/frames/blush-cover-stage1/shell.webp",
+      "sha256": "262e8d81b53414ae58d637a2c4290c356235845318e1c2fd064177656841beda"
+    },
+    {
+      "file": "docs/ref-images/frames/blush-cover-stage1/ivory.webp",
+      "sha256": "c5cd3528cc3f16d161eadd0a4dc85f17269be224dd13d8486e7831cc8e55bdc9"
+    },
+    {
+      "file": "docs/ref-images/frames/blush-cover-stage1/wild.webp",
+      "sha256": "5019972c38669a55ef5628f9ddb3476dee7cf4fe280a8dcce26edcfdddff55dd"
+    },
+    {
+      "file": "docs/ref-images/frames/blush-cover-stage1/foliage.webp",
+      "sha256": "4c302a25dbc38f83a71cff6e545d225c4127f2330a3ed586e092b3058c196228"
+    },
+    {
+      "file": "docs/ref-images/frames/blush-cover-stage1/bud.webp",
+      "sha256": "f2ad984e221eb8991d9a9f15140a4e465a79b6600028b5a79b08783da5604dfd"
+    },
+    {
+      "file": "public/auto-flex/blush/cover/branch-arch.webp",
+      "sha256": "ab743f9be518e5b5179fb4b5f350c47aaf111c9fc955d1c256d679e636b66462"
+    }
+  ],
+  "rights": [
+    "public/auto-flex/blush/cover/sources.json",
+    "docs/blush-asset-credits.md"
+  ],
+  "limitations": [
+    "Reference-specific layered flower/leaf/wood morphology differs.",
+    "Exact source bow remains unavailable; original raster cloth/accent studies have separate provenance.",
+    "Legacy tree engraving has a different texture; no final color or artwork acceptance."
+  ],
+  "assets": [
+    {
+      "id": "garden-base",
+      "pngSha256": "69d62de76a2cdf815a2671b54e68bf20cdd1d3f5fcfc71b4832f764c19011754",
+      "webpSha256": "cfa2cd5ef6b39124522cd842a6e857301455bfbef5817a07cf9e7b6853d58851",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Locked pale garden ground."
+    },
+    {
+      "id": "distant-trees",
+      "pngSha256": "b1acb06b9eb4e8a557e254a15e2a320e4375910a88b8c8972592fe8467b96829",
+      "webpSha256": "a53735e413a25034d23f6d46bbc26ba04167a1109909fa341cab74e22b5e8584",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Existing licensed tree engraving; pale atmospheric layer."
+    },
+    {
+      "id": "middle-trees",
+      "pngSha256": "066bf5dbfc72cbd1ca9619238c619a9f9a20db5fe69846bbd5c572276535e626",
+      "webpSha256": "50fc943833e5f2d244fd75d5d2d9a3561e73d0dd6f1f447842f3d7671f287cc6",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Three registered local grove layers; no reference pixels."
+    },
+    {
+      "id": "canopy-left",
+      "pngSha256": "736e0d81f6bf00f4b049bf74057b30e532c1513c7fe213dcb103f9bcd07afe2a",
+      "webpSha256": "12d1408e70b8bd70b39125ebe72429b66a0230dcf665ee51d50700b8224e475d",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Existing left tree engraving; not final reference canopy."
+    },
+    {
+      "id": "canopy-right",
+      "pngSha256": "f10187ed19b21448a2b08d6ef9830b6016ed7fe5e493daf374f9a3d2539bafe7",
+      "webpSha256": "6347b77554ae912817f824a4988fa47660443fbe8c8002e0e539e124936b18dc",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Distinct existing right tree arrangement."
+    },
+    {
+      "id": "twig-arch",
+      "pngSha256": "4b3dfbcabba3e41a999781d2c26aa6d54397223715bf28b90b92e72cccd7a995",
+      "webpSha256": "f177e9135a60fa68725e66b0668e373fd7fad9ba26a99f2ea2182c3775547db2",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Local top arch plus PD painted flowers; provisional silhouette/material."
+    },
+    {
+      "id": "bouquet-left",
+      "pngSha256": "4e1ccb0c0898eabc6193363dc08d86cd07a71b3ce86d0a154b32c6d341616858",
+      "webpSha256": "1756ed855d06012820c644223392fd7960f2cd6975eab53c25e578a1bdf86c00",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Asymmetric PD painted petal/leaf arrangement."
+    },
+    {
+      "id": "bouquet-right",
+      "pngSha256": "bdb91ba1d0f8322f7874dff63e8a70726ceb32af48ad21df6dd61a2c24101616",
+      "webpSha256": "361020eaaca8ba1a7fbe5e18e9568f037496d8e36a35e45cb4b2dc6888979955",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Different PD painted petal/leaf arrangement."
+    },
+    {
+      "id": "opening-master",
+      "pngSha256": "52493a6f4ff96930729126cd0fde79864b382ecb484c53dd29c75192893ba805",
+      "webpSha256": "7a714f9db5b56487d4da9afff7ac30ac0bfe41e1ebb733c44905022943d8ac85",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Offline licensed-art composite, NOT an accepted Step4 master."
+    },
+    {
+      "id": "hero-composite",
+      "pngSha256": "52493a6f4ff96930729126cd0fde79864b382ecb484c53dd29c75192893ba805",
+      "webpSha256": "7a714f9db5b56487d4da9afff7ac30ac0bfe41e1ebb733c44905022943d8ac85",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Shared light garden family, text is live."
+    },
+    {
+      "id": "garden-passage-composite",
+      "pngSha256": "6bbacca3bb4c91fd1d3673a5b13f6a1ea2e02615a1e4a2f1b83f66cbc195cf51",
+      "webpSha256": "d145d0ac52c7f9f5154d52f39ba3107ae76a91a754eea914a6e040de18df4a04",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Dense passage alternative, not used on top of registered layers."
+    },
+    {
+      "id": "closing-art",
+      "pngSha256": "52493a6f4ff96930729126cd0fde79864b382ecb484c53dd29c75192893ba805",
+      "webpSha256": "7a714f9db5b56487d4da9afff7ac30ac0bfe41e1ebb733c44905022943d8ac85",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Same original/licensed perimeter as opening; no source photos or branding."
+    },
+    {
+      "id": "quote-wreath",
+      "pngSha256": "69bf60c6174b50601c96878c198e6783e6f7c8985b7c54e1a75fa0aa051d8b74",
+      "webpSha256": "4b91795baa6819a9bc265deff41762f503857be0d976de3fb9514ed13c921921",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Open painted botanical wreath; exact pink bow remains unavailable."
+    },
+    {
+      "id": "interlude-wreath",
+      "pngSha256": "713bb2c0393c72ff9d7af7b5908438d783f46a28a0516d690899dcbd385637b2",
+      "webpSha256": "c96b3fb82066ad3a48219eacadb79b0207e4ddac880d6f1fd8c4c4b13bf3e3f6",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Smaller empty-centre wreath; no second monogram."
+    },
+    {
+      "id": "profile-sprig-left",
+      "pngSha256": "8ac63940187e32a0e1ca6fe933a88f3f1882ce6bef4625b46fa1ab7676fc6922",
+      "webpSha256": "00326f4839e63733614e54723282c7147fcbd4cd1b906a7522d659f5c2455642",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Small PD painted capsule sprig, left."
+    },
+    {
+      "id": "profile-sprig-right",
+      "pngSha256": "5a767970669b60aca3c8343c156cc15cfc8d9891a6dbcdff4f8b1862261eb2f5",
+      "webpSha256": "1b22c09a60948dda19daa7d41cf7e113fa6f25a344945037c278ad5bdd3a4bc4",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Different right capsule sprig; never mirrors portrait."
+    },
+    {
+      "id": "profile-divider",
+      "pngSha256": "243ebfe69dd927ef9dea47794133cf263d93650bd05c3c52b003f64fad0b8ff6",
+      "webpSha256": "9f9f89bc352887854ee16913c7e0069634c67279c7ef7c44cabb896f6c3d9c0f",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Quiet painted divider, provisional bow morphology."
+    },
+    {
+      "id": "story-sprigs",
+      "pngSha256": "e0f769df0b7a52c7a0faed899fdf26c87d0092681989e3fc664bebec6867f883",
+      "webpSha256": "13c4d44c35811112ecaf16a621865a89373cb31e772b2c7c41b7bb73b63a4319",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Paired restrained story sprigs."
+    },
+    {
+      "id": "profile-paper",
+      "pngSha256": "53b39d3f73a2472da7cb3b87565c94b1f12b2eff4dff084c1f24e7a4682f77a1",
+      "webpSha256": "7cfccd01d598b38557300d391e41e67cd5f375d9728b045bc36eb31d65966457",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Faint local botanical paper; exact reference contours not available."
+    },
+    {
+      "id": "utility-paper",
+      "pngSha256": "53b39d3f73a2472da7cb3b87565c94b1f12b2eff4dff084c1f24e7a4682f77a1",
+      "webpSha256": "7cfccd01d598b38557300d391e41e67cd5f375d9728b045bc36eb31d65966457",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Faint local botanical paper; exact reference contours not available."
+    },
+    {
+      "id": "story-paper",
+      "pngSha256": "53b39d3f73a2472da7cb3b87565c94b1f12b2eff4dff084c1f24e7a4682f77a1",
+      "webpSha256": "7cfccd01d598b38557300d391e41e67cd5f375d9728b045bc36eb31d65966457",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Faint local botanical paper; exact reference contours not available."
+    },
+    {
+      "id": "countdown-panel",
+      "pngSha256": "08f8f53af7dcce28067c396ba61b6060f51ad333ab8f9a781c4875e220e8e788",
+      "webpSha256": "61949eabe75ac6a4e620cbd81fa85f46af0131c97380f259f937e94ade8ac85d",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Pale arched-panel artwork registered within the countdown-specific crop window; live digits stay separate."
+    },
+    {
+      "id": "gift-panel",
+      "pngSha256": "afd7c2ad67345b36434697bea494c460f765b126ec0a822998a2c733eb10d9d7",
+      "webpSha256": "c06756803dd5ac10b66c72ccf71a174cf55f4cbe7d68589abee30d0d340a3823",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Quiet transparent floral perimeter, no financial text."
+    },
+    {
+      "id": "event-oval",
+      "pngSha256": "648c139763692d8946245b338dcfe850b44df9b55caeab5c1e6245be3c574a27",
+      "webpSha256": "597664b6225856f9d34d0dd9eba481dfe08b665fedb2dbfda00a9eeb3d10e952",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "note": "Registered oval scene; native painted flowers, transparent outside plate."
+    }
+  ]
+}

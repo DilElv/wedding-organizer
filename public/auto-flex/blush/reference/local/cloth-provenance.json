@@ -1,0 +1,61 @@
+{
+  "status": "temporary-original-raster-cloth-not-final-reference-art",
+  "assets": [
+    {
+      "id": "curtain-left",
+      "sha256": "5436c642f47da169f663663ef50fa66310dd67d5f3e6ec3b4eb762e3c7f3784d",
+      "pngSha256": "87e053795fd99e2b42d9623c9450a9748f6472d8bb357e49311ff3d73246d278",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "method": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "status": "temporary"
+    },
+    {
+      "id": "curtain-right",
+      "sha256": "7e3f783f6fa712e400a763a2d63f2aaa2f16173c08b47b737e91a0fb8000189a",
+      "pngSha256": "7ca890f9ab951aed3575e5530c2e2352daed4035e1daddb9b2e706258bcce226",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "method": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "status": "temporary"
+    },
+    {
+      "id": "curtain-swag",
+      "sha256": "8d9cade46909c289d70c0663be2279640caf8e4a982d6bfda59a01cbf5100a61",
+      "pngSha256": "77bdd642fbc7d63df0195790fe85f82335ef7c299f757e17d1390ab3ed23495b",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "method": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "status": "temporary"
+    },
+    {
+      "id": "curtain-composite",
+      "sha256": "23332e7183469507edb259afb829623c59c38395fd2b7fdd54ae53659f81fd64",
+      "pngSha256": "e5cb2b0680a6b3977fceba2f0a99a8d138d8041ae1b9835e4d4a448b85653706",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "method": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "status": "temporary"
+    },
+    {
+      "id": "airborne-accent",
+      "sha256": "0b3a91584343f82175f1c0a9ab99992e6ecf376a25496395219e9eebf630fe02",
+      "pngSha256": "5bcd77ac1e81039454560335075be9fbef65066e666b64cc2fe790783ea28451",
+      "dimensions": [
+        848,
+        1648
+      ],
+      "method": "Original analytic cloth-heightfield shading with curved folds, anisotropic highlights and individual fringe. No AI or external imagery.",
+      "status": "temporary"
+    }
+  ],
+  "limitations": "Analytic cloth, not the source satin; visible folds/fringe need final art acceptance. No reference pixels, providers, uploads or paid services."
+}
