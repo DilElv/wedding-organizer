@@ -15,11 +15,11 @@ export type Field = {
   wide?: boolean;
 };
 
-export type EntityKey = "values" | "services" | "packages" | "albums" | "gallery" | "testimonials" | "faqs" | "socials" | "menu";
+export type EntityKey = "values" | "services" | "packages" | "albums" | "gallery" | "testimonials" | "faqs" | "socials" | "menu" | "team";
 
 export type EntityConfig = {
   key: EntityKey;
-  model: "companyValue" | "companyService" | "companyPackage" | "galleryAlbum" | "companyGalleryImage" | "testimonial" | "faqItem" | "companySocial" | "siteMenuItem";
+  model: "companyValue" | "companyService" | "companyPackage" | "galleryAlbum" | "companyGalleryImage" | "testimonial" | "faqItem" | "companySocial" | "siteMenuItem" | "teamMember";
   label: string;
   singular: string;
   titleKey: string;
@@ -110,6 +110,17 @@ export const entities: Record<EntityKey, EntityConfig> = {
       { key: "role", label: "Keterangan", type: "text", max: 120, placeholder: "Pengantin, Jakarta 2026" },
       { key: "quote", label: "Testimoni", type: "textarea", required: true, max: 900, wide: true },
       { key: "photoUrl", label: "Foto klien (opsional)", type: "image", wide: true },
+      { key: "images", label: "Foto momen acara (opsional)", type: "images", wide: true, hint: "Bisa pilih banyak foto sekaligus. Tampil di bawah testimoni." },
+    ],
+  },
+  team: {
+    key: "team", model: "teamMember", label: "Tim kami", singular: "anggota tim", titleKey: "name", subtitleKey: "role", imageKey: "photoUrl", published: "isPublished",
+    empty: "Belum ada anggota tim. Tambahkan foto dan jabatan tim Javiera.",
+    fields: [
+      { key: "name", label: "Nama", type: "text", required: true, max: 100 },
+      { key: "role", label: "Jabatan", type: "text", max: 100, placeholder: "Wedding Planner" },
+      { key: "bio", label: "Bio singkat (opsional)", type: "textarea", max: 300, wide: true },
+      { key: "photoUrl", label: "Foto", type: "image", wide: true, hint: "Foto portrait 4:5 terlihat paling rapi." },
     ],
   },
   faqs: {

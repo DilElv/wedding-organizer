@@ -18,6 +18,7 @@ export const javieraInclude = {
   socials: published,
   albums: { ...published, include: { items: { where: { isPublished: true }, orderBy: { sortOrder: "asc" as const }, take: 1 }, _count: { select: { items: { where: { isPublished: true } } } } } },
   testimonials: published,
+  team: published,
   faqs: published,
   menu: { orderBy: { sortOrder: "asc" as const } },
 };

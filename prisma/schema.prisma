@@ -270,6 +270,7 @@ model CompanyProfile {
   values CompanyValue[]
   portfolio PortfolioProject[]
   testimonials Testimonial[]
+  team TeamMember[]
   faqs FaqItem[]
   leads LeadInquiry[]
   menu SiteMenuItem[]
@@ -409,6 +410,7 @@ model Testimonial {
   role String?
   quote String
   photoUrl String?
+  images String[] @default([])
   sortOrder Int @default(0)
   isFeatured Boolean @default(false)
   isPublished Boolean @default(true)
@@ -507,4 +509,17 @@ model InvitationDesign {
   updatedAt   DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+model TeamMember {
+  id String @id @default(cuid())
+  profileId String
+  name String
+  role String?
+  bio String?
+  photoUrl String?
+  sortOrder Int @default(0)
+  isPublished Boolean @default(true)
+  profile CompanyProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  @@index([profileId, sortOrder])
 }

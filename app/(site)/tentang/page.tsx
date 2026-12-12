@@ -52,6 +52,28 @@ export default async function AboutPage() {
         </section>
       )}
 
+      {site.team.length > 0 && (
+        <section data-bg="soft" className="section surface-soft">
+          <div className="wrap">
+            <SectionHead title="Tim di balik hari Anda" intro="Orang-orang yang akan menemani Anda dari konsultasi pertama sampai acara selesai." />
+            <ul className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 sm:mt-14 md:grid-cols-3 lg:grid-cols-4">
+              {site.team.map((member, i) => (
+                <li key={member.id} className="reveal min-w-0" style={{ ["--d" as string]: `${(i % 4) * 80}ms` }}>
+                  <div className="aspect-[4/5] overflow-hidden rounded-[22px] bg-pearl-2">
+                    {member.photoUrl
+                      ? <img src={member.photoUrl} alt={member.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                      : <span className="display grid h-full w-full place-items-center text-5xl text-ink/30">{member.name.charAt(0)}</span>}
+                  </div>
+                  <h3 className="mt-4 text-xl leading-tight sm:text-2xl">{member.name}</h3>
+                  {member.role && <p className="mt-1 text-sm text-ink/60">{member.role}</p>}
+                  {member.bio && <p className="mt-2 text-pretty text-[15px] text-ink/70">{member.bio}</p>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       <CtaBand site={site} source="tentang" />
     </>
   );

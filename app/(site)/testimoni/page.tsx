@@ -23,6 +23,11 @@ export default async function TestimonialsPage() {
                   )}
                   <p><span className="block font-medium">{item.name}</span>{item.role && <span className="block text-sm opacity-65">{item.role}</span>}</p>
                 </div>
+                {item.images.length > 0 && (
+                  <div className="mt-5 grid grid-cols-3 gap-2">
+                    {item.images.slice(0, 6).map((src) => <img key={src} src={src} alt={`Momen ${item.name}`} loading="lazy" decoding="async" className="aspect-square w-full rounded-xl object-cover" />)}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

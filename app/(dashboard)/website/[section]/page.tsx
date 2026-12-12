@@ -17,7 +17,7 @@ type Block = { type: "profile"; key: ProfileSectionKey } | { type: "entity"; key
 
 const pages: Record<string, Block[]> = {
   beranda: [{ type: "profile", key: "beranda" }, { type: "profile", key: "bagian" }],
-  tentang: [{ type: "profile", key: "tentang" }, { type: "entity", key: "values", intro: "Tampil di halaman Tentang Kami sebagai nilai kerja Javiera." }],
+  tentang: [{ type: "profile", key: "tentang" }, { type: "entity", key: "values", intro: "Tampil di halaman Tentang Kami sebagai nilai kerja Javiera." }, { type: "entity", key: "team", intro: "Foto dan jabatan tim. Tampil di halaman Tentang Kami." }],
   layanan: [{ type: "entity", key: "services", intro: "Tampil di Beranda dan halaman Layanan. Tiap layanan punya halaman detail sendiri (isi lengkap, galeri, harga). Urutan di sini adalah urutan di website." }],
   paket: [{ type: "entity", key: "packages", intro: "Kelompokkan manfaat per kategori, lalu tambahkan bundle opsional berisi harga, diskon, dan detailnya. Paket unggulan tampil menonjol di website." }],
   galeri: [
@@ -42,23 +42,27 @@ export default async function WebsiteSectionPage({ params, searchParams }: { par
   const blocks = pages[section];
   if (!blocks) notFound();
   const profile = await ensureJavieraProfile();
+  // Hanya muat relasi yang dipakai halaman ini; memuat semuanya membuat Paket dan Galeri lambat.
+  const used = new Set(blocks.flatMap((block) => block.type === "entity" ? [block.key] : block.type === "gallery-upload" ? ["albums"] : []));
+  if (used.has("gallery")) used.add("albums");
+  const sorted = (key: string) => used.has(key) ? { orderBy: { sortOrder: "asc" as const } } : false;
   const full = await prisma.companyProfile.findUniqueOrThrow({
     where: { id: profile.id },
     include: {
-      values: { orderBy: { sortOrder: "asc" } }, services: { orderBy: { sortOrder: "asc" } }, packages: { orderBy: { sortOrder: "asc" } },
-      gallery: { orderBy: { sortOrder: "asc" } }, socials: { orderBy: { sortOrder: "asc" } }, albums: { orderBy: { sortOrder: "asc" }, include: { _count: { select: { items: true } } } },
-      testimonials: { orderBy: { sortOrder: "asc" } }, faqs: { orderBy: { sortOrder: "asc" } }, menu: { orderBy: { sortOrder: "asc" } },
+      values: sorted("values"), services: sorted("services"), packages: sorted("packages"),
+      gallery: sorted("gallery"), socials: sorted("socials"), albums: { where: used.has("albums") ? {} : { id: "" }, orderBy: { sortOrder: "asc" }, include: { _count: { select: { items: true } } } },
+      testimonials: sorted("testimonials"), faqs: sorted("faqs"), menu: sorted("menu"), team: sorted("team"),
     },
   });
   const lists: Record<EntityKey, Record<string, unknown>[]> = {
-    values: full.values, services: full.services, packages: full.packages.map((p) => ({
+    values: full.values ?? [], services: full.services ?? [], packages: (full.packages ?? []).map((p) => ({
       ...p, benefits: Array.isArray(p.benefits) ? p.benefits : [],
       _meta: [p.category, p.priceAmount ? formatRupiah(p.priceAmount) : null, p.discountPercent ? `diskon ${p.discountPercent}%` : null].filter(Boolean).join(" · "),
     })),
     // _title dan _meta hanya untuk baris daftar; tidak ikut ke form karena bukan field.
-    albums: full.albums.map(({ _count, ...album }) => ({ ...album, _meta: [album.category, `${_count.items} foto/video`].filter(Boolean).join(" · ") })),
-    gallery: full.gallery.map((item) => ({ ...item, _title: item.caption || (item.kind === "VIDEO" ? "Video tanpa keterangan" : "Foto tanpa keterangan"), _meta: [item.kind === "VIDEO" ? "Video" : "Foto", full.albums.find((a) => a.id === item.albumId)?.title, item.category].filter(Boolean).join(" · ") })),
-    testimonials: full.testimonials, faqs: full.faqs, socials: full.socials, menu: full.menu,
+    albums: (full.albums ?? []).map(({ _count, ...album }) => ({ ...album, _meta: [album.category, `${_count.items} foto/video`].filter(Boolean).join(" · ") })),
+    gallery: (full.gallery ?? []).map((item) => ({ ...item, _title: item.caption || (item.kind === "VIDEO" ? "Video tanpa keterangan" : "Foto tanpa keterangan"), _meta: [item.kind === "VIDEO" ? "Video" : "Foto", (full.albums ?? []).find((a) => a.id === item.albumId)?.title, item.category].filter(Boolean).join(" · ") })),
+    testimonials: full.testimonials ?? [], faqs: full.faqs ?? [], socials: full.socials ?? [], menu: full.menu ?? [], team: full.team ?? [],
   };
   const profileValues: Record<string, unknown> = { ...full, stats: statsToLines(full.stats) };
 
