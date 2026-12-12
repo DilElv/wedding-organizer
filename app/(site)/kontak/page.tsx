@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { ExternalLink, MessageCircle } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { JAVIERA_DEFAULTS, getSite, packageChoices, text } from "@/lib/javiera";
-import { PageHero, wa } from "@/components/site/blocks";
+import { PageHero } from "@/components/site/blocks";
 import { LeadForm } from "@/components/site/lead-form";
 import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
 
@@ -9,8 +9,7 @@ export const metadata: Metadata = { title: "Kontak", description: "Hubungi Javie
 
 export default async function ContactPage() {
   const site = await getSite();
-  const link = wa(site);
-  const embed = mapsEmbedUrl({ embed: site.mapsEmbedUrl, link: site.mapsUrl, address: site.officeAddress });
+    const embed = mapsEmbedUrl({ embed: site.mapsEmbedUrl, link: site.mapsUrl, address: site.officeAddress });
   const openMaps = mapsOpenUrl({ link: site.mapsUrl, address: site.officeAddress });
   const details = [
     site.officeAddress && { label: site.officeName || "Kantor", value: site.officeAddress },
@@ -22,23 +21,14 @@ export default async function ContactPage() {
     <>
       <PageHero crumb="Kontak" title="Mari ngobrol tentang hari Anda" intro={text(site.contactIntro, JAVIERA_DEFAULTS.contactIntro)} />
 
-      <section data-bg="pearl" className="wrap section grid gap-12 lg:grid-cols-[1.15fr_.85fr] lg:gap-20">
+      <section data-bg="pearl" className="wrap section grid grid-cols-1 gap-12 [&>*]:min-w-0 lg:grid-cols-[1.15fr_.85fr] lg:gap-20">
         <div className="reveal">
           <LeadForm source="kontak" packages={packageChoices(site.packages)} />
         </div>
 
         <div className="reveal" style={{ ["--d" as string]: "120ms" }}>
-          {link && (
-            <a href={link} target="_blank" rel="noopener noreferrer" data-track="whatsapp" className="on-dark group flex items-center gap-5 rounded-[24px] bg-ink p-6 text-pearl transition-colors hover:bg-ink-3 sm:p-7">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-pearl text-ink"><MessageCircle size={22} aria-hidden /></span>
-              <span className="min-w-0">
-                <span className="display block text-2xl">Chat WhatsApp</span>
-                <span className="block truncate text-pearl/65">Balasan tercepat, {site.whatsappNumber}</span>
-              </span>
-            </a>
-          )}
           {details.length > 0 && (
-            <dl className="mt-10 divide-y hairline border-y hairline">
+            <dl className="divide-y hairline border-y hairline">
               {details.map((item) => (
                 <div key={item.label} className="grid gap-1 py-5 sm:grid-cols-[9rem_1fr] sm:gap-6">
                   <dt className="text-sm text-ink/55">{item.label}</dt>

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { CalendarDays, ChevronRight, ExternalLink, MapPin, Palette, Power } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
+import { CalendarDays, ChevronRight, ExternalLink, MapPin, Power } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { canAccessEvent, requireSession } from "@/lib/access";
 import { CopyButton } from "@/components/copy-button";
@@ -18,9 +18,11 @@ export default async function EventLayout({ children, params }: { children: Reac
   if (!(await canAccessEvent(user.id, user.role, id))) notFound();
   const event = await prisma.event.findUnique({
     where: { id },
-    select: { id: true, slug: true, title: true, venue: true, eventDate: true, timezone: true, isPublished: true, archivedAt: true, activeUntil: true },
+    select: { id: true, slug: true, title: true, venue: true, eventDate: true, timezone: true, isPublished: true, archivedAt: true, activeUntil: true, setupStep: true },
   });
   if (!event) notFound();
+  // Draft yang belum selesai diatur dilanjutkan di wizard.
+  if (event.setupStep > 0) redirect(`/setup/${event.id}`);
   const admin = user.role === "ADMIN";
   const expired = Boolean(event.activeUntil && event.activeUntil.getTime() < Date.now());
   const status = event.archivedAt ? { label: "Diarsipkan", tone: "slate" as const } : expired ? { label: "Masa aktif habis", tone: "rose" as const } : event.isPublished ? { label: "Tayang", tone: "green" as const } : { label: "Draft", tone: "amber" as const };
@@ -48,7 +50,6 @@ export default async function EventLayout({ children, params }: { children: Reac
         </div>
         <div className={styles.actions}>
           <Link href={`/invite/${event.slug}`} target="_blank" rel="noopener noreferrer" className={`btn-secondary ${styles.view}`}><ExternalLink size={16} aria-hidden /> Lihat undangan</Link>
-          {admin && <Link href={`/events/${event.id}/undangan?mode=canvas`} className="btn-secondary"><Palette size={16} aria-hidden /> Edit di Canvas Editor</Link>}
           <CopyButton value={`${base}/invite/${event.slug}`} label="Salin link" className="btn-secondary" />
           {admin && !event.archivedAt && (
             <div className={styles.deactivation}><RowAction action={setEventPublished} fields={{ eventId: event.id, published: event.isPublished ? "false" : "true" }} label={event.isPublished ? "Nonaktifkan undangan" : "Tayangkan undangan"}

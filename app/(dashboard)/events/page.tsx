@@ -32,7 +32,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Proyek pernikahan"
         description="Setiap proyek punya undangan, guestbook, dan check-in sendiri. Pilih proyek untuk mengelolanya."
-        actions={admin && <Link href="/events/new" className="btn-primary"><Plus size={18} aria-hidden /> Pilih Template Undangan</Link>}
+        actions={admin && <Link href="/events/new" className="btn-primary"><Plus size={18} aria-hidden /> Buat proyek</Link>}
       />
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
@@ -57,18 +57,18 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
             const left = Math.ceil((event.eventDate.getTime() - now) / 86400000);
             const expired = Boolean(event.activeUntil && event.activeUntil.getTime() < now);
             const tone = event.archivedAt ? "slate" : expired ? "rose" : event.isPublished ? "green" : "amber";
-            const label = event.archivedAt ? "Arsip" : expired ? "Kedaluwarsa" : event.isPublished ? "Tayang" : "Draft";
+            const label = event.setupStep > 0 ? "Belum selesai" : event.archivedAt ? "Arsip" : expired ? "Kedaluwarsa" : event.isPublished ? "Tayang" : "Draft";
             return (
               <li key={event.id} className={event.archivedAt ? "opacity-70" : ""}>
-                <Link href={`/events/${event.id}`} className="card group flex h-full flex-col p-5 transition-shadow hover:shadow-md sm:p-6">
+                <Link href={event.setupStep > 0 ? `/setup/${event.id}` : `/events/${event.id}`} className="card group flex h-full flex-col p-5 transition-shadow hover:shadow-md sm:p-6">
                   <div className="flex items-start gap-4">
                     <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-ink text-center text-pearl">
                       <span><span className="block text-2xl font-bold leading-none">{event.eventDate.getDate()}</span><span className="mt-0.5 block text-xs text-gold-soft">{new Intl.DateTimeFormat("id-ID", { month: "short", year: "2-digit" }).format(event.eventDate)}</span></span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1"><h3 className="min-w-0 flex-1 break-words text-lg font-bold leading-snug">{event.title}</h3><Badge tone={tone}>{label}</Badge></div>
-                      <p className="mt-1 break-words text-sm text-slate-500">{event.groomName} & {event.brideName}</p>
-                      <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500"><MapPin size={14} aria-hidden /><span className="truncate">{event.venue}</span></p>
+                      <p className="mt-1 break-words text-sm text-slate-500">{event.groomName ? `${event.groomName} & ${event.brideName}` : "Data mempelai belum diisi"}</p>
+                      <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500"><MapPin size={14} aria-hidden /><span className="truncate">{event.venue || "Lokasi belum diisi"}</span></p>
                     </div>
                   </div>
                   <div className="mt-5 grid gap-3 border-t pt-4">
@@ -76,7 +76,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                     <div className="flex items-center justify-between gap-3 text-sm">
                       <span className="inline-flex items-center gap-1.5 text-slate-600"><Users size={15} aria-hidden /> {event._count.guests} tamu</span>
                       {!event.archivedAt && left >= 0 && <span className="text-slate-500">{left === 0 ? "Hari ini" : `${left} hari lagi`}</span>}
-                      <span className="inline-flex items-center gap-1 font-semibold text-gold-deep">Kelola <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" aria-hidden /></span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-gold-deep">{event.setupStep > 0 ? "Lanjutkan" : "Kelola"} <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" aria-hidden /></span>
                     </div>
                   </div>
                 </Link>

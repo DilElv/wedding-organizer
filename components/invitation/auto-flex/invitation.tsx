@@ -10,7 +10,11 @@ import { blushOpeningSeconds } from "./themes/blush/timing";
 import { RomanticLayout } from "./themes/romantic/layout";
 import { SunflowerLayout } from "./themes/sunflower/layout";
 import { NabawiLayout } from "./themes/nabawi/layout";
+import { EverlastingLayout } from "./themes/everlasting/layout";
 import { MotionContext } from "./kit/motion";
+import { AUTO_FLEX_THEMES } from "./themes";
+
+const BLUSH_FONTS = AUTO_FLEX_THEMES.BLUSH_BLOSSOM.design.fonts;
 import type { AutoFlexInvitationProps, ThemeLayoutProps } from "./kit/types";
 import styles from "./shell.module.css";
 
@@ -22,6 +26,7 @@ const MIGRATED: Partial<Record<string, MigratedTheme>> = {
   ROMANTIC_01: { Layout: RomanticLayout, layout: "romantic-v2", theme: "romantic" },
   SUNFLOWER_GRACE: { Layout: SunflowerLayout, layout: "sunflower-v2", theme: "sunflower" },
   ISLAMIC_NABAWI: { Layout: NabawiLayout, layout: "nabawi-v2", theme: "nabawi" },
+  EVERLASTING_ROYAL_GARDEN: { Layout: EverlastingLayout, layout: "everlasting-v1", theme: "everlasting" },
 };
 
 export function AutoFlexInvitation(props: AutoFlexInvitationProps) {
@@ -107,7 +112,9 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
   const date = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: event.timezone }).format(new Date(event.eventDate));
   // The reference-specific Blush faces are local CSS candidates. Do not let an
   // unused remote stylesheet suspend React's opening hydration during offline QA.
-  const fonts = event.template === "BLUSH_BLOSSOM" ? null : googleFontsHref(event.design.fonts);
+  // Blush memuat font lokal; Google Fonts hanya dimuat bila admin mengganti font bawaannya.
+  const blushDefault = event.template === "BLUSH_BLOSSOM" && (Object.keys(BLUSH_FONTS) as (keyof typeof BLUSH_FONTS)[]).every((kind) => event.design.fonts[kind] === BLUSH_FONTS[kind]);
+  const fonts = blushDefault ? null : googleFontsHref(event.design.fonts);
   const intensity = { subtle: .65, normal: 1, dynamic: 1.25 }[event.design.motionIntensity] ?? 1;
   return <MotionContext value={{ enabled: motionEnabled, parallax: motionEnabled && event.design.effects.parallax, particles: motionEnabled && event.design.effects.particles, intensity, speed }}><div className={styles.root} data-autoflex="1" data-layout={layout} data-theme={theme} data-photo-mode={model.options.photoMode} data-motion={motionEnabled ? "on" : "off"} data-tab-hidden={hidden} style={{ ...designVars(event.design), "--af-duration": `${(event.design.openingDuration ?? 1.4) / speed}s` } as CSSProperties}>
     {fonts && <link rel="stylesheet" href={fonts} precedence="default"/>}

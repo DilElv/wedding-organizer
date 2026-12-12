@@ -5,7 +5,7 @@ import { invitationInclude, toInvitationEvent } from "@/lib/invitation";
 import { sanitizeDoc } from "@/lib/canvas/schema";
 import { StudioEditor } from "@/components/studio/editor/editor";
 import { toLocalInput } from "@/lib/datetime";
-import { AutoFlexForm } from "@/components/admin/invite/auto-flex-form";
+import { InvitationSetup } from "@/components/admin/setup/invitation-setup";
 import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
 import { autoFlexCanvas } from "@/lib/canvas/auto-flex";
 
@@ -20,7 +20,8 @@ export default async function InvitationTab({ params, searchParams }: { params: 
   const event = await prisma.event.findUnique({ where: { id }, include: invitationInclude });
   if (!event) notFound();
   const invitation = toInvitationEvent(event);
-  if (isAutoFlexKey(event.template) && (await searchParams).mode !== "canvas") return <AutoFlexForm event={invitation} eventId={event.id} hasCanvas={Boolean(event.canvas)}/>;
+  // Template Auto-Flex diedit lewat alur sederhana (desain + data). Kanvas hanya tersisa untuk undangan lama.
+  if (isAutoFlexKey(event.template) && (await searchParams).mode !== "canvas") return <InvitationSetup eventId={event.id} title={event.title} event={invitation} mode="edit" initialStep={2}/>;
 
   const raw = event.canvasDraft ?? event.canvas;
   const photos = [...event.studioPhotos].reverse();

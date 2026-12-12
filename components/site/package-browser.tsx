@@ -52,13 +52,13 @@ export function PackageBrowser({ entries }: { entries: PackageEntry[] }) {
     if (!el) return;
     if (opened && !el.open) {
       el.showModal();
-      document.documentElement.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden"; document.documentElement.classList.add("lenis-stopped");
     }
   }, [opened]);
 
   const onClose = () => {
     setOpenId(null);
-    document.documentElement.style.overflow = "";
+    document.documentElement.style.overflow = ""; document.documentElement.classList.remove("lenis-stopped");
     if (location.hash.startsWith("#paket-")) history.replaceState(null, "", location.pathname + location.search);
   };
 
@@ -118,11 +118,11 @@ export function PackageBrowser({ entries }: { entries: PackageEntry[] }) {
         </div>
       )}
 
-      <dialog ref={dialog} onClose={onClose} aria-label={opened ? `Isi paket ${opened.title}` : "Isi paket"}
+      <dialog ref={dialog} data-lenis-prevent onClose={onClose} aria-label={opened ? `Isi paket ${opened.title}` : "Isi paket"}
         onClick={(e) => { if (e.target === e.currentTarget) close(); }}
         className="m-auto max-h-[92dvh] w-[min(100%-1.5rem,54rem)] overflow-hidden rounded-[24px] bg-white p-0 text-ink shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-sm">
         {opened && (
-          <div className="relative max-h-[92dvh]">
+          <div className="relative max-h-[92dvh] overflow-y-auto overscroll-contain" data-lenis-prevent>
             <button type="button" onClick={close} aria-label="Tutup detail paket" className="absolute right-4 top-4 z-10 grid h-11 w-11 place-items-center rounded-full bg-pearl text-ink hover:bg-pearl-2">
               <X size={20} aria-hidden />
             </button>

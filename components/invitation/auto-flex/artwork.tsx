@@ -39,7 +39,9 @@ function Swans() {
 }
 
 export function ThemeScene({ scene, className = "", compact = false }: { scene: AutoFlexTheme["scene"]; className?: string; compact?: boolean }) {
+  // The Everlasting memakai komposisi aset terkurasi (lihat scripts/process-everlasting-assets.mjs).
   const id = `af-${useId().replace(/[^a-z0-9]/gi, "")}`;
+  if (scene === "everlasting") return <img src="/auto-flex/everlasting/thumbnail.webp" alt="" aria-hidden="true" width={800} height={600} loading="lazy" decoding="async" className={`${className} object-cover`}/>;
   const pink = scene === "blush", sunflower = scene === "sunflower", nabawi = scene === "nabawi";
   if (pink) return <BlushThemeThumb className={className}/>;
   return <svg aria-hidden="true" focusable="false" className={className} viewBox="0 0 600 500" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" fill="none">

@@ -1,0 +1,413 @@
+{
+  "template": "EVERLASTING_ROYAL_GARDEN",
+  "slug": "the-everlasting-royal-garden",
+  "generatedBy": "scripts/process-everlasting-assets.mjs",
+  "sourceRoot": "public/Wedding-Asset-Library-XL",
+  "assets": [
+    {
+      "name": "bg-ivory-paper",
+      "file": "/auto-flex/everlasting/bg-ivory-paper.webp",
+      "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/ivory-paper.webp",
+      "width": 1000,
+      "height": 1800,
+      "bytes": 7542,
+      "notes": []
+    },
+    {
+      "name": "bg-ivory-damask",
+      "file": "/auto-flex/everlasting/bg-ivory-damask.webp",
+      "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/ivory-damask.webp",
+      "width": 1000,
+      "height": 1800,
+      "bytes": 13340,
+      "notes": []
+    },
+    {
+      "name": "bg-burgundy-damask",
+      "file": "/auto-flex/everlasting/bg-burgundy-damask.webp",
+      "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/burgundy-damask.webp",
+      "width": 1000,
+      "height": 1800,
+      "bytes": 13626,
+      "notes": []
+    },
+    {
+      "name": "bg-olive-damask",
+      "file": "/auto-flex/everlasting/bg-olive-damask.webp",
+      "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/olive-damask.webp",
+      "width": 1000,
+      "height": 1800,
+      "bytes": 11606,
+      "notes": []
+    },
+    {
+      "name": "vignette-balcony",
+      "file": "/auto-flex/everlasting/vignette-balcony.webp",
+      "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/XL-Generated/background_03_01.webp",
+      "width": 362,
+      "height": 362,
+      "bytes": 39868,
+      "notes": []
+    },
+    {
+      "name": "corner-left",
+      "file": "/auto-flex/everlasting/corner-left.webp",
+      "source": "public/Wedding-Asset-Library-XL/10-Ornaments-Dividers/corner-left.png",
+      "width": 143,
+      "height": 120,
+      "bytes": 4196,
+      "notes": []
+    },
+    {
+      "name": "corner-right",
+      "file": "/auto-flex/everlasting/corner-right.webp",
+      "source": "public/Wedding-Asset-Library-XL/10-Ornaments-Dividers/corner-right.png",
+      "width": 144,
+      "height": 120,
+      "bytes": 3986,
+      "notes": []
+    },
+    {
+      "name": "envelope-cover",
+      "file": "/auto-flex/everlasting/envelope-cover.webp",
+      "source": "public/Wedding-Asset-Library-XL/07-Envelopes-Stationery/cover-envelope.png",
+      "width": 384,
+      "height": 404,
+      "bytes": 58302,
+      "notes": []
+    },
+    {
+      "name": "wax-seal",
+      "file": "/auto-flex/everlasting/wax-seal.webp",
+      "source": "public/Wedding-Asset-Library-XL/07-Envelopes-Stationery/burgundy-wax-seal.png",
+      "width": 247,
+      "height": 247,
+      "bytes": 20130,
+      "notes": []
+    },
+    {
+      "name": "curtain-left",
+      "file": "/auto-flex/everlasting/curtain-left.webp",
+      "source": "public/Wedding-Asset-Library-XL/02-Curtains-Fabrics/burgundy-velvet-left.png",
+      "width": 318,
+      "height": 272,
+      "bytes": 34924,
+      "notes": []
+    },
+    {
+      "name": "curtain-right",
+      "file": "/auto-flex/everlasting/curtain-right.webp",
+      "source": "public/Wedding-Asset-Library-XL/02-Curtains-Fabrics/burgundy-velvet-right.png",
+      "width": 318,
+      "height": 272,
+      "bytes": 34740,
+      "notes": []
+    },
+    {
+      "name": "frame-rococo",
+      "file": "/auto-flex/everlasting/frame-rococo.webp",
+      "source": "public/Wedding-Asset-Library-XL/05-Vintage-Frames/portrait-rococo-frame.png",
+      "width": 478,
+      "height": 516,
+      "bytes": 53120,
+      "notes": [
+        "opened 82000 interior pixels as photo window"
+      ]
+    },
+    {
+      "name": "frame-gold-oval",
+      "file": "/auto-flex/everlasting/frame-gold-oval.webp",
+      "source": "public/Wedding-Asset-Library-XL/05-Vintage-Frames/antique-gold-oval.png",
+      "width": 258,
+      "height": 309,
+      "bytes": 29040,
+      "notes": []
+    },
+    {
+      "name": "card-portrait",
+      "file": "/auto-flex/everlasting/card-portrait.webp",
+      "source": "public/Wedding-Asset-Library-XL/05-Vintage-Frames/portrait-card.png",
+      "width": 233,
+      "height": 354,
+      "bytes": 17032,
+      "notes": []
+    },
+    {
+      "name": "name-banner",
+      "file": "/auto-flex/everlasting/name-banner.webp",
+      "source": "public/Wedding-Asset-Library-XL/05-Vintage-Frames/name-banner.png",
+      "width": 550,
+      "height": 387,
+      "bytes": 57100,
+      "notes": []
+    },
+    {
+      "name": "bouquet-rose",
+      "file": "/auto-flex/everlasting/bouquet-rose.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/burgundy-rose-bouquet.png",
+      "width": 291,
+      "height": 279,
+      "bytes": 37852,
+      "notes": []
+    },
+    {
+      "name": "bouquet-calla",
+      "file": "/auto-flex/everlasting/bouquet-calla.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/calla-lily-bouquet.png",
+      "width": 297,
+      "height": 270,
+      "bytes": 35420,
+      "notes": []
+    },
+    {
+      "name": "floral-urn",
+      "file": "/auto-flex/everlasting/floral-urn.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_02_02.png",
+      "width": 193,
+      "height": 193,
+      "bytes": 28020,
+      "notes": [
+        "removed 186 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "floral-peony",
+      "file": "/auto-flex/everlasting/floral-peony.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_03_05.png",
+      "width": 186,
+      "height": 194,
+      "bytes": 21914,
+      "notes": [
+        "removed 114 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "floral-orchid",
+      "file": "/auto-flex/everlasting/floral-orchid.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_04_04.png",
+      "width": 123,
+      "height": 193,
+      "bytes": 17470,
+      "notes": [
+        "removed 106 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "floral-rose",
+      "file": "/auto-flex/everlasting/floral-rose.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_05_01.png",
+      "width": 151,
+      "height": 194,
+      "bytes": 18916,
+      "notes": [
+        "removed 352 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "floral-peony-hydrangea",
+      "file": "/auto-flex/everlasting/floral-peony-hydrangea.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_06_05.png",
+      "width": 179,
+      "height": 165,
+      "bytes": 23402,
+      "notes": [
+        "removed 8 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "floral-calla-rose",
+      "file": "/auto-flex/everlasting/floral-calla-rose.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_07_03.png",
+      "width": 193,
+      "height": 128,
+      "bytes": 20824,
+      "notes": [
+        "removed 2 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "floral-roses-cluster",
+      "file": "/auto-flex/everlasting/floral-roses-cluster.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_01_05.png",
+      "width": 194,
+      "height": 181,
+      "bytes": 25726,
+      "notes": [
+        "removed 7 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "storybook-pedestal",
+      "file": "/auto-flex/everlasting/storybook-pedestal.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/storybook-pedestal.png",
+      "width": 402,
+      "height": 471,
+      "bytes": 59260,
+      "notes": []
+    },
+    {
+      "name": "candelabra",
+      "file": "/auto-flex/everlasting/candelabra.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/gold-candelabra.png",
+      "width": 250,
+      "height": 316,
+      "bytes": 38282,
+      "notes": []
+    },
+    {
+      "name": "palace",
+      "file": "/auto-flex/everlasting/palace.webp",
+      "source": "public/Wedding-Asset-Library-XL/08-Architecture/european-palace.png",
+      "width": 366,
+      "height": 290,
+      "bytes": 44210,
+      "notes": []
+    },
+    {
+      "name": "palace-arch",
+      "file": "/auto-flex/everlasting/palace-arch.webp",
+      "source": "public/Wedding-Asset-Library-XL/08-Architecture/palace-arch.png",
+      "width": 359,
+      "height": 364,
+      "bytes": 46264,
+      "notes": []
+    },
+    {
+      "name": "garden-fountain",
+      "file": "/auto-flex/everlasting/garden-fountain.webp",
+      "source": "public/Wedding-Asset-Library-XL/04-Trees-Gardens/garden-fountain.png",
+      "width": 402,
+      "height": 456,
+      "bytes": 66884,
+      "notes": []
+    },
+    {
+      "name": "envelope-lace",
+      "file": "/auto-flex/everlasting/envelope-lace.webp",
+      "source": "public/Wedding-Asset-Library-XL/07-Envelopes-Stationery/ivory-lace-envelope.png",
+      "width": 306,
+      "height": 224,
+      "bytes": 26124,
+      "notes": []
+    },
+    {
+      "name": "envelope-ivory",
+      "file": "/auto-flex/everlasting/envelope-ivory.webp",
+      "source": "public/Wedding-Asset-Library-XL/07-Envelopes-Stationery/ivory-envelope-blank.png",
+      "width": 560,
+      "height": 344,
+      "bytes": 12142,
+      "notes": []
+    },
+    {
+      "name": "letter-pocket",
+      "file": "/auto-flex/everlasting/letter-pocket.webp",
+      "source": "public/Wedding-Asset-Library-XL/07-Envelopes-Stationery/XL-Generated/stationery_03_05.png",
+      "width": 194,
+      "height": 194,
+      "bytes": 17666,
+      "notes": [
+        "removed 1119 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "lace-rectangle",
+      "file": "/auto-flex/everlasting/lace-rectangle.webp",
+      "source": "public/Wedding-Asset-Library-XL/06-Lace-Decorations/ivory-rectangle-lace-border.png",
+      "width": 498,
+      "height": 498,
+      "bytes": 11344,
+      "notes": []
+    },
+    {
+      "name": "divider",
+      "file": "/auto-flex/everlasting/divider.webp",
+      "source": "public/Wedding-Asset-Library-XL/10-Ornaments-Dividers/divider.png",
+      "width": 358,
+      "height": 63,
+      "bytes": 3756,
+      "notes": []
+    },
+    {
+      "name": "flourish-1",
+      "file": "/auto-flex/everlasting/flourish-1.webp",
+      "source": "public/Wedding-Asset-Library-XL/10-Ornaments-Dividers/gold-flourish-1.png",
+      "width": 566,
+      "height": 122,
+      "bytes": 9710,
+      "notes": []
+    },
+    {
+      "name": "flourish-2",
+      "file": "/auto-flex/everlasting/flourish-2.webp",
+      "source": "public/Wedding-Asset-Library-XL/10-Ornaments-Dividers/gold-flourish-2.png",
+      "width": 566,
+      "height": 124,
+      "bytes": 9948,
+      "notes": []
+    },
+    {
+      "name": "flourish-3",
+      "file": "/auto-flex/everlasting/flourish-3.webp",
+      "source": "public/Wedding-Asset-Library-XL/10-Ornaments-Dividers/gold-flourish-3.png",
+      "width": 566,
+      "height": 126,
+      "bytes": 9650,
+      "notes": []
+    },
+    {
+      "name": "tassel",
+      "file": "/auto-flex/everlasting/tassel.webp",
+      "source": "public/Wedding-Asset-Library-XL/11-Ribbons-Tassels/gold-tassel.png",
+      "width": 129,
+      "height": 302,
+      "bytes": 14682,
+      "notes": []
+    },
+    {
+      "name": "icon-calendar",
+      "file": "/auto-flex/everlasting/icon-calendar.webp",
+      "source": "public/Wedding-Asset-Library-XL/13-Wedding-Icons/calendar-gold.png",
+      "width": 154,
+      "height": 160,
+      "bytes": 3302,
+      "notes": []
+    },
+    {
+      "name": "icon-clock",
+      "file": "/auto-flex/everlasting/icon-clock.webp",
+      "source": "public/Wedding-Asset-Library-XL/13-Wedding-Icons/clock-gold.png",
+      "width": 160,
+      "height": 160,
+      "bytes": 8326,
+      "notes": []
+    },
+    {
+      "name": "icon-location",
+      "file": "/auto-flex/everlasting/icon-location.webp",
+      "source": "public/Wedding-Asset-Library-XL/13-Wedding-Icons/location-gold.png",
+      "width": 121,
+      "height": 160,
+      "bytes": 8572,
+      "notes": []
+    },
+    {
+      "name": "icon-rings",
+      "file": "/auto-flex/everlasting/icon-rings.webp",
+      "source": "public/Wedding-Asset-Library-XL/13-Wedding-Icons/rings-gold.png",
+      "width": 160,
+      "height": 112,
+      "bytes": 8772,
+      "notes": []
+    },
+    {
+      "name": "icon-gift",
+      "file": "/auto-flex/everlasting/icon-gift.webp",
+      "source": "public/Wedding-Asset-Library-XL/13-Wedding-Icons/gift-gold.png",
+      "width": 160,
+      "height": 154,
+      "bytes": 5252,
+      "notes": []
+    }
+  ]
+}

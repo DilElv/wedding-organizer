@@ -23,7 +23,7 @@ export async function saveAutoFlexInvitation(form: FormData): Promise<AutoFlexSa
     const input = parseAutoFlexForm(form);
     const eventDate = parseLocalDateTime(input.eventDate, input.timezone);
     if (!eventDate || !Number.isFinite(eventDate.getTime())) throw new Error("Tanggal dan waktu acara tidak valid.");
-    const existing = eventId ? await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { slug: true, template: true, design: true, coverImage: true, groomPhoto: true, bridePhoto: true, galleryImages: true, musicUrl: true } }) : null;
+    const existing = eventId ? await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { slug: true, title: true, setupStep: true, template: true, design: true, coverImage: true, groomPhoto: true, bridePhoto: true, galleryImages: true, musicUrl: true } }) : null;
     const files = ["coverFile", "groomFile", "brideFile", "musicFile", "galleryFiles"].flatMap(key => form.getAll(key).filter((item): item is File => item instanceof File && item.size > 0));
     if (files.reduce((size, file) => size + file.size, 0) > 200 * 1024 * 1024) throw new Error("Total unggahan maksimal 200 MB.");
     const folder = `autoflex-${crypto.randomUUID().slice(0, 12)}`;
@@ -43,7 +43,8 @@ export async function saveAutoFlexInvitation(form: FormData): Promise<AutoFlexSa
     ]);
     const design = { ...(existing?.template === input.template ? resolveDesign(input.template, existing.design) : AUTO_FLEX_THEMES[input.template].design), autoFlex: autoFlexOptions(input) };
     const body = {
-      title: `Pernikahan ${input.groomNickname || input.groomName} & ${input.brideNickname || input.brideName}`.slice(0, 160),
+      // Proyek yang sudah ada mempertahankan nama yang dipilih admin di tahap 1.
+      title: existing?.title || `Pernikahan ${input.groomNickname || input.groomName} & ${input.brideNickname || input.brideName}`.slice(0, 160),
       groomName: input.groomName, brideName: input.brideName, groomParents: input.groomParents || null, brideParents: input.brideParents || null,
       eventDate, timezone: input.timezone, akadTime: input.akadTime || null, receptionTime: input.receptionTime || null,
       venue: input.venue, address: input.address, akadVenue: input.akadVenue || null, akadAddress: input.akadAddress || null, receptionVenue: input.receptionVenue || null, receptionAddress: input.receptionAddress || null,
@@ -61,7 +62,9 @@ export async function saveAutoFlexInvitation(form: FormData): Promise<AutoFlexSa
         await tx.eventSection.deleteMany({ where: { eventId } });
         await tx.envelopeAccount.deleteMany({ where: { eventId } });
         await tx.loveStoryItem.deleteMany({ where: { eventId } });
-        return tx.event.update({ where: { id: eventId }, data: { ...body, sections: { create: sections }, envelopeAccounts: { create: accounts }, loveStoryItems: { create: stories } }, select: { id: true, slug: true } });
+        // Draft dari wizard selesai di sini: tayang dan berlaku 6 bulan setelah acara.
+        const finish = existing.setupStep > 0 ? { setupStep: 0, isPublished: true, activeUntil: new Date(eventDate.getTime() + 183 * 864e5) } : {};
+        return tx.event.update({ where: { id: eventId }, data: { ...body, ...finish, sections: { create: sections }, envelopeAccounts: { create: accounts }, loveStoryItems: { create: stories } }, select: { id: true, slug: true } });
       }
       const base = `${input.groomNickname || input.groomName}-${input.brideNickname || input.brideName}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90) || "pernikahan";
       return tx.event.create({ data: { ...body, slug: `${base}-${crypto.randomUUID().slice(0, 8)}`, createdById: user.id, isPublished: true, activeUntil: new Date(eventDate.getTime() + 183 * 864e5), sections: { create: sections }, envelopeAccounts: { create: accounts }, loveStoryItems: { create: stories } }, select: { id: true, slug: true } });

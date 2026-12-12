@@ -59,6 +59,7 @@ enum InvitationTemplate {
   DOODLE_HEART_SAVETHEDATE
   SAGE_BOTANICAL_ARCH
   MIDNIGHT_GOLD_DECO
+  EVERLASTING_ROYAL_GARDEN
 }
 model User {
   id String @id @default(cuid())
@@ -117,6 +118,8 @@ model Event {
   waTemplate String?
   waFallbackPhone String?
   isPublished Boolean @default(true)
+  /// Tahap wizard pembuatan proyek (1 nama, 2 desain, 3 data). 0 berarti pengaturan selesai.
+  setupStep Int @default(0)
   archivedAt DateTime?
   activeUntil DateTime?
   createdById String

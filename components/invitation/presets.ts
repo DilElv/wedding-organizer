@@ -33,6 +33,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
   ROMANTIC_01: { ...AUTO_FLEX_THEMES.ROMANTIC_01, sections: autoFlexSections() },
   SUNFLOWER_GRACE: { ...AUTO_FLEX_THEMES.SUNFLOWER_GRACE, sections: autoFlexSections() },
   ISLAMIC_NABAWI: { ...AUTO_FLEX_THEMES.ISLAMIC_NABAWI, sections: autoFlexSections() },
+  EVERLASTING_ROYAL_GARDEN: { ...AUTO_FLEX_THEMES.EVERLASTING_ROYAL_GARDEN, sections: autoFlexSections() },
   ...LUXE_PRESETS,
   MINANGKABAU: {
     key: "MINANGKABAU", label: "Minangkabau Royal Heritage", mood: "Marun, emas antik, dan gading dengan gonjong Rumah Gadang serta songket yang tenang.", tags: ["Gonjong", "Songket", "Marun dan emas"],

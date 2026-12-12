@@ -1,5 +1,5 @@
 /** Phase one. Future reference themes register here without changing the flow engine. */
-export const AUTO_FLEX_KEYS = ["BLUSH_BLOSSOM", "ROMANTIC_01", "SUNFLOWER_GRACE", "ISLAMIC_NABAWI"] as const;
+export const AUTO_FLEX_KEYS = ["BLUSH_BLOSSOM", "ROMANTIC_01", "SUNFLOWER_GRACE", "ISLAMIC_NABAWI", "EVERLASTING_ROYAL_GARDEN"] as const;
 export type AutoFlexKey = typeof AUTO_FLEX_KEYS[number];
 export const isAutoFlexKey = (key: string): key is AutoFlexKey => (AUTO_FLEX_KEYS as readonly string[]).includes(key);
 export type AutoFlexOptions = { version: 1; photoMode: "with" | "without"; groomNickname: string; brideNickname: string; groomInstagram: string; brideInstagram: string; giftAddress: string };

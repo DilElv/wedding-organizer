@@ -10,7 +10,7 @@ import { autoFlexCanvas } from "../lib/canvas/auto-flex";
 import { layoutPage, isContent, CONTENT_GAP } from "../lib/canvas/layout";
 import { auditEvent } from "./fixtures/invitation";
 
-assert.equal(AUTO_FLEX_KEYS.length, 4, "Only phase-one themes are advertised as ready");
+assert.equal(AUTO_FLEX_KEYS.length, 5, "Four phase-one themes plus The Everlasting are advertised as ready");
 for (const key of AUTO_FLEX_KEYS) {
   const event = auditEvent(key, true);
   event.design = { ...event.design, autoFlex: { ...autoFlexOptions(), photoMode: "without", groomNickname: "Muhammad Daffa Pratama", brideNickname: "Luffia Annisa Rahmawati", giftAddress: "Jalan Contoh No. 8" } };
@@ -62,6 +62,7 @@ form.set("accounts", "[]"); form.set("liveStreamUrl", "javascript:alert(1)"); as
 console.log("PASS: form validation, incomplete accounts, safe links, expired countdown, four reference themes.");
 
 const v2Themes = [
+  { key: "EVERLASTING_ROYAL_GARDEN", folder: "everlasting", layout: "everlasting-v1", parts: ["everlasting-royal-letter", "everlasting-velvet-hero", "everlasting-storybook", "everlasting-two-souls", "everlasting-save-our-date", "everlasting-palace-ceremony", "everlasting-venue-journey", "everlasting-love-story", "everlasting-royal-memories", "everlasting-letter", "everlasting-rsvp", "everlasting-book-of-wishes", "everlasting-token-of-love", "everlasting-forever-garden"] },
   { key: "BLUSH_BLOSSOM", folder: "blush", layout: "blush-v2", parts: ["blush-layered-cover", "blush-garden-hero", "blush-stacked-ovals", "blush-vine-story"] },
   { key: "ROMANTIC_01", folder: "romantic", layout: "romantic-v2", parts: ["romantic-mirror-cover", "romantic-editorial-intro", "romantic-alternating-capsules", "romantic-night-countdown", "romantic-blue-event", "romantic-blue-stream", "romantic-editorial-gallery", "romantic-editorial-story", "romantic-gift-cards", "romantic-lavender-finale"] },
   { key: "SUNFLOWER_GRACE", folder: "sunflower", layout: "sunflower-v2", parts: ["sunflower-stone-arch-cover", "sunflower-arch-hero", "sunflower-wreath-quote", "sunflower-capsule-profiles", "sunflower-olive-countdown", "sunflower-garden-event", "sunflower-stream-cards", "sunflower-tight-gallery", "sunflower-story-panel", "sunflower-garden-gifts", "sunflower-meadow-finale"] },

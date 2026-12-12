@@ -113,6 +113,7 @@ export const FONTS: FontOption[] = [
   { family: "Jost", kind: "body", note: "Sans geometris" },
   { family: "Nunito Sans", kind: "body", note: "Sans lembut" },
   { family: "Source Serif 4", kind: "body", note: "Serif untuk paragraf" },
+  { family: "EB Garamond", kind: "body", note: "Serif klasik Victoria" },
   { family: "Great Vibes", kind: "script", note: "Tulisan tangan anggun" },
   { family: "Pinyon Script", kind: "script", note: "Kaligrafi formal" },
   { family: "Allura", kind: "script", note: "Mengalir" },
