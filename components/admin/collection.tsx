@@ -4,6 +4,7 @@ import { entities, type EntityKey } from "@/lib/cms";
 import { deleteEntity, moveEntity, saveEntity, toggleEntity } from "@/app/(dashboard)/website/actions";
 import { formatRupiah } from "@/lib/money";
 import { FieldInputs } from "./fields";
+import { LazyDetails } from "./lazy-details";
 import { RowAction } from "./row-action";
 
 type Item = Record<string, unknown> & { id: string };
@@ -51,7 +52,7 @@ export function CollectionManager({ entity, items, intro }: { entity: EntityKey;
             const featured = config.featured ? Boolean(item[config.featured]) : false;
             return (
               <li key={item.id}>
-                <details className="group">
+                <LazyDetails className="group" summary={
                   <summary className="flex cursor-pointer items-center gap-3 px-3 py-3 hover:bg-slate-50 sm:px-6">
                     <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 text-slate-300">
                       {image ? (
@@ -80,6 +81,7 @@ export function CollectionManager({ entity, items, intro }: { entity: EntityKey;
                       )}
                     </span>
                   </summary>
+                }>
                   <div className="border-t bg-slate-50/50 p-4 sm:p-6">
                     <ActionForm action={saveEntity} submitLabel="Simpan perubahan" successMessage="Perubahan tersimpan." className="grid gap-5">
                       <input type="hidden" name="entity" value={entity} />
@@ -109,7 +111,7 @@ export function CollectionManager({ entity, items, intro }: { entity: EntityKey;
                       </div>
                     )}
                   </div>
-                </details>
+                </LazyDetails>
               </li>
             );
           })}
