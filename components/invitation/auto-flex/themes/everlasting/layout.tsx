@@ -14,7 +14,7 @@ import { SectionShell } from "../../kit/section";
 import { useParallax } from "../../kit/use-parallax";
 import type { ThemeLayoutProps } from "../../kit/types";
 import { EV } from "./assets";
-import { Art, Chapter, Heading, Rise, RoyalCountdown, RoyalGallery } from "./parts";
+import { Art, Chapter, Deco, Heading, Petals, Rise, RoyalCountdown, RoyalGallery } from "./parts";
 import styles from "./theme.module.css";
 
 const DEFAULT_LETTER = "Dengan penuh rasa syukur, kami mengundang Bapak/Ibu/Saudara/i untuk menjadi bagian dari hari yang telah lama kami nantikan.\n\nKehadiran dan doa restu Anda akan menjadi hadiah terindah yang kami simpan sepanjang perjalanan kami.";
@@ -32,6 +32,15 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const wasOpened = useRef(opened);
   const [giftOpen, setGiftOpen] = useState(false);
+  // Tirai pembuka: menutup selama animasi buka, lalu tersibak setelah hero siap di belakangnya.
+  const [curtain, setCurtain] = useState<"off" | "closing" | "parting">("off");
+  if (opening && curtain === "off") setCurtain("closing");
+  if (!opening && opened && curtain === "closing") setCurtain("parting");
+  useEffect(() => {
+    if (curtain !== "parting") return;
+    const end = setTimeout(() => setCurtain("off"), 1700);
+    return () => clearTimeout(end);
+  }, [curtain]);
 
   // Setelah surat dibuka, fokus pindah ke hero tanpa scroll kedua.
   useEffect(() => {
@@ -44,6 +53,9 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
   const monthYear = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: event.timezone }).format(new Date(event.eventDate));
   const year = new Intl.DateTimeFormat("id-ID", { year: "numeric", timeZone: event.timezone }).format(new Date(event.eventDate));
   const quote = event.quote || AR_RUM;
+  const quoteSource = event.quote && event.quote !== AR_RUM ? event.quoteSource : event.quoteSource || "QS. Ar-Rum: 21";
+  const greeting = model.options.greeting === "-" ? "" : model.options.greeting || "Bismillahirrahmanirrahim";
+  const introText = model.options.introText === "-" ? "" : model.options.introText || "Dengan memohon rahmat dan ridha Allah SWT, kami mempersatukan dua hati dalam ikatan suci pernikahan.";
   const sentences = quote.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [quote];
   const letter = (event.coverNote || DEFAULT_LETTER).replaceAll("{nama}", recipient).split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   // Kartu acara tanpa jam disembunyikan, kecuali keduanya kosong.
@@ -71,7 +83,9 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       <Art asset={EV.cornerRight} eager className={`${styles.corner} ${styles.cornerTR}`}/>
       <Art asset={EV.cornerLeft} eager className={`${styles.corner} ${styles.cornerBL}`}/>
       <Art asset={EV.cornerRight} eager className={`${styles.corner} ${styles.cornerBR}`}/>
+      <Petals count={8}/>
       <div className={styles.coverInner}>
+        <Art asset={EV.crown} eager className={`${styles.coverCrown} ${styles.shimmer}`}/>
         <p className={`${styles.kicker} ${styles.coverKicker}`}>The Wedding Of</p>
         <h1 className={styles.coverNames} data-af-part="names"><span>{groom.nickname}</span><em>&amp;</em><span>{bride.nickname}</span></h1>
         <div className={styles.envelope} data-af-part="everlasting-envelope">
@@ -87,10 +101,20 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       </div>
     </SectionShell>
 
+    {curtain !== "off" && <div className={styles.stage} data-stage={curtain} aria-hidden="true">
+      <div className={`${styles.drape} ${styles.drapeLeft}`}><Art asset={EV.tassel} eager className={styles.drapeTassel}/></div>
+      <div className={`${styles.drape} ${styles.drapeRight}`}><Art asset={EV.tassel} eager className={styles.drapeTassel}/></div>
+      <Art asset={EV.curtainLeft} eager className={`${styles.valance} ${styles.valanceLeft}`}/>
+      <Art asset={EV.curtainRight} eager className={`${styles.valance} ${styles.valanceRight}`}/>
+      <div className={styles.stageCrest}><Art asset={EV.crown} eager className={styles.stageCrown}/>{monogram}</div>
+    </div>}
+
     {opened && <>
       {/* CHAPTER 02 — BEHIND THE VELVET CURTAIN */}
       <SectionShell type="intro" part="everlasting-velvet-hero" className={styles.hero} sectionRef={heroRef} reveal={false}>
         <div ref={heroBg} className={`${styles.layer} ${styles.heroBg}`} aria-hidden="true"/>
+        <Deco asset={EV.chandelier} motion="swing" style={{ top: 0, left: "50%", translate: "-50% 0", width: "min(26cqi, 7rem)", zIndex: 3 }}/>
+        <Petals count={10} className={styles.petalsFront}/>
         <Art asset={EV.curtainLeft} eager className={`${styles.curtain} ${styles.curtainLeft}`}/>
         <Art asset={EV.curtainRight} eager className={`${styles.curtain} ${styles.curtainRight}`}/>
         <p className={`${styles.kicker} ${styles.heroKicker}`}>Wedding Invitation</p>
@@ -118,6 +142,8 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       {/* CHAPTER 03 — THE STORYBOOK */}
       <SectionShell type="quote" part="everlasting-storybook" className={`${styles.chapter} ${styles.paper}`}>
         <span id="ev-storybook" className={styles.anchor}/>
+        <Deco asset={EV.sprayCorner} motion="sway" style={{ top: "1rem", left: "-1rem", width: "min(30cqi, 8rem)" }}/>
+        <Deco asset={EV.vineRose} motion="swing" flip style={{ top: "38%", right: "-.6rem", width: "min(15cqi, 4rem)" }}/>
         <Art asset={EV.divider} className={styles.divider}/>
         <Heading kicker="Chapter Three" title="A Love Written" script="in Time"/>
         <Rise className={styles.storybook}>
@@ -127,7 +153,7 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
           <Art asset={EV.bouquetCalla} className={`${styles.storyCalla} ${styles.sway}`}/>
         </Rise>
         <blockquote className={styles.quote}>{sentences.map((sentence, i) => <Rise as="span" key={i} d={120 + i * 110} className={styles.quoteLine}>{sentence} </Rise>)}</blockquote>
-        <Rise as="p" d={200} className={styles.quoteSource}>{event.quoteSource || "QS. Ar-Rum: 21"}</Rise>
+        {quoteSource && <Rise as="p" d={200} className={styles.quoteSource}>{quoteSource}</Rise>}
         <Rise d={260} className={styles.banner}>
           <Art asset={EV.nameBanner} className={styles.bannerArt}/>
           <span className={styles.bannerNames}>{groom.nickname} <i>&amp;</i> {bride.nickname}</span>
@@ -136,9 +162,13 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       </SectionShell>
 
       {/* CHAPTER 04 — TWO SOULS, ONE DESTINY */}
-      <SectionShell type="couple" part="everlasting-two-souls" className={`${styles.chapter} ${styles.damask}`}>
+      <SectionShell type="couple" part="everlasting-two-souls" className={`${styles.chapter} ${styles.damask} ${styles.garlanded}`}>
+        <Deco asset={EV.garlandOrchid} motion="swing" style={{ top: ".3rem", left: "50%", translate: "-50% 0", width: "min(40cqi, 11rem)" }}/>
+        <Deco asset={EV.vineBlush} motion="swing" style={{ top: "52%", left: "-.5rem", width: "min(14cqi, 3.8rem)" }}/>
+        <Deco asset={EV.vineRose} motion="swing" flip style={{ top: "78%", right: "-.5rem", width: "min(14cqi, 3.8rem)" }}/>
         <Heading kicker="Chapter Four" title="Two Souls," script="One Destiny"/>
-        <Rise as="p" d={120} className={styles.lede}>Dengan memohon rahmat dan ridha Allah SWT, kami mempersatukan dua hati dalam ikatan suci pernikahan.</Rise>
+        {greeting && <Rise as="p" d={80} className={styles.greeting}>{greeting}</Rise>}
+        {introText && <Rise as="p" d={120} className={styles.lede}>{introText}</Rise>}
         <div className={styles.people}>
           {[{ person: bride, index: 1, side: "left" }, { person: groom, index: 0, side: "right" }].map(({ person, index, side }, order) => <div key={person.gender}>
             <article className={styles.person} data-side={side} data-af-part="everlasting-portrait">
@@ -159,6 +189,8 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       {/* CHAPTER 05 — SAVE OUR DATE */}
       <SectionShell type="countdown" part="everlasting-save-our-date" className={`${styles.chapter} ${styles.burgundy}`}>
         <Art asset={EV.flourish2} className={`${styles.flourish} ${styles.flourishLight}`}/>
+        <Deco asset={EV.pocketWatch} motion="tilt" style={{ top: "9.5rem", left: ".6rem", width: "min(20cqi, 5rem)" }}/>
+        <Deco asset={EV.hourglass} motion="float" style={{ top: "9.2rem", right: ".9rem", width: "min(14cqi, 3.6rem)" }}/>
         <Rise><Art asset={EV.iconCalendar} className={styles.icon}/></Rise>
         <Heading kicker="Chapter Five" title="Save" script="Our Date" light/>
         <Rise d={160} className={styles.bigDate}><span>{weekday}</span><b>{day}</b><span>{monthYear}</span></Rise>
@@ -169,6 +201,8 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
 
       {/* CHAPTER 06 — THE PALACE CEREMONY */}
       <SectionShell type="event" part="everlasting-palace-ceremony" className={`${styles.chapter} ${styles.paper}`}>
+        <Deco asset={EV.sconce} motion="glow" style={{ top: "1.6rem", left: ".5rem", width: "min(14cqi, 3.7rem)" }}/>
+        <Deco asset={EV.sconce} motion="glow" style={{ top: "1.6rem", right: ".5rem", width: "min(14cqi, 3.7rem)" }}/>
         <div className={styles.palaceStage}>
           <Art asset={EV.floralPeony} className={`${styles.palaceFlower} ${styles.palaceFlowerLeft}`}/>
           <Art asset={EV.palaceArch} className={styles.palaceArt}/>
@@ -191,6 +225,8 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
 
       {/* CHAPTER 07 — JOURNEY TO OUR VENUE */}
       <Chapter id="ev-venue" part="everlasting-venue-journey" className={styles.venue}>
+        <Deco asset={EV.lantern} motion="swing" style={{ top: 0, left: "1rem", width: "min(12cqi, 3.2rem)" }}/>
+        <Deco asset={EV.lantern} motion="swing" style={{ top: 0, right: "1rem", width: "min(12cqi, 3.2rem)", animationDelay: "-2.4s" }}/>
         <Heading kicker="Chapter Seven" title="Journey to" script="Our Venue"/>
         <Rise d={120} className={styles.venueArch}>
           <div className={styles.venueWindow}><Art asset={EV.vignetteBalcony} className={styles.venueScene}/></div>
@@ -209,6 +245,8 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
 
       {/* CHAPTER 08 — OUR LOVE STORY */}
       {event.loveStoryItems.length > 0 && <Chapter id="ev-story" part="everlasting-love-story" className={styles.paper}>
+        <Deco asset={EV.vineBlush} motion="swing" flip style={{ top: "1.2rem", right: ".4rem", width: "min(14cqi, 3.8rem)" }}/>
+        <Deco asset={EV.birdcage} motion="sway" style={{ bottom: "2rem", right: ".6rem", width: "min(22cqi, 5.6rem)" }}/>
         <Heading kicker="Chapter Eight" title="Our Love" script="Story"/>
         <ol className={styles.timeline}>
           {event.loveStoryItems.map((item, index) => <li key={item.id} className={styles.milestone}>
@@ -224,13 +262,17 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       </Chapter>}
 
       {/* CHAPTER 09 — THE ROYAL MEMORIES */}
-      {model.gallery.length > 0 && <SectionShell type="gallery" part="everlasting-royal-memories" className={`${styles.chapter} ${styles.damask}`}>
+      {model.gallery.length > 0 && <SectionShell type="gallery" part="everlasting-royal-memories" className={`${styles.chapter} ${styles.damask} ${styles.garlanded}`}>
+        <Deco asset={EV.garlandSwag} motion="swing" style={{ top: ".3rem", left: "50%", translate: "-50% 0", width: "min(40cqi, 11rem)" }}/>
+        <Deco asset={EV.laceFan} motion="float" style={{ bottom: "1.2rem", left: ".6rem", width: "min(20cqi, 5rem)" }}/>
         <Heading kicker="Chapter Nine" title="The Royal" script="Memories"/>
         <RoyalGallery images={model.gallery}/>
       </SectionShell>}
 
       {/* CHAPTER 10 — A LETTER FROM US */}
       <Chapter id="ev-letter" part="everlasting-letter" className={styles.paper}>
+        <Deco asset={EV.candleGlass} motion="glow" style={{ top: "2.6rem", right: "1.2rem", width: "min(13cqi, 3.4rem)" }}/>
+        <Deco asset={EV.sprayOrchid} motion="sway" style={{ bottom: ".8rem", left: "-.4rem", width: "min(30cqi, 7.5rem)" }}/>
         <Rise><Art asset={EV.envelopeLace} className={styles.letterEnvelope}/></Rise>
         <div className={styles.letter}>
           <Heading kicker="Chapter Ten" title="A Letter" script="From Us"/>
@@ -244,6 +286,9 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       <Chapter id="ev-rsvp" part="everlasting-rsvp" className={styles.damask}>
         <Art asset={EV.floralOrchid} className={`${styles.orchid} ${styles.orchidLeft}`}/>
         <Art asset={EV.floralOrchid} className={`${styles.orchid} ${styles.orchidRight}`}/>
+        <Deco asset={EV.tiara} motion="shimmer" style={{ top: "1.6rem", left: "50%", translate: "-50% 0", width: "min(22cqi, 5.4rem)" }}/>
+        <Deco asset={EV.candleGlass} motion="glow" style={{ bottom: "1.4rem", left: "1rem", width: "min(12cqi, 3rem)" }}/>
+        <Deco asset={EV.candleGlass} motion="glow" style={{ bottom: "1.4rem", right: "1rem", width: "min(12cqi, 3rem)", animationDelay: "-1.3s" }}/>
         <Heading kicker="Chapter Eleven" title="Your Presence" script="Is a Gift"/>
         <Rise d={140} className={`${styles.lacePanel} ${styles.formPanel}`}>
           {preview ? <p className={styles.previewNote}>Form konfirmasi kehadiran aktif pada undangan publik. Pratinjau tidak mengirim data tamu.</p> : <RsvpPanel event={event} guest={guest}/>}
@@ -254,6 +299,8 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       {/* CHAPTER 12 — THE BOOK OF WISHES */}
       <Chapter id="ev-wishes" part="everlasting-book-of-wishes" className={styles.forest}>
         <Art asset={EV.flourish3} className={`${styles.flourish} ${styles.flourishLight}`}/>
+        <Deco asset={EV.sprayOrchid} motion="sway" flip style={{ top: ".8rem", right: "-.6rem", width: "min(30cqi, 7.5rem)" }}/>
+        <Deco asset={EV.gramophone} motion="float" style={{ bottom: "2rem", left: ".6rem", width: "min(22cqi, 5.4rem)" }}/>
         <Heading kicker="Chapter Twelve" title="The Book" script="of Wishes" light/>
         <Rise d={140} className={styles.wishes}>
           {preview
@@ -265,11 +312,13 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
 
       {/* CHAPTER 13 — A TOKEN OF LOVE */}
       {hasGift && <SectionShell type="gift" part="everlasting-token-of-love" className={`${styles.chapter} ${styles.damask}`}>
+        <Deco asset={EV.giftBox} motion="float" style={{ bottom: "1.6rem", right: ".8rem", width: "min(18cqi, 4.6rem)" }}/>
+        <Deco asset={EV.boutonniere} motion="sway" style={{ bottom: "1.4rem", left: ".6rem", width: "min(18cqi, 4.4rem)" }}/>
         <Heading kicker="Chapter Thirteen" title="A Token" script="of Love"/>
         <Rise d={120} className={styles.giftStage}>
-          <Art asset={EV.candelabra} className={styles.candle}/>
+          <Art asset={EV.candelabra} className={`${styles.candle} ${styles.glow}`}/>
           <div className={styles.giftEnvelope}><Art asset={EV.envelopeIvory} className={styles.giftEnvelopeArt}/><Art asset={EV.iconGift} className={styles.giftIcon}/></div>
-          <Art asset={EV.candelabra} className={`${styles.candle} ${styles.candleRight}`}/>
+          <Art asset={EV.candelabra} className={`${styles.candle} ${styles.candleRight} ${styles.glow}`}/>
         </Rise>
         <Rise as="p" d={180} className={styles.lede}>Doa restu Anda adalah karunia terindah bagi kami. Namun jika memberi merupakan tanda kasih Anda, kami menerimanya dengan penuh syukur.</Rise>
         <Rise d={240}><button type="button" className={styles.primaryButton} aria-expanded={giftOpen} aria-controls="ev-gift-details" onClick={() => setGiftOpen((value) => !value)}><Gift size={15} aria-hidden="true"/>{giftOpen ? "Hide Gift Details" : "Show Gift Details"}</button></Rise>
@@ -291,8 +340,10 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       </SectionShell>}
 
       {/* CHAPTER 14 — FOREVER IN OUR GARDEN */}
-      <SectionShell type="finale" part="everlasting-forever-garden" className={styles.closing}>
+      <SectionShell type="finale" part="everlasting-forever-garden" className={`${styles.closing} ${styles.garlanded}`}>
         <div ref={closingBg} className={styles.closingSky} aria-hidden="true"><Art asset={EV.palace} className={styles.closingPalace}/></div>
+        <Deco asset={EV.garlandSwag} motion="swing" style={{ top: ".2rem", left: "50%", translate: "-50% 0", width: "min(42cqi, 11.5rem)", zIndex: 1 }}/>
+        <Petals count={12} className={styles.petalsFront}/>
         <div className={styles.closingCopy} data-af-part="closing">
           <Rise as="p" className={styles.kicker}>Chapter Fourteen</Rise>
           <Rise as="h2" d={100} className={styles.thankYou}>Thank You</Rise>

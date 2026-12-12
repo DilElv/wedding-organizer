@@ -41,6 +41,42 @@
       "notes": []
     },
     {
+      "name": "bg-floral-frame",
+      "file": "/auto-flex/everlasting/bg-floral-frame.webp",
+      "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/XL-Generated/background_01_01.webp",
+      "width": 362,
+      "height": 362,
+      "bytes": 38756,
+      "notes": []
+    },
+    {
+      "name": "bg-royal-damask",
+      "file": "/auto-flex/everlasting/bg-royal-damask.webp",
+      "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/XL-Generated/background_01_02.webp",
+      "width": 362,
+      "height": 362,
+      "bytes": 42790,
+      "notes": []
+    },
+    {
+      "name": "bg-leaf-parchment",
+      "file": "/auto-flex/everlasting/bg-leaf-parchment.webp",
+      "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/XL-Generated/background_03_02.webp",
+      "width": 362,
+      "height": 362,
+      "bytes": 35926,
+      "notes": []
+    },
+    {
+      "name": "bg-forest-damask",
+      "file": "/auto-flex/everlasting/bg-forest-damask.webp",
+      "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/XL-Generated/background_04_01.webp",
+      "width": 362,
+      "height": 362,
+      "bytes": 48072,
+      "notes": []
+    },
+    {
       "name": "vignette-balcony",
       "file": "/auto-flex/everlasting/vignette-balcony.webp",
       "source": "public/Wedding-Asset-Library-XL/01-Backgrounds/XL-Generated/background_03_01.webp",
@@ -234,6 +270,248 @@
       "bytes": 25726,
       "notes": [
         "removed 7 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "garland-swag",
+      "file": "/auto-flex/everlasting/garland-swag.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_02_01.png",
+      "width": 194,
+      "height": 193,
+      "bytes": 26722,
+      "notes": [
+        "removed 285 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "garland-orchid",
+      "file": "/auto-flex/everlasting/garland-orchid.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_02_04.png",
+      "width": 194,
+      "height": 193,
+      "bytes": 24142,
+      "notes": [
+        "removed 148 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "vine-rose",
+      "file": "/auto-flex/everlasting/vine-rose.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_04_01.png",
+      "width": 113,
+      "height": 193,
+      "bytes": 17390,
+      "notes": [
+        "removed 77 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "vine-blush",
+      "file": "/auto-flex/everlasting/vine-blush.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_04_03.png",
+      "width": 101,
+      "height": 193,
+      "bytes": 16626,
+      "notes": [
+        "removed 66 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "spray-corner",
+      "file": "/auto-flex/everlasting/spray-corner.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_03_03.png",
+      "width": 193,
+      "height": 188,
+      "bytes": 22442,
+      "notes": [
+        "removed 9 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "spray-orchid",
+      "file": "/auto-flex/everlasting/spray-orchid.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_07_06.png",
+      "width": 193,
+      "height": 131,
+      "bytes": 22010,
+      "notes": [
+        "removed 5 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "boutonniere",
+      "file": "/auto-flex/everlasting/boutonniere.webp",
+      "source": "public/Wedding-Asset-Library-XL/03-Flowers-Botanicals/XL-Generated/floral_05_03.png",
+      "width": 157,
+      "height": 194,
+      "bytes": 18734,
+      "notes": [
+        "removed 239 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "chandelier",
+      "file": "/auto-flex/everlasting/chandelier.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_01_02.png",
+      "width": 176,
+      "height": 194,
+      "bytes": 26860,
+      "notes": [
+        "removed 0 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "crown",
+      "file": "/auto-flex/everlasting/crown.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_07_03.png",
+      "width": 193,
+      "height": 149,
+      "bytes": 27468,
+      "notes": [
+        "removed 0 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "tiara",
+      "file": "/auto-flex/everlasting/tiara.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_07_04.png",
+      "width": 194,
+      "height": 120,
+      "bytes": 24490,
+      "notes": [
+        "removed 1 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "ring-box",
+      "file": "/auto-flex/everlasting/ring-box.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_05_02.png",
+      "width": 187,
+      "height": 194,
+      "bytes": 20616,
+      "notes": [
+        "removed 669 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "pocket-watch",
+      "file": "/auto-flex/everlasting/pocket-watch.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_03_02.png",
+      "width": 177,
+      "height": 180,
+      "bytes": 25014,
+      "notes": [
+        "removed 4 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "hourglass",
+      "file": "/auto-flex/everlasting/hourglass.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_03_03.png",
+      "width": 103,
+      "height": 182,
+      "bytes": 16094,
+      "notes": [
+        "removed 0 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "lantern",
+      "file": "/auto-flex/everlasting/lantern.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_03_04.png",
+      "width": 110,
+      "height": 194,
+      "bytes": 14188,
+      "notes": [
+        "removed 0 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "birdcage",
+      "file": "/auto-flex/everlasting/birdcage.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_01_06.png",
+      "width": 157,
+      "height": 194,
+      "bytes": 26248,
+      "notes": [
+        "removed 15 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "gramophone",
+      "file": "/auto-flex/everlasting/gramophone.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_01_05.png",
+      "width": 130,
+      "height": 194,
+      "bytes": 17738,
+      "notes": [
+        "removed 0 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "gift-box",
+      "file": "/auto-flex/everlasting/gift-box.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_06_05.png",
+      "width": 194,
+      "height": 193,
+      "bytes": 21012,
+      "notes": [
+        "removed 547 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "gazebo",
+      "file": "/auto-flex/everlasting/gazebo.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_01_04.png",
+      "width": 194,
+      "height": 194,
+      "bytes": 28624,
+      "notes": [
+        "removed 14 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "sconce",
+      "file": "/auto-flex/everlasting/sconce.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_04_03.png",
+      "width": 193,
+      "height": 193,
+      "bytes": 28374,
+      "notes": [
+        "removed 158 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "lace-fan",
+      "file": "/auto-flex/everlasting/lace-fan.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_07_06.png",
+      "width": 193,
+      "height": 167,
+      "bytes": 19608,
+      "notes": [
+        "removed 12 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "hand-mirror",
+      "file": "/auto-flex/everlasting/hand-mirror.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_07_05.png",
+      "width": 194,
+      "height": 178,
+      "bytes": 18220,
+      "notes": [
+        "removed 220 stray sprite pixels"
+      ]
+    },
+    {
+      "name": "candle-glass",
+      "file": "/auto-flex/everlasting/candle-glass.webp",
+      "source": "public/Wedding-Asset-Library-XL/09-Royal-Decorations/XL-Generated/decor_03_06.png",
+      "width": 112,
+      "height": 178,
+      "bytes": 15222,
+      "notes": [
+        "removed 0 stray sprite pixels"
       ]
     },
     {

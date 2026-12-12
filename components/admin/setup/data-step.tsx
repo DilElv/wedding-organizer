@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactN
 import { ArrowLeft, Check, Eye, Gift, Heart, ImagePlus, MapPin, MessageSquareText, Plus, Trash2, X } from "lucide-react";
 import { saveAutoFlexInvitation } from "@/app/(dashboard)/events/auto-flex-actions";
 import { autoFlexOptions } from "@/components/invitation/auto-flex/catalog";
+import { AR_RUM } from "@/components/invitation/auto-flex/engine";
 import type { InvitationEvent } from "@/components/invitation/types";
 import { parseLocalDateTime, toLocalInput } from "@/lib/datetime";
 import { GuidedInput, GuidedTextarea } from "@/components/admin/invite/character-note";
@@ -21,8 +22,8 @@ const TABS = [
 ] as const;
 type TabId = typeof TABS[number]["id"];
 
-const TEXT_FIELDS = ["groomName", "brideName", "groomParents", "brideParents", "venue", "address", "akadTime", "receptionTime", "akadVenue", "akadAddress", "receptionVenue", "receptionAddress", "mapsUrl", "liveStreamUrl", "coverNote", "closingMessage"] as const;
-const OPTION_FIELDS = ["groomNickname", "brideNickname", "groomInstagram", "brideInstagram", "giftAddress"] as const;
+const TEXT_FIELDS = ["groomName", "brideName", "groomParents", "brideParents", "venue", "address", "akadTime", "receptionTime", "akadVenue", "akadAddress", "receptionVenue", "receptionAddress", "mapsUrl", "liveStreamUrl", "coverNote", "closingMessage", "quote", "quoteSource"] as const;
+const OPTION_FIELDS = ["groomNickname", "brideNickname", "groomInstagram", "brideInstagram", "giftAddress", "greeting", "introText"] as const;
 
 function Field({ label, name, value, ideal = 60, max = 200, required = false, placeholder, multiline = false, type = "text", hint }: { label: string; name: string; value?: string | null; ideal?: number; max?: number; required?: boolean; placeholder?: string; multiline?: boolean; type?: string; hint?: string }) {
   const common = { className: "field", name, defaultValue: value ?? "", ideal, maxLength: max, required, placeholder };
@@ -202,6 +203,12 @@ export function DataStep({ eventId, event, onBack, backLabel, submitLabel, onSav
             <Card title="Pesan">
               <Field label="Pesan pembuka" name="coverNote" value={event.coverNote} ideal={180} max={600} multiline placeholder="Dengan memohon rahmat dan ridha Tuhan …" />
               <Field label="Pesan penutup" name="closingMessage" value={event.closingMessage} ideal={180} max={600} multiline placeholder="Merupakan kehormatan bagi kami …" />
+            </Card>
+            <Card title="Kata-kata & ayat" description="Ubah salam, kalimat pengantar, dan kutipan sesuai keyakinan atau gaya Anda. Kosongkan untuk memakai teks bawaan, atau isi tanda - untuk menyembunyikan salam/pengantar.">
+              <Field label="Salam pembuka" name="greeting" value={options.greeting} ideal={40} max={120} placeholder="Bismillahirrahmanirrahim" />
+              <Field label="Kalimat pengantar mempelai" name="introText" value={options.introText} ideal={160} max={400} multiline placeholder="Dengan memohon rahmat dan ridha Allah SWT, kami mempersatukan dua hati dalam ikatan suci pernikahan." />
+              <Field label="Ayat / kutipan" name="quote" value={event.quote || AR_RUM} ideal={300} max={600} multiline />
+              <Field label="Sumber kutipan" name="quoteSource" value={event.quote ? event.quoteSource : "QS. Ar-Rum: 21"} ideal={40} max={160} placeholder="QS. Ar-Rum: 21" />
             </Card>
             <Card title="Love story (opsional)" description="Ceritakan momen penting, misalnya pertama bertemu, lamaran, dan seterusnya.">
               {stories.map((story, i) => (

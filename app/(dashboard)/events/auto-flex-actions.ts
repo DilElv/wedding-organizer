@@ -50,7 +50,7 @@ export async function saveAutoFlexInvitation(form: FormData): Promise<AutoFlexSa
       venue: input.venue, address: input.address, akadVenue: input.akadVenue || null, akadAddress: input.akadAddress || null, receptionVenue: input.receptionVenue || null, receptionAddress: input.receptionAddress || null,
       mapsUrl: input.mapsUrl || null, liveStreamUrl: input.liveStreamUrl || null, musicTitle: input.musicTitle || null,
       coverNote: input.coverNote || null, closingMessage: input.closingMessage || null,
-      quote: AR_RUM, quoteSource: "QS. Ar-Rum: 21", template: input.template, design: design as unknown as Prisma.InputJsonValue,
+      quote: input.quote || AR_RUM, quoteSource: input.quote ? input.quoteSource || null : "QS. Ar-Rum: 21", template: input.template, design: design as unknown as Prisma.InputJsonValue,
       coverImage, groomPhoto, bridePhoto, galleryImages, musicUrl,
     };
     const sections = autoFlexSections().map((section, sortOrder) => ({ type: section.type, variant: section.variant, sortOrder, isVisible: true, content: section.content as Prisma.InputJsonValue, style: section.style as unknown as Prisma.InputJsonValue }));

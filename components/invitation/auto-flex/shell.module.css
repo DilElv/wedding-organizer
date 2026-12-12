@@ -10,7 +10,7 @@
 @media print{.music,.notice{display:none}}
 
 /* The Everlasting: kolom surat gading di atas beludru burgundy; desktop tetap terkomposisi seperti undangan cetak. */
-.root[data-theme=everlasting]{background:#320910 url(/auto-flex/everlasting/bg-burgundy-damask.webp) center/cover fixed}
+.root[data-theme=everlasting]{background:linear-gradient(rgb(40 4 12/.45),rgb(40 4 12/.45)),url(/auto-flex/everlasting/bg-royal-damask.webp) center/13rem auto repeat fixed,#320910}
 .root[data-theme=everlasting] .column{width:min(100%,30rem);box-shadow:0 0 0 1px #b49a6566,0 30px 90px #0009}
 .root[data-theme=everlasting] .music{right:max(.75rem,calc((100vw - 30rem)/2 + .75rem));border-color:#b49a65;background:#570d22;color:#faf6eb}
 @media (max-width:30rem){.root[data-theme=everlasting] .music{right:max(.75rem,env(safe-area-inset-right))}}

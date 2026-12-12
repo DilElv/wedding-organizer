@@ -93,3 +93,15 @@ export function RoyalGallery({ images }: { images: string[] }) {
     </dialog>
   </>;
 }
+
+/** Dekorasi tepi chapter dengan gerak ambien (ayun, melayang, berpendar). Posisi lewat style. */
+export function Deco({ asset, motion, style, flip = false }: { asset: EvAsset; motion?: "swing" | "float" | "glow" | "tilt" | "shimmer" | "sway"; style: CSSProperties; flip?: boolean }) {
+  return <Art asset={asset} className={`${styles.deco} ${motion ? styles[motion] : ""}`} style={{ ...style, ...(flip ? { scale: "-1 1" } : {}) }}/>;
+}
+
+// Posisi kelopak tetap (deterministik) agar markup server dan klien identik.
+const PETALS = [[6, 0, 9, 13], [18, 3.2, 7, 11], [31, 1.4, 10, 14], [44, 5.1, 8, 12], [57, 2.3, 9, 15], [69, 6.4, 7, 11], [81, .8, 10, 13], [92, 4.2, 8, 12], [12, 7.5, 6, 16], [63, 8.6, 9, 14], [38, 9.4, 7, 12], [86, 10.2, 8, 15]];
+/** Kelopak mawar beludru yang jatuh perlahan. Disembunyikan saat reduced-motion. */
+export function Petals({ count = 8, className = "" }: { count?: number; className?: string }) {
+  return <div className={`${styles.petals} ${className}`} aria-hidden="true">{PETALS.slice(0, count).map(([x, d, s, t], i) => <i key={i} style={{ "--x": `${x}%`, "--d": `${d}s`, "--s": `${s}px`, "--t": `${t}s`, "--dx": `${i % 2 ? -1 : 1}${18 + (i * 7) % 30}px` } as CSSProperties}/>)}</div>;
+}

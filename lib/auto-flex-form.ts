@@ -11,12 +11,12 @@ export const autoFlexFormSchema = z.object({
   eventDate: required("Tanggal acara", 40), timezone: z.enum(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),
   akadTime: text(60), receptionTime: text(60), venue: required("Tempat utama", 160), address: required("Alamat utama", 500),
   akadVenue: text(160), akadAddress: text(500), receptionVenue: text(160), receptionAddress: text(500), mapsUrl: url,
-  liveStreamUrl: url, musicTitle: text(120), coverNote: text(600), closingMessage: text(600), giftAddress: text(500),
+  liveStreamUrl: url, musicTitle: text(120), coverNote: text(600), closingMessage: text(600), giftAddress: text(500), greeting: text(120), introText: text(400), quote: text(600), quoteSource: text(160),
   accounts: z.array(z.object({ kind: z.enum(["BANK", "EWALLET"]), provider: required("Bank/e-wallet", 60), accountNumber: required("Nomor rekening", 40), holder: required("Pemilik rekening", 80) })).max(8),
   stories: z.array(z.object({ title: required("Judul cerita", 100), dateLabel: text(40), description: required("Isi cerita", 800) })).max(12),
 });
 export type AutoFlexFormData = z.infer<typeof autoFlexFormSchema>;
-export const AUTO_FLEX_TEXT_FIELDS = ["groomName", "brideName", "groomNickname", "brideNickname", "groomParents", "brideParents", "groomInstagram", "brideInstagram", "eventDate", "timezone", "akadTime", "receptionTime", "venue", "address", "akadVenue", "akadAddress", "receptionVenue", "receptionAddress", "mapsUrl", "liveStreamUrl", "musicTitle", "coverNote", "closingMessage", "giftAddress"] as const;
+export const AUTO_FLEX_TEXT_FIELDS = ["groomName", "brideName", "groomNickname", "brideNickname", "groomParents", "brideParents", "groomInstagram", "brideInstagram", "eventDate", "timezone", "akadTime", "receptionTime", "venue", "address", "akadVenue", "akadAddress", "receptionVenue", "receptionAddress", "mapsUrl", "liveStreamUrl", "musicTitle", "coverNote", "closingMessage", "giftAddress", "greeting", "introText", "quote", "quoteSource"] as const;
 
 /** Pure form parser shared by server validation and regression tests. No browser or DB dependency. */
 export function parseAutoFlexForm(form: FormData): AutoFlexFormData {
