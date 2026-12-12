@@ -45,3 +45,6 @@
 .countdownPanel{padding:7cqi 0 30cqi;min-height:118cqi}.countdownPanel .heading{font-size:10.5cqi}.countdown b{font-size:10.4cqi!important}.countdown{margin-top:5cqi!important;margin-bottom:8cqi!important}.stream,.prayer{border:2px solid #deb0b7;box-shadow:.6cqi .8cqi 2.1cqi .9cqi #976e7a55}.panel{border-color:#deb0b7}.gift{border-width:2px;gap:5cqi;padding-top:16cqi;justify-content:flex-start}.giftDetails>summary{min-height:44px}.thanks{font-size:9.5cqi}.signature{font-size:calc(10cqi * var(--signature-scale,1));white-space:nowrap;line-height:1.45;padding-inline:1cqi}.galleryHeading{padding-top:21cqi}.wishes{padding-top:24cqi}.initials{color:#995268}
 .theme{font-size:max(16px,4.3cqi)}.eventCopy p,.stream>p,.storyItem p,.storyText,.gift>p,.wishes p,.closing>p{font-size:max(16px,4.1cqi)}.entry .button{min-height:44px;font-size:max(12px,3.05cqi)}.button{font-size:max(12px,3.2cqi)}.countdown small{font-size:max(12px,3.4cqi)!important}.wishForm fieldset:disabled{opacity:1}.wishForm :disabled{color:#625154;cursor:not-allowed}.formNotice{color:#0c090c}
 .cue a{transform:none}.cue a>svg:last-child{position:static;top:auto}
+
+/* Tall phones: keep the garden art full-bleed so the body background never shows under the cover. */
+.cover:not(.coverGone),.hero{min-height:100vh;min-height:100svh}

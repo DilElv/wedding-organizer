@@ -61,7 +61,7 @@ export function BlushLayout(props: ThemeLayoutProps) {
   }, [opened, opening, heroRef]);
   const style = { '--opening-duration': `${blushOpeningSeconds(event.design.openingDuration, speed)}s` } as CSSProperties;
   return <div className={styles.theme} data-blush-version="reference-interactive-8" data-blush-opening={opening} data-artwork-status={blushAssets.status} style={style}>
-    {blushAssets.assets.some(asset => asset.status !== 'accepted') && <p className={styles.provisional}>Pratinjau · ilustrasi pengganti, belum validasi visual final</p>}
+    {process.env.NODE_ENV !== 'production' && blushAssets.assets.some(asset => asset.status !== 'accepted') && <p className={styles.provisional}>Pratinjau · ilustrasi pengganti, belum validasi visual final</p>}
     <BlushCover {...props}/>
     {opened && <>
       <BlushIntro props={props} opening={opening}/>
