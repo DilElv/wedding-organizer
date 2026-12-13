@@ -34,6 +34,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
   SUNFLOWER_GRACE: { ...AUTO_FLEX_THEMES.SUNFLOWER_GRACE, sections: autoFlexSections() },
   ISLAMIC_NABAWI: { ...AUTO_FLEX_THEMES.ISLAMIC_NABAWI, sections: autoFlexSections() },
   EVERLASTING_ROYAL_GARDEN: { ...AUTO_FLEX_THEMES.EVERLASTING_ROYAL_GARDEN, sections: autoFlexSections() },
+  ROYAL_MALAY_HERITAGE: { ...AUTO_FLEX_THEMES.ROYAL_MALAY_HERITAGE, sections: autoFlexSections() },
   ...LUXE_PRESETS,
   MINANGKABAU: {
     key: "MINANGKABAU", label: "Minangkabau Royal Heritage", mood: "Marun, emas antik, dan gading dengan gonjong Rumah Gadang serta songket yang tenang.", tags: ["Gonjong", "Songket", "Marun dan emas"],
@@ -251,7 +252,7 @@ export const PRESETS: Record<TemplateKey, Preset> = {
 export const CULTURAL_KEYS: TemplateKey[] = ["MINANGKABAU", "JAVANESE", "SUNDANESE", "BETAWI", "BALINESE", "BUGIS"];
 export const TEMPLATE_KEYS = [...AUTO_FLEX_KEYS, ...LUXE_KEYS, ...CULTURAL_KEYS, "MINANG", "BOTANICAL", "NOIR", "MINIMAL", "ROYAL", "GARDEN", "CELESTIAL", "BLOOM", "ART_DECO"] as TemplateKey[];
 export const isCulturalTemplate = (key: string): boolean => CULTURAL_KEYS.includes(key as TemplateKey);
-export const templateLabels = Object.fromEntries(TEMPLATE_KEYS.map((key) => [key, PRESETS[key].label])) as Record<TemplateKey, string>;
+export const templateLabels = Object.fromEntries(Object.values(PRESETS).map(preset => [preset.key, preset.label])) as Record<TemplateKey, string>;
 
 type SectionSeed = Omit<SectionData, "id"> & { id?: string };
 const SOURCE_SECTIONS = Object.fromEntries(Object.entries(PRESETS).map(([key, preset]) => [key, orderSections(preset.sections)])) as Record<TemplateKey, SectionSeed[]>;

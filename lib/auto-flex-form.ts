@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { AUTO_FLEX_KEYS } from "@/components/invitation/auto-flex/catalog";
+import { SUPPORTED_AUTO_FLEX_KEYS } from "@/components/invitation/auto-flex/catalog";
 
 const text = (max: number) => z.string().trim().max(max, `Maksimal ${max} karakter.`);
 const required = (label: string, max: number) => text(max).min(1, `${label} wajib diisi.`);
 const url = text(2000).refine(value => !value || /^https?:\/\//i.test(value), "Tautan harus diawali http:// atau https://.");
 export const autoFlexFormSchema = z.object({
-  template: z.enum(AUTO_FLEX_KEYS), photoMode: z.enum(["with", "without"]),
+  template: z.enum(SUPPORTED_AUTO_FLEX_KEYS), photoMode: z.enum(["with", "without"]),
   groomName: required("Nama lengkap mempelai pria", 100), brideName: required("Nama lengkap mempelai wanita", 100),
   groomNickname: text(80), brideNickname: text(80), groomParents: text(200), brideParents: text(200), groomInstagram: url, brideInstagram: url,
   eventDate: required("Tanggal acara", 40), timezone: z.enum(["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"]),

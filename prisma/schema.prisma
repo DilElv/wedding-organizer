@@ -60,6 +60,7 @@ enum InvitationTemplate {
   SAGE_BOTANICAL_ARCH
   MIDNIGHT_GOLD_DECO
   EVERLASTING_ROYAL_GARDEN
+  ROYAL_MALAY_HERITAGE
 }
 model User {
   id String @id @default(cuid())

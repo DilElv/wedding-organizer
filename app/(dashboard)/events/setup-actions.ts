@@ -7,7 +7,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { canAccessEvent, requireSession } from "@/lib/access";
 import { saveMedia } from "@/lib/media";
-import { AUTO_FLEX_KEYS } from "@/components/invitation/auto-flex/catalog";
+import { autoFlexChoices } from "@/components/invitation/auto-flex/catalog";
 import { AUTO_FLEX_THEMES } from "@/components/invitation/auto-flex/themes";
 import { AR_RUM, autoFlexSections } from "@/components/invitation/auto-flex/engine";
 import { resolveDesign } from "@/components/invitation/resolve";
@@ -63,10 +63,10 @@ export async function saveSetupDesign(form: FormData): Promise<SetupResult> {
   try {
     const eventId = String(form.get("eventId") || "");
     await guard(eventId);
-    const template = z.enum(AUTO_FLEX_KEYS).parse(form.get("template"));
     let raw: unknown;
     try { raw = JSON.parse(String(form.get("design") || "{}")); } catch { throw new Error("Data desain tidak valid."); }
     const existing = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { template: true, setupStep: true, musicUrl: true, slug: true } });
+    const template = z.enum(autoFlexChoices(existing.template)).parse(form.get("template"));
     const design = resolveDesign(template, raw);
     const music = form.get("musicFile");
     const musicUrl = music instanceof File && music.size > 0

@@ -14,3 +14,12 @@
 .root[data-theme=everlasting] .column{width:min(100%,30rem);box-shadow:0 0 0 1px #b49a6566,0 30px 90px #0009}
 .root[data-theme=everlasting] .music{right:max(.75rem,calc((100vw - 30rem)/2 + .75rem));border-color:#b49a65;background:#570d22;color:#faf6eb}
 @media (max-width:30rem){.root[data-theme=everlasting] .music{right:max(.75rem,env(safe-area-inset-right))}}
+
+/* Royal Malay Heritage fills a single cinematic viewport rather than a document column. */
+.root[data-theme=royal-malay-heritage]{--film:min(100%,clamp(24rem,61dvh,38rem));position:relative;min-height:0;height:100svh;height:100dvh;background:radial-gradient(ellipse at 50% 24%,#583625,transparent 72%),repeating-linear-gradient(45deg,#fff1c706 0 1px,transparent 1px 17px),repeating-linear-gradient(-45deg,#fff1c706 0 1px,transparent 1px 17px),#210e12}
+.root[data-theme=royal-malay-heritage] .column{width:var(--film);height:100%;box-shadow:0 0 0 1px #d8bc8180,0 0 80px #080402ab}
+.root[data-theme=royal-malay-heritage] .column[data-local-fonts]{--inv-script:var(--font-script),cursive;--inv-display:var(--font-display),Georgia,serif;--inv-body:var(--font-body),sans-serif}
+:global([data-invitation-scroll])>.root[data-theme=royal-malay-heritage]{height:100%}
+:global(dialog[data-invitation-scroll]) .root[data-theme=royal-malay-heritage]{height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.root[data-theme=royal-malay-heritage] .music{position:absolute;right:calc((100% - var(--film))/2 + .85rem);top:max(.85rem,env(safe-area-inset-top));bottom:auto;width:44px;height:44px;border-color:#dbc599aa;background:#261811c7;color:#fff6e7}
+.root[data-theme=royal-malay-heritage] .notice{position:absolute;top:4rem;bottom:auto;right:calc((100% - var(--film))/2 + 1rem);pointer-events:none}

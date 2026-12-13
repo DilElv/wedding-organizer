@@ -8,9 +8,9 @@ import { tk } from "./tokens";
 
 type Result = { token: string; qr: string };
 
-export function RsvpPanel({ event, guest }: { event: InvitationEvent; guest?: InvitationGuest | null }) {
+export function RsvpPanel({ event, guest, guestName, inlineResult = false }: { event: InvitationEvent; guest?: InvitationGuest | null; guestName?: string; inlineResult?: boolean }) {
   const theme = tk;
-  const [name, setName] = useState(guest?.name || "");
+  const [name, setName] = useState(guest?.name || guestName || "");
   const [phone, setPhone] = useState(guest?.phone || "");
   const [pax, setPax] = useState(guest?.pax || 1);
   const [status, setStatus] = useState<"ATTENDING" | "DECLINED">("ATTENDING");
@@ -58,7 +58,7 @@ export function RsvpPanel({ event, guest }: { event: InvitationEvent; guest?: In
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Konfirmasi gagal disimpan.");
-      if (guest) {
+      if (guest && !inlineResult) {
         window.location.reload();
         return;
       }

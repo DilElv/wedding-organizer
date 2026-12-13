@@ -1,0 +1,93 @@
+{
+  "assets": [
+    {
+      "id": "gate-left",
+      "file": "gate-left.png",
+      "width": 293,
+      "height": 341,
+      "alpha": true,
+      "sha256": "256eb698f16399969c78f15789aab94311b68ac2e017e455c08e0362b0414609"
+    },
+    {
+      "id": "gate-right",
+      "file": "gate-right.png",
+      "width": 290,
+      "height": 339,
+      "alpha": true,
+      "sha256": "e9961532a308c4fcb80b645b8f04ec6b4d8db5cf42285356ddb0936df4491644"
+    },
+    {
+      "id": "malay-house",
+      "file": "malay-house.png",
+      "width": 557,
+      "height": 348,
+      "alpha": true,
+      "sha256": "4c0c79ebe0f49915dd54c067b2f1dad9d089b2e9fcc51c22747867a97ea94677"
+    },
+    {
+      "id": "shade-tree",
+      "file": "shade-tree.png",
+      "width": 536,
+      "height": 329,
+      "alpha": true,
+      "sha256": "0d2edd348157279d82fb076fd52b799fcf76643f81a049086ef594848853c7dc"
+    },
+    {
+      "id": "coconut-palms",
+      "file": "coconut-palms.png",
+      "width": 335,
+      "height": 321,
+      "alpha": true,
+      "sha256": "52240cb7521d9709f86b2447fb6ea2aee8e4886858ed0830487cd05eef238d08"
+    },
+    {
+      "id": "rose-bed",
+      "file": "rose-bed.png",
+      "width": 549,
+      "height": 235,
+      "alpha": true,
+      "sha256": "4e007ed62aeb515afbd0a0b346e2503d473c11c0e4512a98168b1c71299268ca"
+    },
+    {
+      "id": "welcome-drape",
+      "file": "welcome-drape.png",
+      "width": 449,
+      "height": 310,
+      "alpha": true,
+      "sha256": "ae3b1bc0ec7b550ae131fbe0534eaba12e60cc57c45196e157f6872ccde0d35a"
+    },
+    {
+      "id": "banquet-table",
+      "file": "banquet-table.png",
+      "width": 520,
+      "height": 311,
+      "alpha": true,
+      "sha256": "0d8434f67a5fa2968029348cf2769c3a74020aaa86c01128b69f69eb91ccca5e"
+    },
+    {
+      "id": "wooden-staircase",
+      "file": "wooden-staircase.png",
+      "width": 521,
+      "height": 321,
+      "alpha": true,
+      "sha256": "073cdec76cdefbde1a20402dae810ce49aa19dda1ccf34c310e9c65999102181"
+    },
+    {
+      "id": "sky",
+      "file": "sky.webp",
+      "width": 780,
+      "height": 1400,
+      "alpha": false,
+      "sha256": "6fdc8b951151d6bca03abfb621ec45c3458781be8b36d0b6794d4bd6f08a2b3d"
+    },
+    {
+      "id": "grass",
+      "file": "grass.webp",
+      "width": 1000,
+      "height": 500,
+      "alpha": false,
+      "sha256": "86924c8fa0ccec0bad75750142f5a8e2ed0e2978b260e02712891b068a8df298"
+    }
+  ],
+  "status": "reconstructed, not original source; no pixel parity verified"
+}

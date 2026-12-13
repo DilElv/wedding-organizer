@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AUTO_FLEX_KEYS, autoFlexOptions } from "../components/invitation/auto-flex/catalog";
+import { AUTO_FLEX_KEYS, SUPPORTED_AUTO_FLEX_KEYS, autoFlexChoices, autoFlexOptions } from "../components/invitation/auto-flex/catalog";
+import { createHash } from "node:crypto";
 import { AUTO_FLEX_FLOW, autoFlexModel, countdownParts } from "../components/invitation/auto-flex/engine";
 import { PRESETS, standardSectionsFor } from "../components/invitation/presets";
 import { resolveDesign, resolveSections, sanitizeSections, switchTemplate } from "../components/invitation/resolve";
@@ -10,8 +11,9 @@ import { autoFlexCanvas } from "../lib/canvas/auto-flex";
 import { layoutPage, isContent, CONTENT_GAP } from "../lib/canvas/layout";
 import { auditEvent } from "./fixtures/invitation";
 
-assert.equal(AUTO_FLEX_KEYS.length, 5, "Four phase-one themes plus The Everlasting are advertised as ready");
-for (const key of AUTO_FLEX_KEYS) {
+assert.deepEqual([...AUTO_FLEX_KEYS], ["BLUSH_BLOSSOM", "EVERLASTING_ROYAL_GARDEN", "ROYAL_MALAY_HERITAGE"], "Only active Auto-Flex templates are advertised");
+for (const key of SUPPORTED_AUTO_FLEX_KEYS) {
+  assert.ok(autoFlexChoices(key).includes(key), "An existing project can keep its original theme");
   const event = auditEvent(key, true);
   event.design = { ...event.design, autoFlex: { ...autoFlexOptions(), photoMode: "without", groomNickname: "Muhammad Daffa Pratama", brideNickname: "Luffia Annisa Rahmawati", giftAddress: "Jalan Contoh No. 8" } };
   const before = JSON.stringify(event);
@@ -59,7 +61,7 @@ assert.equal(parseAutoFlexForm(form).groomName, "Muhammad Daffa Pratama");
 form.set("accounts", JSON.stringify([{ kind: "BANK", provider: "BCA", accountNumber: "", holder: "Daffa" }]));
 assert.throws(() => parseAutoFlexForm(form));
 form.set("accounts", "[]"); form.set("liveStreamUrl", "javascript:alert(1)"); assert.throws(() => parseAutoFlexForm(form));
-console.log("PASS: form validation, incomplete accounts, safe links, expired countdown, four reference themes.");
+console.log("PASS: form validation, incomplete accounts, safe links, expired countdown, active themes.");
 
 const v2Themes = [
   { key: "EVERLASTING_ROYAL_GARDEN", folder: "everlasting", layout: "everlasting-v1", parts: ["everlasting-royal-letter", "everlasting-velvet-hero", "everlasting-storybook", "everlasting-two-souls", "everlasting-save-our-date", "everlasting-palace-ceremony", "everlasting-venue-journey", "everlasting-love-story", "everlasting-royal-memories", "everlasting-letter", "everlasting-rsvp", "everlasting-book-of-wishes", "everlasting-token-of-love", "everlasting-forever-garden"] },
@@ -97,7 +99,22 @@ assert.ok(blushCss.includes('color:#0c090c!important'), 'Reference rose fills re
 assert.ok(blushOpening.includes('Lewati animasi'), "The compressed opening remains skippable");
 assert.ok(blushLayout.includes("function BlushIntro("), "Blush parallax mounts with its intro");
 assert.ok(blushLayout.includes("focus({ preventScroll: true })"), "Blush opening transfers keyboard focus without a second scroll");
-console.log("PASS: Blush, Romantic, Sunflower and Nabawi v2 compositions, semantic parts, Maps placement, persisted motion settings.");
+form.set("template", "ROYAL_MALAY_HERITAGE");
+form.set("liveStreamUrl", "");
+form.set("groomInstagram", "https://example.org/groom");
+form.set("giftAddress", "Jalan Cendana 8");
+const malay = parseAutoFlexForm(form);
+const options = resolveDesign(malay.template, {autoFlex: autoFlexOptions(malay)}).autoFlex;
+assert.equal(options?.groomInstagram, "https://example.org/groom");
+assert.equal(options?.giftAddress, "Jalan Cendana 8");
+const folder = "public/auto-flex/royal-malay-heritage/";
+const manifest = JSON.parse(readFileSync(folder + "asset-manifest.json", "utf8"));
+assert.equal(manifest.assets.length, 11);
+for (const asset of manifest.assets) {
+  const digest = createHash("sha256").update(readFileSync(folder + asset.file)).digest("hex");
+  assert.equal(digest, asset.sha256, asset.id);
+}
+console.log("PASS: Royal Malay Heritage editor data and integrity of all 11 delivery assets.");
 
 const thumbnail = readFileSync("components/invitation/auto-flex/themes/blush/thumbnail.tsx", "utf8");
 assert.ok(thumbnail.includes('data-blush-thumbnail="reference-preview-8"'), "Thumbnail identifies the active reference preview artwork");

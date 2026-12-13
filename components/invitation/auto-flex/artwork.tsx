@@ -41,6 +41,16 @@ function Swans() {
 export function ThemeScene({ scene, className = "", compact = false }: { scene: AutoFlexTheme["scene"]; className?: string; compact?: boolean }) {
   // The Everlasting memakai komposisi aset terkurasi (lihat scripts/process-everlasting-assets.mjs).
   const id = `af-${useId().replace(/[^a-z0-9]/gi, "")}`;
+  if (scene === "royal-malay") return <svg viewBox="0 0 600 450" width="100%" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <image href="/auto-flex/royal-malay-heritage/sky.webp" width="600" height="450" preserveAspectRatio="xMidYMid slice"/>
+    <image href="/auto-flex/royal-malay-heritage/coconut-palms.png" x="90" y="-30" width="408" height="390"/>
+    <image href="/auto-flex/royal-malay-heritage/shade-tree.png" x="-185" y="62" width="490" height="307"/>
+    <image href="/auto-flex/royal-malay-heritage/grass.webp" y="325" width="600" height="125" preserveAspectRatio="xMidYMid slice"/>
+    <image href="/auto-flex/royal-malay-heritage/malay-house.png" x="155" y="68" width="492" height="310"/>
+    <image href="/auto-flex/royal-malay-heritage/welcome-drape.png" x="2" y="201" width="185" height="145"/>
+    <image href="/auto-flex/royal-malay-heritage/rose-bed.png" x="-62" y="287" width="402" height="174"/>
+    <image href="/auto-flex/royal-malay-heritage/rose-bed.png" x="441" y="311" width="327" height="142"/>
+  </svg>;
   if (scene === "everlasting") return <img src="/auto-flex/everlasting/thumbnail.webp" alt="" aria-hidden="true" width={800} height={600} loading="lazy" decoding="async" className={`${className} object-cover`}/>;
   const pink = scene === "blush", sunflower = scene === "sunflower", nabawi = scene === "nabawi";
   if (pink) return <BlushThemeThumb className={className}/>;

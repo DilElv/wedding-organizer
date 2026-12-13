@@ -11,6 +11,7 @@ import { RomanticLayout } from "./themes/romantic/layout";
 import { SunflowerLayout } from "./themes/sunflower/layout";
 import { NabawiLayout } from "./themes/nabawi/layout";
 import { EverlastingLayout } from "./themes/everlasting/layout";
+import { RoyalMalayLayout } from "./themes/royal-malay-heritage/layout";
 import { MotionContext } from "./kit/motion";
 import { AUTO_FLEX_THEMES } from "./themes";
 
@@ -27,6 +28,7 @@ const MIGRATED: Partial<Record<string, MigratedTheme>> = {
   SUNFLOWER_GRACE: { Layout: SunflowerLayout, layout: "sunflower-v2", theme: "sunflower" },
   ISLAMIC_NABAWI: { Layout: NabawiLayout, layout: "nabawi-v2", theme: "nabawi" },
   EVERLASTING_ROYAL_GARDEN: { Layout: EverlastingLayout, layout: "everlasting-v1", theme: "everlasting" },
+  ROYAL_MALAY_HERITAGE: { Layout: RoyalMalayLayout, layout: "royal-malay-heritage-v1", theme: "royal-malay-heritage" },
 };
 
 export function AutoFlexInvitation(props: AutoFlexInvitationProps) {
@@ -37,6 +39,7 @@ export function AutoFlexInvitation(props: AutoFlexInvitationProps) {
 
 function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen = false }: AutoFlexInvitationProps) {
   const { Layout, layout, theme } = MIGRATED[event.template]!;
+  const cinematic = event.template === "ROYAL_MALAY_HERITAGE";
   const model = autoFlexModel(event);
   const [opened, setOpened] = useState(initiallyOpen);
   const [opening, setOpening] = useState(false);
@@ -94,18 +97,20 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
   const speed = Math.max(.5, Math.min(2, event.design.motionSpeed || 1));
   const onOpen = () => {
     if (opening) {
-      if (event.template === "BLUSH_BLOSSOM") {
+      if (event.template === "BLUSH_BLOSSOM" || cinematic) {
         if (timer.current) clearTimeout(timer.current);
         setOpened(true); setOpening(false);
       }
       return;
     }
-    if (opened) { heroRef.current?.scrollIntoView({ behavior: motionEnabled ? "smooth" : "instant" }); return; }
-    play(); scrollOnOpen.current = true;
+    if (opened && !cinematic) { heroRef.current?.scrollIntoView({ behavior: motionEnabled ? "smooth" : "instant" }); return; }
+    if (!opened) play();
+    scrollOnOpen.current = !cinematic;
     const seconds = event.template === "BLUSH_BLOSSOM" ? blushOpeningSeconds(event.design.openingDuration, speed) : Math.max(0, event.design.openingDuration ?? 1.4) / speed;
     const duration = motionEnabled && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? seconds * 1000 : 0;
     if (!duration) { setOpened(true); return; }
     openingRemaining.current = duration;
+    if (cinematic) setOpened(false);
     if (event.template === "BLUSH_BLOSSOM") setOpened(true);
     setOpening(true);
   };
@@ -114,12 +119,14 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
   // unused remote stylesheet suspend React's opening hydration during offline QA.
   // Blush memuat font lokal; Google Fonts hanya dimuat bila admin mengganti font bawaannya.
   const blushDefault = event.template === "BLUSH_BLOSSOM" && (Object.keys(BLUSH_FONTS) as (keyof typeof BLUSH_FONTS)[]).every((kind) => event.design.fonts[kind] === BLUSH_FONTS[kind]);
-  const fonts = blushDefault ? null : googleFontsHref(event.design.fonts);
+  // Royal Malay's default fonts are already loaded by the root layout.
+  const localFonts = cinematic && (Object.keys(BLUSH_FONTS) as (keyof typeof BLUSH_FONTS)[]).every(kind => event.design.fonts[kind] === AUTO_FLEX_THEMES.ROYAL_MALAY_HERITAGE.design.fonts[kind]);
+  const fonts = blushDefault || localFonts ? null : googleFontsHref(event.design.fonts);
   const intensity = { subtle: .65, normal: 1, dynamic: 1.25 }[event.design.motionIntensity] ?? 1;
   return <MotionContext value={{ enabled: motionEnabled, parallax: motionEnabled && event.design.effects.parallax, particles: motionEnabled && event.design.effects.particles, intensity, speed }}><div className={styles.root} data-autoflex="1" data-layout={layout} data-theme={theme} data-photo-mode={model.options.photoMode} data-motion={motionEnabled ? "on" : "off"} data-tab-hidden={hidden} style={{ ...designVars(event.design), "--af-duration": `${(event.design.openingDuration ?? 1.4) / speed}s` } as CSSProperties}>
     {fonts && <link rel="stylesheet" href={fonts} precedence="default"/>}
     {event.musicUrl && <audio ref={audio} src={event.musicUrl} loop preload="none" onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setAudioError("File musik tidak dapat dimuat."); }}/>}
-    <div className={styles.column}><Layout event={event} guest={guest} guestName={guestName} preview={preview} model={model} recipient={guest?.name || guestName || "Tamu Undangan"} date={date} opened={opened} opening={opening} onOpen={onOpen} heroRef={heroRef}/></div>
+    <div className={styles.column} data-local-fonts={localFonts || undefined}><Layout event={event} guest={guest} guestName={guestName} preview={preview} model={model} recipient={guest?.name || guestName || "Tamu Undangan"} date={date} opened={opened} opening={opening} onOpen={onOpen} heroRef={heroRef}/></div>
     {event.musicUrl && <button type="button" className={styles.music} data-playing={playing} aria-label={playing ? "Jeda musik" : "Putar musik"} aria-pressed={playing} title={event.musicTitle || "Musik latar"} onClick={() => { if (playing) { audio.current?.pause(); setPlaying(false); } else play(); }}>{playing ? <Pause size={19}/> : <Music2 size={19}/>}</button>}
     {audioError && <div className={styles.notice}><p role="status">{audioError}</p></div>}
   </div></MotionContext>;

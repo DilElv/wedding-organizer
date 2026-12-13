@@ -22,6 +22,15 @@ export default async function InvitationAudit({ searchParams }: { searchParams: 
   if (!legacy && !doc) notFound();
   const event = auditEvent(legacy ? key as TemplateKey : "BOTANICAL", params.stress === "1");
   if (isAutoFlexKey(key)) event.design = { ...event.design, autoFlex: { ...autoFlexOptions(), photoMode: params.photos === "without" ? "without" : "with", giftAddress: "Nama penerima · Jalan Cendana No. 8, Tangerang Selatan" } };
+  if (key === "ROYAL_MALAY_HERITAGE" && event.design.autoFlex) {
+    event.design.autoFlex.groomInstagram = "https://example.org/groom";
+    event.design.autoFlex.brideInstagram = "https://example.org/bride";
+    event.eventDate = "2028-12-16T01:00:00.000Z";
+    if (params.stress !== "1") {
+      event.design.autoFlex.groomNickname = "Daffa";
+      event.design.autoFlex.brideNickname = "Luffia";
+    }
+  }
   if (params.form === "1") return <div className="mx-auto max-w-7xl p-5"><AutoFlexForm/></div>;
   const width = Math.max(280, Math.min(1440, Number(params.width) || 390));
   if (doc && params.opening !== "1") doc.opening = undefined;
