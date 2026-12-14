@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  ArrowDown, ArrowUp, Check, DoorOpen, LayoutTemplate, ClipboardList, Play, CopyPlus, Eye, Flower2, Image as ImageIcon, LayoutGrid, Loader2, Palette, Plus, Redo2, Rocket, Shapes, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
+  ArrowDown, ArrowUp, Check, ClipboardList, Play, CopyPlus, Eye, Flower2, Image as ImageIcon, LayoutGrid, Loader2, Palette, Plus, Redo2, Rocket, Shapes, Trash2, Type, Undo2, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ASSET_MAP } from "../assets";
@@ -19,9 +19,7 @@ import { sanitizeDoc } from "@/lib/canvas/schema";
 import type { InvitationEvent } from "@/components/invitation/types";
 import { useHistory } from "./use-history";
 import { Stage, type DropPayload, type Preview } from "./stage";
-import { AssetsPanel, BackgroundPanel, OpeningPanel, PhotosPanel, TextPanel, ThemePanel, WidgetsPanel } from "./panels";
-import { OpeningScreen } from "../opening";
-import { DesignsPanel } from "./designs";
+import { AssetsPanel, BackgroundPanel, PhotosPanel, TextPanel, ThemePanel, WidgetsPanel } from "./panels";
 import { Inspector } from "./inspector";
 import { TEXT_PRESETS } from "./presets";
 import { EventDataEditor, type EventData } from "@/components/admin/invite/event-data";
@@ -31,12 +29,10 @@ import { appendElements, reorderLayers } from "@/lib/canvas/layers";
 import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
 import { AUTO_FLEX_THEMES } from "@/components/invitation/auto-flex/themes";
 
-type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "pembuka" | "data" | "desain";
+type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "data";
 const TABS: { id: Tab; label: string; icon: typeof Flower2 }[] = [
   { id: "elemen", label: "Elemen", icon: Flower2 }, { id: "teks", label: "Teks", icon: Type }, { id: "foto", label: "Foto", icon: ImageIcon },
   { id: "latar", label: "Latar", icon: Palette }, { id: "widget", label: "Widget", icon: LayoutGrid }, { id: "tema", label: "Tema", icon: Shapes },
-  { id: "desain", label: "Desain", icon: LayoutTemplate },
-  { id: "pembuka", label: "Pembuka", icon: DoorOpen },
   { id: "data", label: "Data", icon: ClipboardList },
 ];
 
@@ -79,11 +75,14 @@ function buildEl(payload: DropPayload, x: number, y: number, theme: Theme): El |
 
 export function StudioEditor({ eventId, slug, initial, published, event: initialEvent, photos: initialPhotos, data }: Props) {
   const [event, setEvent] = useState(initialEvent);
+  // Stabil: EventDataEditor memakai keduanya sebagai dependensi efek (fungsi baru tiap render = loop).
+  const patchEvent = useCallback((patch: Record<string, unknown>) => setEvent((e) => ({ ...e, ...(patch as Partial<InvitationEvent>) })), []);
+  const dataStatus = useCallback((state: string, message?: string) => { if (state === "error" && message) toast.error(message); }, []);
   const startDoc = useMemo(() => { const value = initial ?? starterDoc(); return { ...value, pages: value.pageOrder === "manual" ? value.pages : orderPages(value.pages) }; }, [initial]);
   const { doc, set, live, commit, undo, redo, canUndo, canRedo } = useHistory<Doc>(startDoc);
   const [pageId, setPageId] = useState(startDoc.pages[0]?.id ?? "");
   const [sel, setSel] = useState<string[]>([]);
-  const [tab, setTab] = useState<Tab>(initial ? "elemen" : "desain");
+  const [tab, setTab] = useState<Tab>("elemen");
   const [sheet, setSheet] = useState(false);
   const [editingText, setEditingText] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview>(null);
@@ -92,7 +91,6 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   const [isLive, setIsLive] = useState(published);
   const [zoom, setZoom] = useState(1);
   const [fit, setFit] = useState(1);
-  const [tryOpening, setTryOpening] = useState(0);
   const [playing, setPlaying] = useState<{ pageId: string; n: number } | null>(null);
   // Perubahan desain menghentikan pratinjau supaya elemen baru tidak tersembunyi menunggu animasi.
   const lastDoc = useRef<Doc | null>(null);
@@ -283,18 +281,6 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     toast.success("Foto dimasukkan ke bingkai.");
   };
   const photoChoices = [...eventPhotos, ...photos.map((src) => ({ src, label: "Unggahan desain" }))];
-  const applyDesign = (raw: unknown, name: string) => {
-    if (!window.confirm(`Ganti desain sekarang dengan "${name}"? Bisa dibatalkan dengan Undo (Ctrl+Z).`)) return;
-    const next = sanitizeDoc(JSON.parse(JSON.stringify(raw)));
-    if (next.pageOrder !== "manual") next.pages = orderPages(next.pages);
-    set(next); setPageId(next.pages[0].id); setSel([]);
-    toast.success(`Desain "${name}" dipakai. Ubah teks, warna, dan foto sesuai acara.`);
-  };
-  const resetStarter = () => {
-    if (!window.confirm("Ganti seluruh desain dengan desain awal? Bisa dibatalkan dengan Undo.")) return;
-    const s = starterDoc(doc.theme);
-    set(s); setPageId(s.pages[0].id); setSel([]);
-  };
 
   const fonts = studioFontsHref(doc);
   const panel = (
@@ -305,13 +291,10 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
       {tab === "latar" && page && <BackgroundPanel current={page.bg} photos={[...eventPhotos.map((p) => p.src), ...photos]} onPick={setBg} onPreview={(bg) => setPreview(bg ? { pageId: page.id, bg } : null)} />}
       {tab === "widget" && <WidgetsPanel onAdd={(p) => add(p)} onPreview={previewFor} />}
       {tab === "tema" && <ThemePanel doc={doc} onTheme={setTheme} />}
-      {tab === "desain" && <DesignsPanel doc={doc} vars={vars} ctx={ctx} onApply={applyDesign} />}
-      {tab === "pembuka" && <OpeningPanel opening={doc.opening} onChange={(o) => set((d) => ({ ...d, opening: o }))} onTry={() => setTryOpening((n) => n + 1)} />}
       {/* Tetap terpasang agar isian yang sedang diketik tidak hilang saat pindah tab. */}
       <div hidden={tab !== "data"}>
         <EventDataEditor doc={doc} eventId={eventId} initial={data.initial} envelopes={data.envelopes} story={data.story}
-          onPatch={(patch) => setEvent((e) => ({ ...e, ...(patch as Partial<InvitationEvent>) }))}
-          onStatus={(state, message) => { if (state === "error" && message) toast.error(message); }} />
+          onPatch={patchEvent} onStatus={dataStatus} />
       </div>
     </>
   );
@@ -319,9 +302,6 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-100 text-slate-800" style={themeVars(doc.theme) as CSSProperties} data-lenis-prevent>
       {fonts && <link rel="stylesheet" href={fonts} />}
-      {tryOpening > 0 && doc.opening && doc.opening.preset !== "none" && (
-        <OpeningScreen key={tryOpening} opening={doc.opening} vars={vars} titleFont={doc.theme.script} cover={event.coverImage} onDone={() => setTryOpening(0)} />
-      )}
 
       {/* Bilah atas */}
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3">
@@ -382,7 +362,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
             <button type="button" aria-label="Perkecil" onClick={() => setZoom((z) => Math.max(0.5, z - 0.1))} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-slate-100"><ZoomOut size={16} /></button>
             <span className="w-10 text-center text-xs tabular-nums text-slate-500">{Math.round(zoom * 100)}%</span>
             <button type="button" aria-label="Perbesar" onClick={() => setZoom((z) => Math.min(2, z + 0.1))} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-slate-100"><ZoomIn size={16} /></button>
-            <button type="button" onClick={resetStarter} className="h-8 rounded-lg px-2 text-xs text-slate-500 hover:bg-slate-100">Desain awal</button>
+
           </div>
         </main>
 

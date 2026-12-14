@@ -7,6 +7,15 @@ import { blushGardenCanvas } from "./blush-garden";
 import { everlastingCanvas } from "./everlasting";
 
 /**
+ * Template yang di Studio disalin persis dari tampilan aslinya (components/studio/snapshot.tsx).
+ * Template berbasis adegan/panggung pembuka (Blush, Royal Malay) masih memakai susunan buatan tangan di bawah.
+ */
+const EXACT_COPY = new Set(["EVERLASTING_ROYAL_GARDEN", "ISLAMIC_NABAWI", "SUNFLOWER_GRACE"]);
+export const exactCopy = (template: string) => EXACT_COPY.has(template);
+/** Penanda `source` dokumen Studio untuk template ini; draf dengan penanda lain dibuat ulang. */
+export const canvasSource = (template: string) => (EXACT_COPY.has(template) ? `${template}__V2` : template);
+
+/**
  * Explicit advanced-editor fork. The public Auto-Flex document is untouched until Publish.
  * Dokumen ditandai `source` = template asal, supaya Studio tahu kapan harus membuat ulang dari template terpilih.
  */

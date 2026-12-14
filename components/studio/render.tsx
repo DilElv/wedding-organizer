@@ -49,7 +49,7 @@ export function textStyle(el: TextEl): CSSProperties {
   const p = el.props;
   return {
     fontFamily: fontFamily(p.font), fontSize: u(p.size), color: p.color, fontWeight: p.weight, textAlign: p.align,
-    lineHeight: Math.max(p.lineHeight, p.font === "script" ? 1.25 : 1.35), letterSpacing: `${p.letterSpacing / 100}em`,
+    lineHeight: p.exact ? p.lineHeight : Math.max(p.lineHeight, p.font === "script" ? 1.25 : 1.35), letterSpacing: `${p.letterSpacing / 100}em`,
     fontStyle: p.italic ? "italic" : "normal", textTransform: p.upper ? "uppercase" : "none",
   };
 }
@@ -69,6 +69,7 @@ const HEART = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://
 
 function maskStyle(el: ImageEl): CSSProperties {
   const p = el.props;
+  if (p.maskSrc) { const url = `url("${p.maskSrc}")`; return { WebkitMaskImage: url, maskImage: url, WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" }; }
   switch (p.mask) {
     case "rounded": return { borderRadius: u(p.radius || 18) };
     case "circle": return { borderRadius: "9999px" };

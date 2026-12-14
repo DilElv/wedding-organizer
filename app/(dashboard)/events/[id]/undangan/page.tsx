@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
+import { autoFlexCanvas, canvasSource, exactCopy } from "@/lib/canvas/auto-flex";
 import { prisma } from "@/lib/prisma";
 import { canAccessEvent, requireSession } from "@/lib/access";
 import { invitationInclude, toInvitationEvent } from "@/lib/invitation";
 import { sanitizeDoc } from "@/lib/canvas/schema";
-import { StudioEditor } from "@/components/studio/editor/editor";
+import { StudioEntry } from "@/components/studio/editor/entry";
 import { toLocalInput } from "@/lib/datetime";
 import { InvitationSetup } from "@/components/admin/setup/invitation-setup";
 import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
-import { autoFlexCanvas } from "@/lib/canvas/auto-flex";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +28,15 @@ export default async function InvitationTab({ params, searchParams }: { params: 
   const saved = event.canvasDraft ?? event.canvas;
   const savedDoc = saved ? sanitizeDoc(saved) : null;
   const autoFlex = isAutoFlexKey(event.template);
-  const stale = autoFlex && savedDoc?.source !== undefined && savedDoc.source !== event.template;
-  const initialDoc = savedDoc && !stale && query.fresh !== "1" ? savedDoc : autoFlex ? autoFlexCanvas(invitation) : savedDoc;
+  const stale = autoFlex && savedDoc?.source !== undefined && savedDoc.source !== canvasSource(event.template);
+  const rebuild = autoFlex && (!savedDoc || stale || query.fresh === "1");
+  // Template yang didukung disalin persis di browser (StudioEntry); sisanya disusun di server seperti sebelumnya.
+  const snapshot = rebuild && exactCopy(event.template);
+  const initialDoc = snapshot ? null : rebuild ? autoFlexCanvas(invitation) : savedDoc;
   const photos = [...event.studioPhotos].reverse();
   return (
-    <StudioEditor
+    <StudioEntry
+      snapshot={snapshot}
       eventId={event.id}
       slug={event.slug}
       initial={initialDoc}

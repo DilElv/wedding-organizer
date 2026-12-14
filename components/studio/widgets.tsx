@@ -77,7 +77,7 @@ function EventDetails({ ctx }: { ctx: WidgetCtx }) {
   );
 }
 
-function MapWidget({ ctx }: { ctx: WidgetCtx }) {
+function MapWidget({ ctx, bare }: { ctx: WidgetCtx; bare?: boolean }) {
   const e = ctx.event;
   const embed = mapsEmbedUrl({ link: e.mapsUrl, address: e.address });
   const open = mapsOpenUrl({ link: e.mapsUrl, address: e.address });
@@ -86,7 +86,7 @@ function MapWidget({ ctx }: { ctx: WidgetCtx }) {
       {embed ? (
         <iframe src={embed} title={`Peta ${e.venue}`} loading="lazy" className={`min-h-0 flex-1 border-0 ${ctx.editing ? "pointer-events-none" : ""}`} referrerPolicy="no-referrer-when-downgrade" />
       ) : <div className="grid flex-1 place-items-center text-[calc(13*var(--u))] opacity-60">Isi alamat acara untuk menampilkan peta</div>}
-      {open && <a href={open} target="_blank" rel="noopener noreferrer" className="py-[calc(12*var(--u))] text-center text-[calc(13*var(--u))] font-semibold" style={{ background: "var(--inv-btn)", color: "var(--inv-on-btn)" }}>Buka di Google Maps</a>}
+      {open && !bare && <a href={open} target="_blank" rel="noopener noreferrer" className="py-[calc(12*var(--u))] text-center text-[calc(13*var(--u))] font-semibold" style={{ background: "var(--inv-btn)", color: "var(--inv-on-btn)" }}>Buka di Google Maps</a>}
     </div>
   );
 }
@@ -195,7 +195,7 @@ export function Widget({ el, ctx }: { el: WidgetEl; ctx: WidgetCtx }) {
     switch (p.widget) {
       case "countdown": return <Countdown ctx={ctx} />;
       case "event": return <EventDetails ctx={ctx} />;
-      case "map": return <MapWidget ctx={ctx} />;
+      case "map": return <MapWidget ctx={ctx} bare={p.bare} />;
       case "gift": return <Gift ctx={ctx} />;
       case "gallery": return <Gallery ctx={ctx} />;
       case "music": return <MusicButton ctx={ctx} />;

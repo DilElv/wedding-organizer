@@ -31,6 +31,7 @@ function estimateText(el: TextEl, vars: TextVars) {
 
 /** Render-only reflow: never rewrites saved coordinates, IDs, authored copy or intentional photo collages. */
 export function layoutPage(page: Page, vars: TextVars, measured: ReadonlyMap<string, number> = new Map()) {
+  if (page.fixed) return { els: orderedElements(page), height: page.h };
   const els = orderedElements(page).map((source) => {
     const el = { ...source };
     if (el.type === "text" || el.type === "widget") {

@@ -35,6 +35,8 @@ export type TextProps = {
   italic: boolean;
   upper: boolean;
   effects?: TextEffects;
+  /** Tinggi baris persis seperti sumbernya (tanpa batas minimum keterbacaan). */
+  exact?: boolean;
 };
 
 export type AssetProps = { asset: string; color: string; color2: string; flipX: boolean };
@@ -58,12 +60,12 @@ export const PHOTO_FRAMES: { style: Exclude<FrameStyle, "none">; label: string; 
   { style: "renda", label: "Renda", asset: "bingkai-renda", mask: "none", w: 230, h: 300 },
   { style: "film", label: "Film", asset: "bingkai-film", mask: "none", w: 220, h: 279 },
 ];
-export type ImageProps = { src: string; mask: ImageMask; frameStyle: FrameStyle; radius: number; posX: number; posY: number; zoom: number; border: number; borderColor: string };
+export type ImageProps = { src: string; mask: ImageMask; frameStyle: FrameStyle; radius: number; posX: number; posY: number; zoom: number; border: number; borderColor: string; /** Topeng gambar khusus (mis. cermin rokoko template), menggantikan `mask`. */ maskSrc?: string };
 
 export type ShapeProps = { shape: "rect" | "circle" | "line"; fill: string; stroke: string; strokeWidth: number; radius: number };
 
 export type WidgetKind = "countdown" | "event" | "map" | "rsvp" | "wishes" | "gift" | "gallery" | "music" | "guest";
-export type WidgetProps = { widget: WidgetKind; color: string; accent: string; surface: string; align: "left" | "center" };
+export type WidgetProps = { widget: WidgetKind; color: string; accent: string; surface: string; align: "left" | "center"; /** Peta tanpa tombol bawaan (salinan template punya tombolnya sendiri). */ bare?: true };
 
 // ---------- Gerak dan efek ----------
 export const ANIM_IN = ["none", "fade", "rise", "drop", "left", "right", "zoom", "blur", "wipe", "bloom", "letters", "flip"] as const;
@@ -100,7 +102,7 @@ export type Background =
 
 // Legacy pages keep their type-based stacking until the first explicit layer edit.
 // With layerOrder="manual", els is the single source of truth: back to front.
-export type Page = { id: string; h: number; bg: Background; els: El[]; transition?: Transition; layerOrder?: "manual" };
+export type Page = { id: string; h: number; bg: Background; els: El[]; transition?: Transition; layerOrder?: "manual"; /** Posisi persis (hasil salin template): tanpa reflow otomatis. */ fixed?: true };
 
 export type Theme = {
   display: string; body: string; script: string;
@@ -118,7 +120,7 @@ export const DEFAULT_THEME: Theme = {
 // Dokumen datang dari klien, jadi setiap nilai dibatasi: angka dijepit, warna wajib hex, URL hanya unggahan sendiri atau https.
 
 const HEX = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
-const LIMIT = { pages: 24, els: 120, text: 2000 };
+const LIMIT = { pages: 24, els: 320, text: 2000 };
 
 const num = (v: unknown, min: number, max: number, d: number) => {
   const n = typeof v === "number" ? v : Number(v);
@@ -214,8 +216,8 @@ function sanitizeEl(input: unknown): El | null {
         text: str(p.text, LIMIT.text, "Teks"), font: p.font === "display" || p.font === "body" || p.font === "script" ? p.font : font(p.font, "body"),
         size: num(p.size, 6, 200, 18), color: hex(p.color, "#3a2a22"), weight: num(p.weight, 100, 900, 400),
         align: oneOf(p.align, ["left", "center", "right"] as const, "center"), lineHeight: num(p.lineHeight, 0.7, 3, 1.3),
-        letterSpacing: num(p.letterSpacing, -5, 30, 0), italic: bool(p.italic), upper: bool(p.upper),
-        effects: sanitizeTextEffects(p.effects),
+        letterSpacing: num(p.letterSpacing, -10, 80, 0), italic: bool(p.italic), upper: bool(p.upper),
+        effects: sanitizeTextEffects(p.effects), ...(p.exact === true ? { exact: true } : {}),
       } };
     case "asset": {
       const asset = str(p.asset, 60);
@@ -227,7 +229,7 @@ function sanitizeEl(input: unknown): El | null {
       if (!src) return null;
       return { ...base, type: "image", props: {
         src, mask: oneOf(p.mask, MASKS, "none"), frameStyle: oneOf(p.frameStyle, FRAME_STYLES, "none"), radius: num(p.radius, 0, 200, 0), posX: num(p.posX, 0, 100, 50), posY: num(p.posY, 0, 100, 50),
-        zoom: num(p.zoom, 1, 4, 1), border: num(p.border, 0, 40, 0), borderColor: hex(p.borderColor, "#ffffff"),
+        zoom: num(p.zoom, 1, 4, 1), border: num(p.border, 0, 40, 0), borderColor: hex(p.borderColor, "#ffffff"), ...(safeUrl(p.maskSrc) && !PHOTO_TOKEN.test(String(p.maskSrc)) ? { maskSrc: String(p.maskSrc) } : {}),
       } };
     }
     case "shape":
@@ -238,7 +240,7 @@ function sanitizeEl(input: unknown): El | null {
     case "widget":
       return { ...base, type: "widget", props: {
         widget: oneOf(p.widget, WIDGETS, "event"), color: hex(p.color, "#3a2a22"), accent: hex(p.accent, "#b08a4a"),
-        surface: hex(p.surface, "#ffffffcc"), align: oneOf(p.align, ["left", "center"] as const, "center"),
+        surface: hex(p.surface, "#ffffffcc"), align: oneOf(p.align, ["left", "center"] as const, "center"), ...(p.bare === true ? { bare: true as const } : {}),
       } };
     default:
       return null;
@@ -269,7 +271,7 @@ export function sanitizeDoc(input: unknown): Doc {
     const pg = obj(raw);
     const els = (Array.isArray(pg.els) ? pg.els : []).slice(0, LIMIT.els).map(sanitizeEl).filter((e): e is El => e !== null);
     return { id: id(pg.id), h: num(pg.h, 200, BASE_H * 6, BASE_H), bg: sanitizeBg(pg.bg), els, transition: oneOf(pg.transition, TRANSITIONS, "none"),
-      ...(pg.layerOrder === "manual" ? { layerOrder: "manual" as const } : {}) };
+      ...(pg.layerOrder === "manual" ? { layerOrder: "manual" as const } : {}), ...(pg.fixed === true ? { fixed: true as const } : {}) };
   });
   if (!pages.length) pages.push({ id: newId(), h: BASE_H, bg: { kind: "color", color: theme.bg }, els: [] });
   return { v: 1, theme, pages, opening: sanitizeOpening(d.opening), ...(d.pageOrder === "manual" ? { pageOrder: "manual" as const } : {}), ...(typeof d.source === "string" && /^[A-Z0-9_]{2,60}$/.test(d.source) ? { source: d.source } : {}) };

@@ -46,6 +46,18 @@ export async function uploadCanvasImage(eventId: string, form: FormData): Promis
   }
 }
 
+/** Lapisan hasil salin template (gradasi CSS yang dirender jadi PNG). Tidak masuk daftar foto unggahan. */
+export async function uploadSnapshotLayer(eventId: string, form: FormData): Promise<{ ok: boolean; url?: string; message?: string }> {
+  try {
+    await guard(eventId);
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new Error("Lapisan kosong.");
+    return { ok: true, url: await saveMedia(file, `events/${eventId.slice(-8)}`, ["image"]) };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Unggah gagal." };
+  }
+}
+
 /** Menghapus foto dari daftar unggahan Studio. Berkasnya tidak dihapus karena mungkin masih dipakai di halaman. */
 export async function deleteCanvasImage(eventId: string, url: string): Promise<{ ok: boolean; message?: string }> {
   try {
