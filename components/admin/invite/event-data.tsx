@@ -10,6 +10,7 @@ import {
   type AssetKind, type EnvelopeRow, type StoryRow,
 } from "@/app/(dashboard)/events/data-actions";
 import { Field, TextInput } from "./controls";
+import { usePhotoCrop } from "@/components/admin/photo-crop";
 import { studioTextLimits } from "@/lib/canvas/text-limits";
 import type { Doc } from "@/lib/canvas/schema";
 
@@ -35,6 +36,7 @@ export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes,
   const [story, setStory] = useState(initialStory);
   const [open, setOpen] = useState<string | null>("mempelai");
   const [busy, setBusy] = useState<string | null>(null);
+  const { crop, dialog: cropDialog } = usePhotoCrop();
   const pending = useRef<Record<string, unknown>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const first = useRef({ env: true, story: true });
@@ -89,7 +91,13 @@ export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes,
     return () => clearTimeout(id);
   }, [story, eventId, onPatch, onStatus]);
 
-  const upload = async (kind: AssetKind, files: FileList | File[]) => {
+  const upload = async (kind: AssetKind, picked: FileList | File[]) => {
+    let files: File[] = Array.from(picked);
+    if (kind === "cover" || kind === "groom" || kind === "bride" || kind === "gallery") {
+      const cropped = await crop(files, kind === "cover" ? "9:16" : kind === "gallery" ? "4:5" : "3:4");
+      if (!cropped) return;
+      files = cropped;
+    }
     const form = new FormData();
     for (const file of Array.from(files)) form.append("file", file);
     setBusy(kind);
@@ -288,6 +296,7 @@ export function EventDataEditor({ eventId, initial, envelopes: initialEnvelopes,
           <Field label="Live streaming" hint="Untuk tamu yang tidak bisa hadir. Tampil sebagai tombol bila diisi."><TextInput value={data.liveStreamUrl} onChange={(v) => set({ liveStreamUrl: v })} placeholder="https://youtube.com/live/..." max={500} /></Field>
         </>
       ))}
+      {cropDialog}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, Check, Eye, Gift, Heart, ImagePlus, MapPin, MessageSquareText, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, Crop, Eye, Gift, Heart, ImagePlus, MapPin, MessageSquareText, Plus, Trash2, X } from "lucide-react";
 import { saveAutoFlexInvitation } from "@/app/(dashboard)/events/auto-flex-actions";
 import { autoFlexOptions } from "@/components/invitation/auto-flex/catalog";
 import { AR_RUM } from "@/components/invitation/auto-flex/engine";
@@ -9,8 +9,10 @@ import type { InvitationEvent } from "@/components/invitation/types";
 import { parseLocalDateTime, toLocalInput } from "@/lib/datetime";
 import { GuidedInput, GuidedTextarea } from "@/components/admin/invite/character-note";
 import { PhonePreview } from "./preview";
+import { usePhotoCrop } from "@/components/admin/photo-crop";
 
 type Account = { kind: "BANK" | "EWALLET"; provider: string; accountNumber: string; holder: string };
+type PhotoProp = "coverImage" | "groomPhoto" | "bridePhoto" | "galleryImages";
 type Story = { title: string; dateLabel: string; description: string };
 
 const TABS = [
@@ -54,6 +56,9 @@ export function DataStep({ eventId, event, onBack, backLabel, submitLabel, onSav
   const [peek, setPeek] = useState(false);
   const [pending, startTransition] = useTransition();
   const objects = useRef<Record<string, string[]>>({});
+  const inputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [picks, setPicks] = useState<Record<string, File[]>>({});
+  const { crop, dialog: cropDialog } = usePhotoCrop();
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => () => { Object.values(objects.current).flat().forEach((url) => URL.revokeObjectURL(url)); }, []);
   useEffect(() => { setDraft((current) => ({ ...current, template: event.template, design: { ...event.design, autoFlex: current.design.autoFlex ?? event.design.autoFlex } })); }, [event.template, event.design]);
@@ -72,21 +77,58 @@ export function DataStep({ eventId, event, onBack, backLabel, submitLabel, onSav
     });
   };
 
-  const file = (name: string, prop: "coverImage" | "groomPhoto" | "bridePhoto" | "galleryImages", label: string, saved: boolean, multiple = false) => (
-    <label className="grid gap-2 rounded-xl border border-dashed bg-slate-50 p-3 text-sm font-medium text-slate-700">
-      <span className="flex items-center gap-2"><ImagePlus size={16} aria-hidden />{label}{saved && <span className="text-xs font-semibold text-emerald-700">Sudah tersimpan</span>}</span>
-      <input type="file" name={name} accept="image/jpeg,image/png,image/webp,image/avif" multiple={multiple} onChange={(e) => {
-        const files = Array.from(e.target.files || []);
-        if (files.some((f) => f.size > 15 * 1024 * 1024) || files.length > 16) { setError("Maksimal 15 MB per foto dan 16 foto galeri."); e.target.value = ""; return; }
-        setError("");
-        objects.current[name]?.forEach((url) => URL.revokeObjectURL(url));
-        const urls = files.map((f) => URL.createObjectURL(f));
-        objects.current[name] = urls;
-        setDraft((current) => ({ ...current, [prop]: multiple ? urls : urls[0] ?? null }));
-      }} />
-      <span className="text-xs font-normal text-slate-500">{multiple ? "Maks. 16 foto. Unggahan baru mengganti galeri lama." : "Kosongkan untuk mempertahankan foto lama."} Maks. 15 MB per foto.</span>
-    </label>
-  );
+  const pickFiles = async (name: string, prop: PhotoProp, list: FileList | File[], multiple: boolean, replaceAt?: number) => {
+    const ratio = prop === "coverImage" ? "9:16" : prop === "galleryImages" ? "4:5" : "3:4";
+    const incoming = Array.from(list);
+    if (incoming.some((f) => f.size > 15 * 1024 * 1024)) { setError("Maksimal 15 MB per foto."); return; }
+    const cropped = await crop(incoming, ratio);
+    if (!cropped) return;
+    const current = picks[name] || [];
+    let next = multiple ? (replaceAt === undefined ? [...current, ...cropped] : current.map((f, i) => (i === replaceAt ? cropped[0] : f))) : cropped.slice(0, 1);
+    if (next.length > 16) { setError("Galeri maksimal 16 foto. Foto berlebih tidak ditambahkan."); next = next.slice(0, 16); } else setError("");
+    setPhotoFiles(name, prop, next, multiple);
+  };
+
+  const setPhotoFiles = (name: string, prop: PhotoProp, next: File[], multiple: boolean) => {
+    setPicks((p) => ({ ...p, [name]: next }));
+    const input = inputs.current[name];
+    if (input) { const dt = new DataTransfer(); next.forEach((f) => dt.items.add(f)); input.files = dt.files; }
+    objects.current[name]?.forEach((url) => URL.revokeObjectURL(url));
+    const urls = next.map((f) => URL.createObjectURL(f));
+    objects.current[name] = urls;
+    setDraft((current) => ({ ...current, [prop]: multiple ? (urls.length ? urls : event.galleryImages) : urls[0] ?? event[prop as Exclude<PhotoProp, "galleryImages">] }));
+  };
+
+  const file = (name: string, prop: PhotoProp, label: string, saved: boolean, multiple = false) => {
+    const chosen = picks[name] || [];
+    const urls = objects.current[name] || [];
+    return (
+      <div className="grid gap-2 rounded-xl border border-dashed bg-slate-50 p-3 text-sm font-medium text-slate-700">
+        <span className="flex items-center gap-2"><ImagePlus size={16} aria-hidden />{label}{saved && !chosen.length && <span className="text-xs font-semibold text-emerald-700">Sudah tersimpan</span>}</span>
+        <input ref={(el) => { inputs.current[name] = el; }} type="file" name={name} accept="image/jpeg,image/png,image/webp,image/avif" multiple={multiple} hidden tabIndex={-1} />
+        {chosen.length > 0 && (
+          <div className={multiple ? "grid grid-cols-3 gap-2 sm:grid-cols-4" : "flex"}>
+            {chosen.map((f, i) => (
+              <div key={urls[i] || i} className={`relative overflow-hidden rounded-lg border bg-white ${multiple ? "aspect-square" : "aspect-[3/4] w-28"}`}>
+                {urls[i] && <img src={urls[i]} alt={`${label} ${i + 1}`} className="h-full w-full object-cover" />}
+                <div className="absolute inset-x-1 bottom-1 flex justify-between rounded-md bg-slate-900/70 text-white">
+                  <button type="button" aria-label="Atur ulang potongan" title="Atur ulang potongan" onClick={() => void pickFiles(name, prop, [f], multiple, multiple ? i : undefined)} className="grid h-8 w-8 place-items-center"><Crop size={14} /></button>
+                  <button type="button" aria-label="Hapus foto" title="Hapus" onClick={() => setPhotoFiles(name, prop, chosen.filter((_, j) => j !== i), multiple)} className="grid h-8 w-8 place-items-center text-rose-200"><Trash2 size={14} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {(!multiple || chosen.length < 16) && (
+          <label className="inline-flex min-h-10 w-fit cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white">
+            <ImagePlus size={15} aria-hidden />{multiple ? (chosen.length ? "Tambah foto lagi" : "Pilih foto (bisa beberapa)") : chosen.length ? "Ganti foto" : "Pilih foto"}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple={multiple} hidden onChange={(e) => { const list = Array.from(e.target.files || []); e.target.value = ""; if (list.length) void pickFiles(name, prop, list, multiple); }} />
+          </label>
+        )}
+        <span className="text-xs font-normal text-slate-500">{multiple ? "Maks. 16 foto. Galeri baru menggantikan galeri lama saat disimpan." : "Kosongkan untuk mempertahankan foto lama."} Setiap foto bisa digeser dan dipotong sebelum disimpan. Maks. 15 MB per foto.</span>
+      </div>
+    );
+  };
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -254,6 +296,7 @@ export function DataStep({ eventId, event, onBack, backLabel, submitLabel, onSav
             </div>
           </div>
         </form>
+        {cropDialog}
 
         <aside className="sticky top-4 hidden lg:block" aria-label="Pratinjau langsung">
           <PhonePreview event={preview} resetKey={`data-${event.template}`} />

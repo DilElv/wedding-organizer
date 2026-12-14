@@ -300,7 +300,6 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
       <Chapter id="ev-wishes" part="everlasting-book-of-wishes" className={styles.forest}>
         <Art asset={EV.flourish3} className={`${styles.flourish} ${styles.flourishLight}`}/>
         <Deco asset={EV.sprayOrchid} motion="sway" flip style={{ top: ".8rem", right: "-.6rem", width: "min(30cqi, 7.5rem)" }}/>
-        <Deco asset={EV.gramophone} motion="float" style={{ bottom: "2rem", left: ".6rem", width: "min(22cqi, 5.4rem)" }}/>
         <Heading kicker="Chapter Twelve" title="The Book" script="of Wishes" light/>
         <Rise d={140} className={styles.wishes}>
           {preview
