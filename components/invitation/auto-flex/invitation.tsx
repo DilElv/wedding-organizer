@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ComponentType } from "react";
 import { Music2, Pause } from "lucide-react";
+import { CanvasLayer } from "./canvas/layer";
 import { designVars, googleFontsHref } from "../design";
 import { autoFlexModel } from "./engine";
 import { CompatibilityInvitation } from "./compatibility-layout";
@@ -37,7 +38,7 @@ export function AutoFlexInvitation(props: AutoFlexInvitationProps) {
   return <AutoFlexShell {...props}/>;
 }
 
-function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen = false }: AutoFlexInvitationProps) {
+function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen = false, canvasEditor }: AutoFlexInvitationProps) {
   const { Layout, layout, theme } = MIGRATED[event.template]!;
   const cinematic = event.template === "ROYAL_MALAY_HERITAGE";
   const model = autoFlexModel(event);
@@ -125,6 +126,7 @@ function AutoFlexShell({ event, guest, guestName, preview = false, initiallyOpen
   const intensity = { subtle: .65, normal: 1, dynamic: 1.25 }[event.design.motionIntensity] ?? 1;
   return <MotionContext value={{ enabled: motionEnabled, parallax: motionEnabled && event.design.effects.parallax, particles: motionEnabled && event.design.effects.particles, intensity, speed }}><div className={styles.root} data-autoflex="1" data-layout={layout} data-theme={theme} data-photo-mode={model.options.photoMode} data-motion={motionEnabled ? "on" : "off"} data-tab-hidden={hidden} style={{ ...designVars(event.design), "--af-duration": `${(event.design.openingDuration ?? 1.4) / speed}s` } as CSSProperties}>
     {fonts && <link rel="stylesheet" href={fonts} precedence="default"/>}
+    <CanvasLayer template={event.template} edits={event.design.canvas} editor={canvasEditor}/>
     {event.musicUrl && <audio ref={audio} src={event.musicUrl} loop preload="none" onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setAudioError("File musik tidak dapat dimuat."); }}/>}
     <div className={styles.column} data-local-fonts={localFonts || undefined}><Layout event={event} guest={guest} guestName={guestName} preview={preview} model={model} recipient={guest?.name || guestName || "Tamu Undangan"} date={date} opened={opened} opening={opening} onOpen={onOpen} heroRef={heroRef}/></div>
     {event.musicUrl && <button type="button" className={styles.music} data-playing={playing} aria-label={playing ? "Jeda musik" : "Putar musik"} aria-pressed={playing} title={event.musicTitle || "Musik latar"} onClick={() => { if (playing) { audio.current?.pause(); setPlaying(false); } else play(); }}>{playing ? <Pause size={19}/> : <Music2 size={19}/>}</button>}

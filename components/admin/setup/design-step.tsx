@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Eye, Lock, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eye, Lock, MousePointer2, Palette, SlidersHorizontal, X } from "lucide-react";
 import { autoFlexChoices, type AutoFlexKey } from "@/components/invitation/auto-flex/catalog";
 import { AUTO_FLEX_THEMES } from "@/components/invitation/auto-flex/themes";
 import { ThemeScene } from "@/components/invitation/auto-flex/artwork";
@@ -9,6 +9,7 @@ import type { Design } from "@/components/invitation/design";
 import type { InvitationEvent } from "@/components/invitation/types";
 import { DesignControls, type MusicState } from "./design-controls";
 import { PhonePreview } from "./preview";
+import { CanvasPanel, useCanvasEditor } from "./canvas-panel";
 
 /** Enam slot katalog. Slot kosong diisi template baru tanpa mengubah alur. */
 const SLOTS = 6;
@@ -21,6 +22,8 @@ export function DesignStep({ event, template, design, music, onTemplate, onDesig
   const [editing, setEditing] = useState(false);
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [peek, setPeek] = useState(false);
+  const [panel, setPanel] = useState<"style" | "canvas">("style");
+  const canvas = useCanvasEditor(template, design, onDesign);
 
   useEffect(() => {
     if (!editing && !peek) return;
@@ -44,7 +47,7 @@ export function DesignStep({ event, template, design, music, onTemplate, onDesig
     <div className="grid gap-6">
       <div>
         <h1 className="text-2xl font-bold">Pilih template undangan</h1>
-        <p className="mt-1 text-sm text-slate-600">Pilih satu template. Klik <strong>Edit lanjutan</strong> untuk mengubah warna, font, musik, dan animasi dengan pratinjau langsung.</p>
+        <p className="mt-1 text-sm text-slate-600">Pilih satu template. Klik <strong>Edit lanjutan</strong> untuk mengubah warna, font, musik, dan animasi, atau pakai <strong>Kanvas</strong> untuk menggeser, mengubah ukuran, dan mengedit setiap elemen langsung di template.</p>
       </div>
 
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -96,11 +99,18 @@ export function DesignStep({ event, template, design, music, onTemplate, onDesig
           </header>
           <div className="grid min-h-0 flex-1 lg:grid-cols-[400px_minmax(0,1fr)]">
             <aside className={`min-h-0 overflow-y-auto border-r bg-slate-50 p-4 ${mobileView === "edit" ? "block" : "hidden"} lg:block`}>
-              <DesignControls template={template} design={design} onDesign={onDesign} music={music} onMusic={onMusic} />
+              <div className="mb-4 grid grid-cols-2 rounded-xl border bg-white p-1" role="tablist" aria-label="Mode edit">
+                {([["style", "Gaya & warna", Palette], ["canvas", "Kanvas", MousePointer2]] as const).map(([id, label, Icon]) => (
+                  <button key={id} type="button" role="tab" aria-selected={panel === id} onClick={() => { setPanel(id); if (id === "style") canvas.select(null, null); }} className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold ${panel === id ? "bg-ink text-pearl" : "text-slate-600"}`}><Icon size={15} aria-hidden />{label}</button>
+                ))}
+              </div>
+              {panel === "style"
+                ? <DesignControls template={template} design={design} onDesign={onDesign} music={music} onMusic={onMusic} />
+                : <CanvasPanel state={canvas} />}
               <p className="mt-4 text-xs leading-5 text-slate-500">Perubahan langsung terlihat di pratinjau dan disimpan saat Anda menekan <strong>{nextLabel}</strong>.</p>
             </aside>
             <section className={`min-h-0 overflow-y-auto bg-[radial-gradient(circle_at_top,#f3ede2,#e7e1d6)] p-4 sm:p-6 ${mobileView === "preview" ? "block" : "hidden"} lg:block`} aria-label="Pratinjau langsung">
-              <PhonePreview event={{ ...event, template, design, musicUrl: music.clear ? null : music.previewUrl ?? music.savedUrl, musicTitle: music.title || null }} resetKey={`edit-${template}`} />
+              <PhonePreview event={{ ...event, template, design, musicUrl: music.clear ? null : music.previewUrl ?? music.savedUrl, musicTitle: music.title || null }} resetKey={`edit-${template}-${panel}`} initiallyOpen={panel === "canvas"} canvasEditor={panel === "canvas" ? canvas.editor : undefined} />
             </section>
           </div>
         </div>

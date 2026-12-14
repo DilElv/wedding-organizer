@@ -4,6 +4,7 @@
 import type { ArtPack } from "./art";
 import type { LuxeKey } from "./luxe/catalog";
 import type { AutoFlexKey, AutoFlexOptions } from "./auto-flex/catalog";
+import type { CanvasEdits } from "./auto-flex/canvas/edits";
 
 export type TemplateKey =
   | AutoFlexKey
@@ -21,6 +22,8 @@ export type Palette = {
 
 export type Design = {
   autoFlex?: AutoFlexOptions;
+  /** Edit kanvas di atas template Auto-Flex; hanya berlaku bila `canvas.template` sama dengan template aktif. */
+  canvas?: CanvasEdits;
   palette: Palette;
   fonts: { display: string; body: string; script: string };
   radius: "none" | "soft" | "round";

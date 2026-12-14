@@ -3,6 +3,7 @@ import { PRESETS, standardSectionsFor } from "./presets";
 import { ART_PACKS } from "./art";
 import { SECTION_DEFS, isSectionType } from "./registry";
 import { autoFlexOptions, isAutoFlexKey } from "./auto-flex/catalog";
+import { sanitizeCanvas } from "./auto-flex/canvas/edits";
 
 const FONT_SET = new Set(FONTS.map((font) => font.family));
 const pick = <T extends string>(value: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(value as T) ? (value as T) : fallback);
@@ -43,6 +44,7 @@ export function resolveDesign(template: string, raw: unknown): Design {
   const font = (value: unknown, fallback: string) => (typeof value === "string" && FONT_SET.has(value) ? value : fallback);
   return {
     ...(isAutoFlexKey(template) ? { autoFlex: autoFlexOptions(input.autoFlex) } : {}),
+    ...(isAutoFlexKey(template) && sanitizeCanvas(input.canvas)?.template === template ? { canvas: sanitizeCanvas(input.canvas) } : {}),
     palette: merged,
     fonts: { display: font(fonts.display, base.fonts.display), body: font(fonts.body, base.fonts.body), script: font(fonts.script, base.fonts.script) },
     radius: pick(input.radius, ["none", "soft", "round"], base.radius),
