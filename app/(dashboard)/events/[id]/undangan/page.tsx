@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 // Undangan dirancang di Javiera Studio. Admin dan staf anggota proyek boleh menyunting.
 // Undangan lama (template) tetap tayang apa adanya sampai desain Studio diterbitkan.
-export default async function InvitationTab({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mode?: string }> }) {
+export default async function InvitationTab({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ mode?: string; fresh?: string }> }) {
   const user = await requireSession();
   const { id } = await params;
   if (!(await canAccessEvent(user.id, user.role, id))) notFound();
@@ -21,15 +21,21 @@ export default async function InvitationTab({ params, searchParams }: { params: 
   if (!event) notFound();
   const invitation = toInvitationEvent(event);
   // Template Auto-Flex diedit lewat alur sederhana (desain + data). Kanvas hanya tersisa untuk undangan lama.
-  if (isAutoFlexKey(event.template) && (await searchParams).mode !== "canvas") return <InvitationSetup eventId={event.id} title={event.title} event={invitation} mode="edit" initialStep={2}/>;
+  const query = await searchParams;
+  if (isAutoFlexKey(event.template) && query.mode !== "canvas") return <InvitationSetup eventId={event.id} title={event.title} event={invitation} mode="edit" initialStep={2}/>;
 
-  const raw = event.canvasDraft ?? event.canvas;
+  // Kanvas selalu mengikuti template terpilih: draf dari template lain (atau "Muat ulang dari template") dibuat ulang dari template ini.
+  const saved = event.canvasDraft ?? event.canvas;
+  const savedDoc = saved ? sanitizeDoc(saved) : null;
+  const autoFlex = isAutoFlexKey(event.template);
+  const stale = autoFlex && savedDoc?.source !== undefined && savedDoc.source !== event.template;
+  const initialDoc = savedDoc && !stale && query.fresh !== "1" ? savedDoc : autoFlex ? autoFlexCanvas(invitation) : savedDoc;
   const photos = [...event.studioPhotos].reverse();
   return (
     <StudioEditor
       eventId={event.id}
       slug={event.slug}
-      initial={raw ? sanitizeDoc(raw) : isAutoFlexKey(event.template) ? autoFlexCanvas(invitation) : null}
+      initial={initialDoc}
       published={Boolean(event.canvas)}
       event={invitation}
       photos={photos}

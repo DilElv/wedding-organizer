@@ -4,10 +4,18 @@ import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
 import { kit } from "./kit";
 import { sanitizeDoc, type Doc, type El, type Page, type Theme } from "./schema";
 import { blushGardenCanvas } from "./blush-garden";
+import { everlastingCanvas } from "./everlasting";
 
-/** Explicit advanced-editor fork. The public Auto-Flex document is untouched until Publish. */
+/**
+ * Explicit advanced-editor fork. The public Auto-Flex document is untouched until Publish.
+ * Dokumen ditandai `source` = template asal, supaya Studio tahu kapan harus membuat ulang dari template terpilih.
+ */
 export function autoFlexCanvas(event: InvitationEvent): Doc {
-  if (event.template === "BLUSH_BLOSSOM") return blushGardenCanvas(event);
+  const doc = event.template === "BLUSH_BLOSSOM" ? blushGardenCanvas(event) : event.template === "EVERLASTING_ROYAL_GARDEN" ? everlastingCanvas(event) : genericCanvas(event);
+  return { ...doc, source: event.template };
+}
+
+function genericCanvas(event: InvitationEvent): Doc {
   const model = autoFlexModel(event), d = event.design, p = d.palette;
   const theme: Theme = { ...d.fonts, ...p };
   const k = kit(theme, p.surface);

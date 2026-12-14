@@ -48,14 +48,19 @@ export function InvitationSetup({ eventId, title, event, mode, initialStep }: { 
     if (setup) go(2); else setNotice("Nama proyek tersimpan.");
   });
 
-  const saveDesign = () => startTransition(async () => {
+  // Simpan template + desain, lalu (bila `canvasKey`) buka Javiera Studio yang disusun dari template tersebut.
+  const saveDesign = (canvasKey?: AutoFlexKey) => startTransition(async () => {
+    const key = canvasKey ?? template;
+    const chosen = key === template ? design : { ...AUTO_FLEX_THEMES[key].design, autoFlex: autoFlexOptions(design.autoFlex) };
+    if (canvasKey) { setTemplate(key); setDesign(chosen); }
     const form = new FormData();
-    form.set("eventId", eventId); form.set("template", template); form.set("design", JSON.stringify(design)); form.set("musicTitle", music.title);
+    form.set("eventId", eventId); form.set("template", key); form.set("design", JSON.stringify(chosen)); form.set("musicTitle", music.title);
     if (music.file) form.set("musicFile", music.file);
     if (music.clear) form.set("clearMusic", "on");
     const result = await saveSetupDesign(form);
     if (!result.ok) return setError(result.message || "Desain gagal disimpan.");
     setMusic((current) => ({ ...current, file: null, clear: false, savedUrl: current.clear ? null : current.previewUrl ?? current.savedUrl }));
+    if (canvasKey) { router.push(`/events/${eventId}/undangan?mode=canvas`); return; }
     router.refresh();
     if (setup) go(3); else setNotice("Desain tersimpan dan langsung tayang.");
   });
@@ -81,7 +86,7 @@ export function InvitationSetup({ eventId, title, event, mode, initialStep }: { 
 
       {step === 2 && (
         <DesignStep event={current} template={template} design={design} music={music} onTemplate={chooseTemplate} onDesign={setDesign} onMusic={setMusic}
-          onBack={() => go(1)} backLabel="Kembali" onNext={saveDesign} nextLabel={setup ? "Simpan & lanjut isi data" : "Simpan desain"} pending={pending} error={error} />
+          onBack={() => go(1)} backLabel="Kembali" onNext={() => saveDesign()} onCanvas={(key) => saveDesign(key)} nextLabel={setup ? "Simpan & lanjut isi data" : "Simpan desain"} pending={pending} error={error} />
       )}
 
       {step === 3 && (

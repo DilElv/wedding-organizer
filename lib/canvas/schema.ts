@@ -107,7 +107,7 @@ export type Theme = {
   ink: string; muted: string; accent: string; bg: string; surface: string; btn: string; onBtn: string;
 };
 
-export type Doc = { v: 1; theme: Theme; pages: Page[]; opening?: Opening; pageOrder?: "manual" };
+export type Doc = { v: 1; theme: Theme; pages: Page[]; opening?: Opening; pageOrder?: "manual"; /** Template Auto-Flex asal dokumen; dipakai agar kanvas selalu mengikuti template terpilih. */ source?: string };
 
 export const DEFAULT_THEME: Theme = {
   display: "Cormorant Garamond", body: "Mulish", script: "Pinyon Script",
@@ -130,7 +130,7 @@ const bool = (v: unknown) => v === true;
 const oneOf = <T extends string>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
 const id = (v: unknown) => (typeof v === "string" && /^[a-zA-Z0-9_-]{1,40}$/.test(v) ? v : newId());
 /** Hanya berkas unggahan situs ini atau https. Menolak javascript:, data:, dan lainnya. */
-export const safeUrl = (v: unknown) => (typeof v === "string" && (PHOTO_TOKEN.test(v) || (/^(\/uploads\/[\w./-]+|https:\/\/[^\s"'<>]+)$/.test(v) && !v.includes(".."))) ? v : "");
+export const safeUrl = (v: unknown) => (typeof v === "string" && (PHOTO_TOKEN.test(v) || (/^(\/uploads\/[\w./-]+|\/auto-flex\/[\w./-]+|https:\/\/[^\s"'<>]+)$/.test(v) && !v.includes(".."))) ? v : "");
 
 /** Foto otomatis: diisi dari data acara (sampul, foto mempelai, galeri) saat ditampilkan. */
 export const PHOTO_TOKEN = /^\{(foto|sampul|foto_pria|foto_wanita|galeri[1-9])\}$/;
@@ -272,7 +272,7 @@ export function sanitizeDoc(input: unknown): Doc {
       ...(pg.layerOrder === "manual" ? { layerOrder: "manual" as const } : {}) };
   });
   if (!pages.length) pages.push({ id: newId(), h: BASE_H, bg: { kind: "color", color: theme.bg }, els: [] });
-  return { v: 1, theme, pages, opening: sanitizeOpening(d.opening), ...(d.pageOrder === "manual" ? { pageOrder: "manual" as const } : {}) };
+  return { v: 1, theme, pages, opening: sanitizeOpening(d.opening), ...(d.pageOrder === "manual" ? { pageOrder: "manual" as const } : {}), ...(typeof d.source === "string" && /^[A-Z0-9_]{2,60}$/.test(d.source) ? { source: d.source } : {}) };
 }
 
 /** Isi teks dinamis: {pria}, {wanita}, {tanggal}, {tamu}, {lokasi} diganti data acara saat ditampilkan. */

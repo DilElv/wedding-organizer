@@ -3,7 +3,7 @@
 // Panggung editor: semua halaman ditumpuk seperti di Canva. Elemen bisa dipilih, digeser, diubah ukurannya,
 // diputar, dan menempel ke garis bantu (tengah halaman, tepi, dan elemen lain). Aset dari panel bisa diseret ke sini.
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { BASE_W, type Background, type Doc, type El, type FrameStyle, type Page, type TextVars } from "@/lib/canvas/schema";
 import { ElementBody, PageCanvas, autoHeight, elementBox, textStyle } from "../render";
 import { layoutPage } from "@/lib/canvas/layout";
@@ -47,7 +47,18 @@ const mapEl = (d: Doc, pageId: string, fn: (e: El) => El): Doc => ({ ...d, pages
 
 export function Stage(props: Props) {
   const { doc: sourceDoc, scale, sel, pageId, preview, vars, ctx, editingText } = props;
-  const doc = { ...sourceDoc, pages: sourceDoc.pages.map(page => ({ ...page, els: layoutPage(page, vars, new Map(page.els.filter(autoHeight).map(el => [el.id, el.h]))).els })) };
+  // Tata letak dihitung ulang hanya saat dokumen/isi berubah, bukan pada setiap hover pratinjau.
+  // Cache per halaman (identitas objek): mengedit satu halaman tidak menghitung/merender ulang halaman lain.
+  const layoutCache = useRef<{ vars: TextVars; pages: WeakMap<Page, Page> }>({ vars, pages: new WeakMap() });
+  if (layoutCache.current.vars !== vars) layoutCache.current = { vars, pages: new WeakMap() };
+  const doc = useMemo(() => {
+    const cache = layoutCache.current.pages;
+    return { ...sourceDoc, pages: sourceDoc.pages.map(page => {
+      let laid = cache.get(page);
+      if (!laid) { laid = { ...page, els: layoutPage(page, vars, new Map(page.els.filter(autoHeight).map(el => [el.id, el.h]))).els }; cache.set(page, laid); }
+      return laid;
+    }) };
+  }, [sourceDoc, vars]);
   const pageRefs = useRef(new Map<string, HTMLElement>());
   const drag = useRef<Drag | null>(null);
   const [guides, setGuides] = useState<{ pageId: string; v: number[]; h: number[] } | null>(null);
@@ -162,6 +173,15 @@ export function Stage(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [props.playing]);
 
+  // Aksi stabil untuk PageBody (memo): selalu memanggil versi terbaru lewat ref.
+  const live = useRef({ startMove: (e: RPointerEvent, page: Page, el: El) => startMove(e, page, el), props });
+  live.current = { startMove: (e, page, el) => startMove(e, page, el), props };
+  const actions = useMemo<PageActions>(() => ({
+    startMove: (e, page, el) => live.current.startMove(e, page, el),
+    editText: (id) => live.current.props.onEditText(id),
+    textChange: (id, text) => { live.current.props.onTextChange(id, text); live.current.props.onEditText(null); },
+  }), []);
+
   const single = sel.length === 1 ? doc.pages.find((p) => p.id === pageId)?.els.find((e) => e.id === sel[0]) : undefined;
 
   return (
@@ -187,24 +207,8 @@ export function Stage(props: Props) {
                 try { props.onDrop(page.id, p.x, p.y, JSON.parse(raw) as DropPayload); } catch { /* data seret dari luar editor diabaikan */ }
               }}
             >
-              <PageCanvas key={props.playing?.pageId === page.id ? `play${props.playing.n}` : "static"} className={props.playing?.pageId === page.id ? "st-live" : ""} page={bgPreview} vars={vars} ctx={ctx} measure={false}>
-                {(rendered) => <>
-                <div data-page-bg="1" className="absolute inset-0" style={{ zIndex: 0 }} />
-                {rendered.map((el, index) => {
-                  const editing = editingText === el.id && el.type === "text";
-                  return (
-                    <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el, index + 1), cursor: el.locked ? "default" : "move", touchAction: "none" }}
-                      onPointerDown={(e) => startMove(e, page, el)}
-                      onDoubleClick={(e) => { if (el.type === "text") { e.stopPropagation(); props.onEditText(el.id); } }}>
-                      {editing ? <TextEditor el={el} onDone={(text) => { props.onTextChange(el.id, text); props.onEditText(null); }} /> : <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>}
-                    </div>
-                  );
-                })}
-                {preview?.pageId === page.id && preview.el && (
-                  <div className="pointer-events-none opacity-60 outline-dashed outline-2 outline-amber-500" style={elementBox(preview.el, rendered.length + 1)}><ElementBody el={preview.el} vars={vars} ctx={ctx} /></div>
-                )}
-                </>}
-              </PageCanvas>
+              <PageBody key={props.playing?.pageId === page.id ? `play${props.playing.n}` : "static"} live={props.playing?.pageId === page.id} page={bgPreview} vars={vars} ctx={ctx}
+                editingText={page.els.some((e) => e.id === editingText) ? editingText : null} previewEl={preview?.pageId === page.id ? preview.el ?? null : null} actions={actions} />
 
               {/* Garis bantu saat menempel */}
               {guides?.pageId === page.id && (
@@ -275,3 +279,31 @@ function TextEditor({ el, onDone }: { el: El; onDone: (text: string) => void }) 
     </div>
   );
 }
+
+type PageActions = { startMove: (e: RPointerEvent, page: Page, el: El) => void; editText: (id: string) => void; textChange: (id: string, text: string) => void };
+
+/** Isi satu halaman. Di-memo: hover pratinjau atau seleksi di halaman lain tidak merender ulang halaman ini. */
+const PageBody = memo(function PageBody({ page, vars, ctx, live, editingText, previewEl, actions }: {
+  page: Page; vars: Props["vars"]; ctx: Props["ctx"]; live: boolean; editingText: string | null; previewEl: El | null; actions: PageActions;
+}) {
+  return (
+    <PageCanvas className={live ? "st-live" : ""} page={page} vars={vars} ctx={ctx} measure={false}>
+      {(rendered) => <>
+        <div data-page-bg="1" className="absolute inset-0" style={{ zIndex: 0 }} />
+        {rendered.map((el, index) => {
+          const editing = editingText === el.id && el.type === "text";
+          return (
+            <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el, index + 1), cursor: el.locked ? "default" : "move", touchAction: "none" }}
+              onPointerDown={(e) => actions.startMove(e, page, el)}
+              onDoubleClick={(e) => { if (el.type === "text") { e.stopPropagation(); actions.editText(el.id); } }}>
+              {editing ? <TextEditor el={el} onDone={(text) => actions.textChange(el.id, text)} /> : <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>}
+            </div>
+          );
+        })}
+        {previewEl && (
+          <div className="pointer-events-none opacity-60 outline-dashed outline-2 outline-amber-500" style={elementBox(previewEl, rendered.length + 1)}><ElementBody el={previewEl} vars={vars} ctx={ctx} /></div>
+        )}
+      </>}
+    </PageCanvas>
+  );
+});

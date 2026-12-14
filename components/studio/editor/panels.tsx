@@ -3,11 +3,11 @@
 // Panel samping editor. Setiap item bisa diklik (masuk ke tengah halaman aktif), diseret ke kanvas,
 // dan diarahkan kursor untuk melihat pratinjau langsung di halaman sebelum dipakai.
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { ImagePlus, Loader2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { FONTS } from "@/components/invitation/design";
-import { ASSETS, ASSET_MAP, CATEGORY_LABEL, type AssetCategory } from "../assets";
+import { ASSETS, ASSET_MAP, CATEGORY_LABEL, type AssetCategory, type AssetDef } from "../assets";
 import { PATTERNS, patternCss } from "../patterns";
 import { WIDGET_INFO } from "../widgets";
 import { deleteCanvasImage, uploadCanvasImage } from "@/app/(dashboard)/events/canvas-actions";
@@ -33,13 +33,38 @@ function Item({ payload, onAdd, onPreview, label, children, className = "" }: It
 
 const CATS = Object.keys(CATEGORY_LABEL) as AssetCategory[];
 
-export function AssetsPanel({ onAdd, onPreview }: { onAdd: (p: DropPayload) => void; onPreview: (p: DropPayload | null) => void }) {
+/** Thumbnail aset: gambar raster dimuat lazy; SVG digambar sekali (memo) agar panel tetap ringan. */
+const AssetThumb = memo(function AssetThumb({ a }: { a: AssetDef }) {
+  return a.src
+    ? <img src={a.src} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-contain" />
+    : <svg viewBox={`0 0 ${a.w} ${a.h}`} className="h-full w-full" aria-hidden>{a.draw(a.c1 ?? "#b08a4a", a.c2 ?? "#7d8f6a", `t${a.id}`)}</svg>;
+});
+
+const AssetGrid = memo(function AssetGrid({ list, onAdd, onPreview }: { list: AssetDef[]; onAdd: (p: DropPayload) => void; onPreview: (p: DropPayload | null) => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {list.map((a) => (
+        <Item key={a.id} payload={{ kind: "asset", asset: a.id }} onAdd={onAdd} onPreview={onPreview} label={a.name} className="aspect-square p-2 [contain-intrinsic-size:96px] [content-visibility:auto]">
+          <AssetThumb a={a} />
+        </Item>
+      ))}
+    </div>
+  );
+});
+
+export function AssetsPanel({ onAdd: addProp, onPreview: previewProp, template }: { onAdd: (p: DropPayload) => void; onPreview: (p: DropPayload | null) => void; template?: string }) {
+  // Callback stabil supaya grid (ratusan thumbnail) tidak dirender ulang setiap kali editor berubah.
+  const handlers = useRef({ addProp, previewProp });
+  handlers.current = { addProp, previewProp };
+  const onAdd = useCallback((p: DropPayload) => handlers.current.addProp(p), []);
+  const onPreview = useCallback((p: DropPayload | null) => handlers.current.previewProp(p), []);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<AssetCategory | "semua">("semua");
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
     return ASSETS.filter((a) => (cat === "semua" || a.cat === cat) && (!term || `${a.name} ${a.tags}`.toLowerCase().includes(term)));
   }, [q, cat]);
+  const own = useMemo(() => (template ? ASSETS.filter((a) => a.template === template) : []), [template]);
   return (
     <div className="grid gap-3">
       <label className="relative block">
@@ -54,6 +79,13 @@ export function AssetsPanel({ onAdd, onPreview }: { onAdd: (p: DropPayload) => v
           </button>
         ))}
       </div>
+      {own.length > 0 && cat === "semua" && !q.trim() && (
+        <section className="grid gap-2 rounded-xl border border-rose-200 bg-rose-50/50 p-2.5">
+          <p className="text-xs font-bold text-rose-900">Aset template ini ({own.length})</p>
+          <p className="text-xs text-rose-800">Semua ornamen yang dipakai template terpilih. Klik atau seret ke halaman.</p>
+          <AssetGrid list={own} onAdd={onAdd} onPreview={onPreview} />
+        </section>
+      )}
       {(cat === "semua" || cat === "bingkai") && !q.trim() && (
         <section className="grid gap-2 rounded-xl border border-amber-200 bg-amber-50/50 p-2.5">
           <p className="text-xs font-bold text-amber-900">Bingkai foto</p>
@@ -75,13 +107,7 @@ export function AssetsPanel({ onAdd, onPreview }: { onAdd: (p: DropPayload) => v
         </section>
       )}
       <p className="text-xs text-slate-500">Klik untuk menambah, atau seret ke halaman. Arahkan kursor untuk pratinjau.</p>
-      <div className="grid grid-cols-3 gap-2">
-        {list.map((a) => (
-          <Item key={a.id} payload={{ kind: "asset", asset: a.id }} onAdd={onAdd} onPreview={onPreview} label={a.name} className="aspect-square p-2">
-            <svg viewBox={`0 0 ${a.w} ${a.h}`} className="h-full w-full" aria-hidden>{a.draw(a.c1 ?? "#b08a4a", a.c2 ?? "#7d8f6a", `t${a.id}`)}</svg>
-          </Item>
-        ))}
-      </div>
+      <AssetGrid list={list} onAdd={onAdd} onPreview={onPreview} />
       {!list.length && <p className="py-6 text-center text-sm text-slate-500">Tidak ada elemen yang cocok.</p>}
       <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Bentuk dasar</p>
       <div className="grid grid-cols-3 gap-2">

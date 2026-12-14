@@ -80,7 +80,8 @@ export async function saveSetupDesign(form: FormData): Promise<SetupResult> {
       }
       await tx.event.update({
         where: { id: eventId },
-        data: { template, design: design as unknown as Prisma.InputJsonValue, musicUrl, musicTitle: musicTitle || null, ...(existing.setupStep > 0 ? { setupStep: 3 } : {}) },
+        // Ganti template = kanvas Studio lama (milik template sebelumnya) dilepas, agar undangan selalu mengikuti template terpilih.
+        data: { template, design: design as unknown as Prisma.InputJsonValue, musicUrl, musicTitle: musicTitle || null, ...(existing.setupStep > 0 ? { setupStep: 3 } : {}), ...(existing.template !== template ? { canvas: Prisma.DbNull, canvasDraft: Prisma.DbNull } : {}) },
       });
     });
     revalidatePath(`/events/${eventId}`, "layout"); revalidatePath(`/invite/${existing.slug}`);

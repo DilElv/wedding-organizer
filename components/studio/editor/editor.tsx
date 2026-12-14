@@ -29,6 +29,7 @@ import type { EnvelopeRow, StoryRow } from "@/app/(dashboard)/events/data-action
 import { orderPages } from "@/lib/canvas/order";
 import { appendElements, reorderLayers } from "@/lib/canvas/layers";
 import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
+import { AUTO_FLEX_THEMES } from "@/components/invitation/auto-flex/themes";
 
 type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "pembuka" | "data" | "desain";
 const TABS: { id: Tab; label: string; icon: typeof Flower2 }[] = [
@@ -298,7 +299,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   const fonts = studioFontsHref(doc);
   const panel = (
     <>
-      {tab === "elemen" && <AssetsPanel onAdd={(p) => add(p)} onPreview={previewFor} />}
+      {tab === "elemen" && <AssetsPanel onAdd={(p) => add(p)} onPreview={previewFor} template={isAutoFlexKey(event.template) ? event.template : undefined} />}
       {tab === "teks" && <TextPanel onAdd={(p) => add(p)} onPreview={previewFor} theme={doc.theme} />}
       {tab === "foto" && <PhotosPanel eventId={eventId} photos={photos} eventPhotos={eventPhotos} onOpenData={() => setTab("data")} onAdd={(p) => add(p)} onPreview={previewFor} onUploaded={(url) => setPhotos((list) => [url, ...list.filter((x) => x !== url)])} onRemoved={(url) => setPhotos((list) => list.filter((x) => x !== url))} />}
       {tab === "latar" && page && <BackgroundPanel current={page.bg} photos={[...eventPhotos.map((p) => p.src), ...photos]} onPick={setBg} onPreview={(bg) => setPreview(bg ? { pageId: page.id, bg } : null)} />}
@@ -336,7 +337,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
           <button type="button" onClick={publish} disabled={save === "saving"} className="btn-primary !min-h-9 !px-3 text-sm"><Rocket size={16} /> {isLive ? "Perbarui" : "Terbitkan"}</button>
         </div>
       </header>
-      {isAutoFlexKey(event.template) && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#dfc8d2] bg-[#fff7f5] px-3 py-2 text-xs leading-5 text-[#754052]"><span>Versi Canvas adalah komposisi terpisah; motion Auto-Flex tidak disalin persis. Publik tetap memakai desain lama sampai Terbitkan.</span><a href={`/events/${eventId}/undangan`} className="inline-flex min-h-11 items-center font-bold underline">Kembali ke form Auto-Flex</a></div>}
+      {isAutoFlexKey(event.template) && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#dfc8d2] bg-[#fff7f5] px-3 py-2 text-xs leading-5 text-[#754052]"><span>Kanvas ini disusun dari template <strong>{AUTO_FLEX_THEMES[event.template as keyof typeof AUTO_FLEX_THEMES]?.label ?? event.template}</strong> beserta semua asetnya (tab Elemen → Aset template ini). Publik tetap memakai desain template sampai Anda menekan Terbitkan.</span><span className="flex flex-wrap gap-3"><a href={`/events/${eventId}/undangan?mode=canvas&fresh=1`} onClick={(e) => { if (!confirm("Susun ulang kanvas dari template? Perubahan kanvas yang belum diterbitkan akan diganti saat tersimpan.")) e.preventDefault(); }} className="inline-flex min-h-11 items-center font-bold underline">Muat ulang dari template</a><a href={`/events/${eventId}/undangan`} className="inline-flex min-h-11 items-center font-bold underline">Kembali ke pilihan template</a></span></div>}
 
       <div className="flex min-h-0 flex-1">
         {/* Rel tab kiri */}

@@ -14,6 +14,10 @@ export type AssetDef = {
   w: number;
   h: number;
   draw: Draw;
+  /** Gambar raster (aset template). Bila ada, thumbnail panel memakai <img> lazy agar ringan. */
+  src?: string;
+  /** Template Auto-Flex pemilik aset ini; ditampilkan paling atas saat mengedit template tersebut. */
+  template?: string;
   /** Warna bawaan yang paling cocok untuk aset ini. */
   c1?: string;
   c2?: string;
