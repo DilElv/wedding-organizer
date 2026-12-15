@@ -109,7 +109,7 @@ export type Theme = {
   ink: string; muted: string; accent: string; bg: string; surface: string; btn: string; onBtn: string;
 };
 
-export type Doc = { v: 1; theme: Theme; pages: Page[]; opening?: Opening; pageOrder?: "manual"; /** Template Auto-Flex asal dokumen; dipakai agar kanvas selalu mengikuti template terpilih. */ source?: string };
+export type Doc = { v: 1; theme: Theme; pages: Page[]; opening?: Opening; pageOrder?: "manual"; /** Berkas font milik template (@font-face lokal) yang dipakai teks salinan. */ fonts?: { family: string; src: string }[]; /** Template Auto-Flex asal dokumen; dipakai agar kanvas selalu mengikuti template terpilih. */ source?: string };
 
 export const DEFAULT_THEME: Theme = {
   display: "Cormorant Garamond", body: "Mulish", script: "Pinyon Script",
@@ -274,7 +274,11 @@ export function sanitizeDoc(input: unknown): Doc {
       ...(pg.layerOrder === "manual" ? { layerOrder: "manual" as const } : {}), ...(pg.fixed === true ? { fixed: true as const } : {}) };
   });
   if (!pages.length) pages.push({ id: newId(), h: BASE_H, bg: { kind: "color", color: theme.bg }, els: [] });
-  return { v: 1, theme, pages, opening: sanitizeOpening(d.opening), ...(d.pageOrder === "manual" ? { pageOrder: "manual" as const } : {}), ...(typeof d.source === "string" && /^[A-Z0-9_]{2,60}$/.test(d.source) ? { source: d.source } : {}) };
+  // Hanya berkas font dari folder template/unggahan sendiri.
+  const fonts = (Array.isArray(d.fonts) ? d.fonts : []).slice(0, 12).map((f) => obj(f))
+    .filter((f) => typeof f.family === "string" && FONT_NAME.test(f.family) && typeof f.src === "string" && /^\/(auto-flex|uploads)\/[\w./-]+\.(ttf|otf|woff2?)$/i.test(f.src) && !f.src.includes(".."))
+    .map((f) => ({ family: f.family as string, src: f.src as string }));
+  return { v: 1, theme, pages, opening: sanitizeOpening(d.opening), ...(d.pageOrder === "manual" ? { pageOrder: "manual" as const } : {}), ...(fonts.length ? { fonts } : {}), ...(typeof d.source === "string" && /^[A-Z0-9_]{2,60}$/.test(d.source) ? { source: d.source } : {}) };
 }
 
 /** Isi teks dinamis: {pria}, {wanita}, {tanggal}, {tamu}, {lokasi} diganti data acara saat ditampilkan. */

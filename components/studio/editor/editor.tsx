@@ -10,7 +10,7 @@ import {
 import { toast } from "sonner";
 import { ASSET_MAP } from "../assets";
 import { WIDGET_INFO } from "../widgets";
-import { studioFontsHref, themeVars, makeVars } from "../render";
+import { extraFontHrefs, localFontCss, studioFontsHref, themeVars, makeVars } from "../render";
 import { saveCanvas, uploadCanvasImage } from "@/app/(dashboard)/events/canvas-actions";
 import { BASE_H, BASE_W, PHOTO_FRAMES, TRANSITIONS, newId, type Background, type Doc, type El, type Page, type Theme, type WidgetKind } from "@/lib/canvas/schema";
 import { starterDoc } from "@/lib/canvas/starter";
@@ -302,6 +302,8 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-100 text-slate-800" style={themeVars(doc.theme) as CSSProperties} data-lenis-prevent>
       {fonts && <link rel="stylesheet" href={fonts} />}
+      {extraFontHrefs(doc).map((h) => <link key={h} rel="stylesheet" href={h} />)}
+      {doc.fonts?.length ? <style>{localFontCss(doc)}</style> : null}
 
       {/* Bilah atas */}
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3">

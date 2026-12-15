@@ -80,17 +80,39 @@ const clips = (c: CSSStyleDeclaration) => c.clipPath !== "none" && !/^inset\((\s
 const isVisible = (el: Element) => (el as HTMLElement).checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true;
 
 export type Uploader = (file: File) => Promise<string | null>;
-type Ctx = { upload?: Uploader; section: HTMLElement; top: number; left: number; theme: Theme; fonts: { display: string; body: string; script: string }; tokens: [string, string][]; photos: Map<string, string>; out: { el: El; z: number; order: number }[]; order: number };
+type Ctx = { stage?: boolean; upload?: Uploader; section: HTMLElement; top: number; left: number; theme: Theme; fonts: { display: string; body: string; script: string }; tokens: [string, string][]; photos: Map<string, string>; out: { el: El; z: number[]; order: number }[]; order: number };
 
 function push(ctx: Ctx, el: El, node: Element, zOverride?: number) {
-  if (zOverride !== undefined) { ctx.out.push({ el, z: zOverride, order: ctx.order++ }); return; }
-  let z = 0;
-  for (let n: Element | null = node; n && n !== ctx.section; n = n.parentElement) {
-    const zi = parseInt(getComputedStyle(n).zIndex, 10);
-    if (Number.isFinite(zi)) { z = zi; break; }
-  }
-  ctx.out.push({ el, z, order: ctx.order++ });
+  if (zOverride !== undefined) { ctx.out.push({ el, z: [zOverride], order: ctx.order++ }); return; }
+  ctx.out.push({ el, z: stackKey(node, ctx.section), order: ctx.order++ });
 }
+
+/**
+ * Urutan lukis seperti browser: satu angka per konteks tumpukan dari luar ke dalam.
+ * Di tingkat terdalam, isi biasa (tak berposisi) di bawah elemen berposisi z auto/0.
+ */
+function stackKey(node: Element, stop: Element) {
+  const chain: Element[] = [];
+  for (let n: Element | null = node; n && n !== stop; n = n.parentElement) chain.unshift(n);
+  const key: number[] = [];
+  let positioned = false, ownContext = false;
+  for (const n of chain) {
+    const c = getComputedStyle(n);
+    const zi = parseInt(c.zIndex, 10);
+    const context = Number.isFinite(zi) || c.isolation === "isolate" || Number(c.opacity) < 1 || c.transform !== "none" || c.rotate !== "none" || c.scale !== "none" || c.translate !== "none" || c.filter !== "none" || c.mixBlendMode !== "normal";
+    if (context) { key.push(Number.isFinite(zi) ? zi : 0); positioned = false; }
+    else if (c.position !== "static") positioned = true;
+    ownContext = context;
+  }
+  // Latar akar konteks di bawah semua isinya (termasuk z negatif).
+  key.push(ownContext ? -1e6 : positioned ? 0 : -0.5);
+  return key;
+}
+// Sama sampai salah satu habis = satu lapisan (atau akar dan isinya): urutan DOM yang menentukan.
+const compareKeys = (a: number[], b: number[]) => {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+};
 
 const base = (x: number, y: number, w: number, h: number, rot = 0, opacity = 1) => ({ id: newId(), x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, w: Math.max(4, Math.round(w * 10) / 10), h: Math.max(1, Math.round(h * 10) / 10), rot: Math.round(rot * 10) / 10, opacity, locked: false });
 
@@ -101,6 +123,22 @@ function opacityOf(el: Element, stop: Element) {
 }
 
 // Kotak tanpa transform: pusat dari rect (sudah termasuk transform), ukuran dari offset × skala.
+/** Transform tanpa putaran berarti (kemiringan < 2°; 180° + cermin = cermin saja), atau null bila benar-benar diputar. */
+function flat(xf: Xf) {
+  const r = ((xf.rot % 360) + 360) % 360;
+  if (r < 2 || r > 358) return { sx: Math.sign(xf.sx) || 1, sy: Math.sign(xf.sy) || 1 };
+  if (Math.abs(r - 180) < 2) return { sx: -(Math.sign(xf.sx) || 1), sy: -(Math.sign(xf.sy) || 1) };
+  return null;
+}
+/** Bentuk dari radius keempat sudut: lingkaran/oval, lengkung (atas bulat, bawah siku) atau sudut membulat. */
+function cornerMask(c: CSSStyleDeclaration, w: number, h: number): { mask: ImageMask; radius: number } {
+  const px = (v: string, side: number) => { const n = parseFloat(v) || 0; return v.includes("%") ? (n / 100) * side : n; };
+  const [tl, tr, br, bl] = [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius].map((v) => px(v.split(" ")[0], w));
+  const big = (r: number) => r >= Math.min(w, h) / 2 - 1;
+  if (big(tl) && big(tr) && big(br) && big(bl)) return { mask: Math.abs(w - h) < 2 ? "circle" : "oval", radius: 0 };
+  if (big(tl) && big(tr) && br < w * 0.15 && bl < w * 0.15) return { mask: "arch", radius: 0 };
+  return tl > 0 ? { mask: "rounded", radius: tl } : { mask: "none", radius: 0 };
+}
 function box(el: HTMLElement | SVGElement, ctx: Ctx) {
   const r = el.getBoundingClientRect();
   const xf = cumulative(el, ctx.section);
@@ -252,6 +290,101 @@ function splitShadows(value: string) {
   return out;
 }
 
+/** Potongan gambar (object-fit diperhitungkan) yang jatuh di dalam `view`, sebagai PNG yang diunggah. */
+async function cropImage(img: HTMLImageElement, b: { x: number; y: number; w: number; h: number; xf: Xf }, view: { x: number; y: number; w: number; h: number }, upload: Uploader) {
+  // Salinan segar yang pasti sudah termuat (elemen aslinya bisa lazy/belum terurai).
+  const fresh = new Image();
+  fresh.src = img.currentSrc || img.src;
+  try { await fresh.decode(); } catch { return null; }
+  const nw = fresh.naturalWidth, nh = fresh.naturalHeight;
+  if (!nw || !nh) return null;
+  const fit = getComputedStyle(img).objectFit;
+  let dw = b.w, dh = b.h;
+  if (fit === "cover" || fit === "contain") {
+    const k = fit === "cover" ? Math.max(b.w / nw, b.h / nh) : Math.min(b.w / nw, b.h / nh);
+    dw = nw * k; dh = nh * k;
+  }
+  const scale = Math.min(2, 2400 / Math.max(view.w, view.h));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(view.w * scale); canvas.height = Math.round(view.h * scale);
+  const g = canvas.getContext("2d")!;
+  g.scale(scale, scale);
+  g.translate(b.x - view.x + b.w / 2, b.y - view.y + b.h / 2);
+  const f = flat(b.xf) ?? { sx: 1, sy: 1 };
+  g.scale(f.sx, f.sy);
+  g.beginPath(); g.rect(-b.w / 2, -b.h / 2, b.w, b.h); g.clip();
+  g.drawImage(fresh, -dw / 2, -dh / 2, dw, dh);
+  const blob = await new Promise<Blob | null>((r) => { try { canvas.toBlob(r, "image/png"); } catch { r(null); } });
+  return blob ? upload(new File([blob], "potongan.png", { type: "image/png" })) : null;
+}
+
+/** SVG mandiri: gaya terhitung, gambar <image> dan rujukan url(#id) dibawa masuk agar bisa dirender sebagai gambar. */
+const dataUrlCache = new Map<string, Promise<string | null>>();
+function dataUrl(url: string) {
+  let job = dataUrlCache.get(url);
+  if (!job) {
+    job = fetch(url).then((r) => (r.ok ? r.blob() : null)).then((blob) => blob && new Promise<string | null>((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = () => res(null); fr.readAsDataURL(blob); })).catch(() => null);
+    dataUrlCache.set(url, job);
+  }
+  return job;
+}
+const SVG_PROPS = ["fill", "stroke", "stroke-width", "opacity", "fill-opacity", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "display", "visibility", "transform", "transform-origin", "transform-box", "mix-blend-mode", "filter"];
+async function svgMarkup(svg: SVGSVGElement, w: number, h: number) {
+  const doc = svg.ownerDocument;
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  const src = [svg, ...Array.from(svg.querySelectorAll("*"))], dst = [clone, ...Array.from(clone.querySelectorAll("*"))];
+  src.forEach((node, i) => {
+    const cs = getComputedStyle(node);
+    // Akar: transform dan opacity sudah dibawa elemen kanvasnya sendiri.
+    const props = i === 0 ? SVG_PROPS.filter((p) => !/^(transform|opacity|filter|mix-blend-mode)/.test(p)) : SVG_PROPS;
+    (dst[i] as SVGElement).setAttribute("style", props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";"));
+  });
+  // Rujukan url(#id) ke <defs> di luar SVG ini ikut disalin.
+  const defs = doc.createElementNS("http://www.w3.org/2000/svg", "defs");
+  const ids = new Set<string>();
+  const collect = (text: string) => { for (const m of text.matchAll(/url\(["']?#([^"')]+)["']?\)/g)) ids.add(m[1]); };
+  collect(new XMLSerializer().serializeToString(clone));
+  for (const id of ids) if (!clone.querySelector(`#${CSS.escape(id)}`)) { const ref = doc.getElementById(id); if (ref) defs.appendChild(ref.cloneNode(true)); }
+  if (defs.childNodes.length) clone.insertBefore(defs, clone.firstChild);
+  for (const image of Array.from(clone.querySelectorAll("image"))) {
+    const href = image.getAttribute("href") ?? image.getAttributeNS("http://www.w3.org/1999/xlink", "href");
+    if (!href || href.startsWith("data:")) continue;
+    const data = await dataUrl(new URL(href, doc.baseURI).href);
+    if (data) { image.setAttribute("href", data); image.removeAttributeNS("http://www.w3.org/1999/xlink", "href"); }
+  }
+  const color = getComputedStyle(svg).color;
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", String(w)); clone.setAttribute("height", String(h));
+  clone.setAttribute("color", color);
+  return new XMLSerializer().serializeToString(clone).replace(/currentColor/g, color);
+}
+
+/** Seluruh latar elemen (warna + lapisan url/gradasi + blend + radius + clip-path) → PNG lewat SVG foreignObject. */
+async function rasterBackground(el: HTMLElement, w: number, h: number, upload: Uploader) {
+  const c = getComputedStyle(el);
+  let image = c.backgroundImage;
+  for (const m of Array.from(image.matchAll(/url\(["']?([^"')]+)["']?\)/g))) {
+    const data = await dataUrl(new URL(m[1], el.ownerDocument.baseURI).href);
+    image = image.replace(m[0], data ? `url("${data}")` : "none");
+  }
+  const W = Math.max(1, Math.round(w)), H = Math.max(1, Math.round(h));
+  const css = [
+    `width:${W}px`, `height:${H}px`, `background-color:${c.backgroundColor}`, `background-image:${image}`,
+    `background-size:${c.backgroundSize}`, `background-position:${c.backgroundPosition}`, `background-repeat:${c.backgroundRepeat}`,
+    `background-blend-mode:${c.backgroundBlendMode}`, `border-radius:${c.borderRadius}`, `clip-path:${c.clipPath}`,
+  ].join(";").replace(/"/g, "'").replace(/&/g, "&amp;");
+  const scale = Math.min(2, 2400 / Math.max(W, H));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * scale}" height="${H * scale}"><foreignObject width="${W}" height="${H}" transform="scale(${scale})"><div xmlns="http://www.w3.org/1999/xhtml" style="${css}"></div></foreignObject></svg>`;
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  try { await img.decode(); } catch { return null; }
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
+  canvas.getContext("2d")!.drawImage(img, 0, 0);
+  const blob = await new Promise<Blob | null>((r) => { try { canvas.toBlob(r, "image/png"); } catch { r(null); } });
+  return blob ? upload(new File([blob], "latar.png", { type: "image/png" })) : null;
+}
+
 function range(start: number, step: number, total: number) {
   const out: number[] = [];
   let s = start; while (s > 0) s -= step;
@@ -261,7 +394,15 @@ function range(start: number, step: number, total: number) {
 
 // ---------- teks ----------
 function fontRole(family: string, ctx: Ctx) {
-  const name = family.split(",")[0].trim().replace(/^["']|["']$/g, "");
+  let name = family.split(",")[0].trim().replace(/^["']|["']$/g, "");
+  // next/font: "__Great_Vibes_3a5b1c" → "Great Vibes" (dimuat Studio dari Google Fonts).
+  const hashed = name.match(/^__(.+?)(?:_Fallback)?_[0-9a-f]{5,8}$/);
+  if (hashed) name = hashed[1].replace(/_/g, " ");
+  // Auto-Flex mendaftarkan font desain dengan nama perannya sendiri.
+  if (name === "script" || name === "display" || name === "body") return name;
+  // Font situs (app/layout.tsx) → nama Google Fonts yang sama, agar bisa dimuat Studio.
+  const site: Record<string, string> = { siteScript: "Pinyon Script", siteSans: "Manrope" };
+  if (site[name]) return site[name];
   if (name === ctx.fonts.script) return "script";
   if (name === ctx.fonts.display) return "display";
   if (name === ctx.fonts.body) return "body";
@@ -323,10 +464,12 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
     for (const child of Array.from(node.children)) {
       if (consumed.has(child)) continue;
       const ccs = getComputedStyle(child);
-      if (ccs.display === "none" || ccs.position === "fixed" || child.tagName === "SECTION" && child !== section) continue;
-      if (/petal|particle|scrollCue|anchor/i.test(child.getAttribute("class") ?? "")) continue;
+      if (ccs.display === "none" || (!ctx.stage && (ccs.position === "fixed" || child.tagName === "SECTION" && child !== section))) continue;
+      // Navigasi adegan, dialog menu dan teks khusus pembaca layar bukan bagian tampilan.
+      if (ctx.stage && (child.tagName === "NAV" || child.tagName === "DIALOG" || /\bsr-only\b/.test(child.getAttribute("class") ?? ""))) continue;
+      if (/petal|particle|scrollCue/i.test(child.getAttribute("class") ?? "")) continue;
       if (!isVisible(child) && !child.querySelector("img")) continue;
-      if (child.tagName === "IMG") { if (isVisible(child)) imageEl(child as HTMLImageElement, ctx); continue; }
+      if (child.tagName === "IMG") { if (isVisible(child)) await imageEl(child as HTMLImageElement, ctx); continue; }
       if (child.tagName === "svg") { if (isVisible(child)) await svgEl(child as unknown as SVGSVGElement, ctx); continue; }
       if (child.tagName === "IFRAME" || child.tagName === "VIDEO" || child.tagName === "AUDIO") continue;
       const el = child as HTMLElement;
@@ -341,6 +484,8 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
   section.querySelectorAll("form, iframe, [class*='countdown' i], [id$='gift-details']").forEach((n) => {
     const kind = widgetFor(n, ctx);
     if (!kind) return;
+    // Hanya wadah hitung mundur terluar (sel-selnya juga bernama "countdown…").
+    if (kind === "countdown" && n.parentElement?.closest("[class*='countdown' i]")) return;
     const holder = widgetBox(n, kind, ctx);
     const b = box(holder as HTMLElement, ctx);
     if (!b.w || !b.h) return;
@@ -350,10 +495,10 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
   });
   await walk(section);
 
-  const els = ctx.out.sort((a, b) => a.z - b.z || a.order - b.order).map((o) => o.el);
+  const els = ctx.out.sort((a, b) => compareKeys(a.z, b.z) || a.order - b.order).map((o) => o.el);
   return { id: newId(), h, bg: { kind: "color", color: pageColor.slice(0, 7) }, els, transition: "fade", layerOrder: "manual", fixed: true };
 
-  function imageEl(img: HTMLImageElement, ctx: Ctx) {
+  async function imageEl(img: HTMLImageElement, ctx: Ctx) {
     const raw = img.currentSrc || img.src;
     if (!raw) return;
     const src = localSrc(raw);
@@ -361,12 +506,41 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
     if (b.w < 2 || b.h < 2) return;
     const opacity = opacityOf(img, ctx.section);
     const anim = motionOf(img);
+    // Gambar raksasa yang menjulur jauh keluar halaman (latar "kamera" yang di-zoom): simpan bagian terlihatnya saja.
+    if (ctx.upload && flat(b.xf) && (b.x < -BASE_W / 2 || b.x + b.w > BASE_W * 1.5 || b.w > BASE_W * 2.5 || b.y < -BASE_H / 2)) {
+      const pageH = ctx.section.getBoundingClientRect().height;
+      const ix = Math.max(0, b.x), iy = Math.max(0, b.y);
+      const iw = Math.min(BASE_W, b.x + b.w) - ix, ih = Math.min(pageH, b.y + b.h) - iy;
+      if (iw < 2 || ih < 2) return;
+      const cropped = await cropImage(img, b, { x: ix, y: iy, w: iw, h: ih }, ctx.upload);
+      if (cropped) push(ctx, { ...base(ix, iy, iw, ih, 0, opacity), anim, type: "image", props: { src: cropped, mask: "none", frameStyle: "none", radius: 0, zoom: 1, posX: 50, posY: 50, border: 0, borderColor: "#ffffff" } }, img);
+      return;
+    }
     // Gambar di dalam jendela terpotong (oval, cermin): ukuran = jendela, foto dipotong cover.
     let clip: HTMLElement | null = null;
     for (let n = img.parentElement; n && n !== ctx.section; n = n.parentElement) {
       const c = getComputedStyle(n);
       if (c.overflow !== "visible" || c.maskImage !== "none" || c.webkitMaskImage && c.webkitMaskImage !== "none" || clips(c)) { clip = n; break; }
     }
+    // Hiasan (bukan foto acara) di jendela persegi biasa: utuh di dalam = posisinya sendiri; menjulur keluar = dipotong.
+    if (clip && !ctx.photos.has(src) && !ctx.photos.has(raw)) {
+      const c = getComputedStyle(clip);
+      const plain = c.maskImage === "none" && !(c.webkitMaskImage && c.webkitMaskImage !== "none") && !clips(c) && !(parseFloat(c.borderTopLeftRadius) > 0);
+      const cb = box(clip, ctx);
+      const inside = b.x >= cb.x - 2 && b.y >= cb.y - 2 && b.x + b.w <= cb.x + cb.w + 2 && b.y + b.h <= cb.y + cb.h + 2;
+      if (inside) clip = null;
+      else if (plain && ctx.upload && flat(b.xf) && flat(cb.xf)) {
+        const pageH = ctx.section.getBoundingClientRect().height;
+        const vx = Math.max(0, b.x, cb.x), vy = Math.max(0, b.y, cb.y);
+        const view = { x: vx, y: vy, w: Math.min(BASE_W, b.x + b.w, cb.x + cb.w) - vx, h: Math.min(pageH, b.y + b.h, cb.y + cb.h) - vy };
+        if (view.w < 2 || view.h < 2) return;
+        const cropped = await cropImage(img, b, view, ctx.upload);
+        if (cropped) push(ctx, { ...base(view.x, view.y, view.w, view.h, 0, opacity), anim, type: "image", props: { src: cropped, mask: "none", frameStyle: "none", radius: 0, zoom: 1, posX: 50, posY: 50, border: 0, borderColor: "#ffffff" } }, img);
+        return;
+      }
+    }
+    // Foto yang jauh lebih kecil dari jendelanya (mis. potret di dalam latar "dunia"): pakai kotaknya sendiri.
+    if (clip) { const cb = box(clip, ctx); if (b.w * b.h < cb.w * cb.h * 0.8) clip = null; }
     const asset = ASSET_BY_SRC.get(src);
     if (asset && !clip) {
       let rot = b.xf.rot, flipX = b.xf.sx < 0;
@@ -375,15 +549,17 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
       return;
     }
     let target = b, mask: ImageMask = "none", radius = 0, maskSrc: string | undefined;
+    if (!clip) {
+      // Sudut membulat milik gambar itu sendiri.
+      ({ mask, radius } = cornerMask(getComputedStyle(img), b.w, b.h));
+    }
     if (clip) {
       const cb = box(clip, ctx), c = getComputedStyle(clip);
       target = cb;
-      const r = parseFloat(c.borderTopLeftRadius) || 0;
       const maskUrl = (c.maskImage !== "none" ? c.maskImage : c.webkitMaskImage || "").match(/url\(["']?([^"')]+)["']?\)/)?.[1];
       if (maskUrl) maskSrc = localSrc(maskUrl);
       else if (c.maskImage !== "none" || (c.webkitMaskImage && c.webkitMaskImage !== "none")) mask = "oval";
-      else if (c.borderTopLeftRadius.includes("%") ? parseFloat(c.borderTopLeftRadius) >= 50 : r >= Math.min(cb.w, cb.h) / 2 - 1) mask = Math.abs(cb.w - cb.h) < 2 ? "circle" : "oval";
-      else if (r > 0) { mask = "rounded"; radius = r; }
+      else ({ mask, radius } = cornerMask(c, cb.w, cb.h));
     }
     const pos = getComputedStyle(img).objectPosition.split(" ").map((v) => (v.endsWith("%") ? parseFloat(v) : 50));
     const token = ctx.photos.get(src) ?? ctx.photos.get(raw);
@@ -395,31 +571,31 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
   async function svgEl(svg: SVGSVGElement, ctx: Ctx) {
     if (!ctx.upload) return;
     const b = box(svg, ctx);
-    if (b.w < 2 || b.h < 2 || b.w * b.h > 160000) return;
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    const color = getComputedStyle(svg).color;
-    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    clone.setAttribute("width", String(b.w)); clone.setAttribute("height", String(b.h));
-    clone.setAttribute("color", color);
-    clone.style.color = color;
-    const markup = new XMLSerializer().serializeToString(clone).replace(/currentColor/g, color);
-    const key = `svg|${markup}`;
+    if (b.w < 2 || b.h < 2) return;
+    const pageH = ctx.section.getBoundingClientRect().height;
+    const vx = Math.max(0, b.x), vy = Math.max(0, b.y);
+    const view = { x: vx, y: vy, w: Math.min(BASE_W, b.x + b.w) - vx, h: Math.min(pageH, b.y + b.h) - vy };
+    if (view.w < 2 || view.h < 2) return;
+    const markup = await svgMarkup(svg, b.w, b.h);
+    const key = `svg|${markup}|${Math.round(b.x - view.x)},${Math.round(b.y - view.y)},${Math.round(view.w)}x${Math.round(view.h)}`;
     let job = gradientCache.get(key);
     if (!job) {
       job = (async () => {
         const img = new Image();
         img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
         try { await img.decode(); } catch { return null; }
+        const scale = Math.min(3, 2400 / Math.max(view.w, view.h));
         const canvas = document.createElement("canvas");
-        canvas.width = Math.round(b.w * 3); canvas.height = Math.round(b.h * 3);
-        canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.width = Math.round(view.w * scale); canvas.height = Math.round(view.h * scale);
+        canvas.getContext("2d")!.drawImage(img, (b.x - view.x) * scale, (b.y - view.y) * scale, b.w * scale, b.h * scale);
         const blob = await new Promise<Blob | null>((r) => { try { canvas.toBlob(r, "image/png"); } catch { r(null); } });
         return blob ? ctx.upload!(new File([blob], "ikon.png", { type: "image/png" })) : null;
       })();
       gradientCache.set(key, job);
     }
     const src = await job;
-    if (src) push(ctx, { ...base(b.x, b.y, b.w, b.h, b.xf.rot, opacityOf(svg, ctx.section)), anim: motionOf(svg as unknown as HTMLElement), type: "image", props: { src, mask: "none", frameStyle: "none", radius: 0, zoom: 1, posX: 50, posY: 50, border: 0, borderColor: "#ffffff" } }, svg);
+    const whole = view.w === b.w && view.h === b.h;
+    if (src) push(ctx, { ...base(view.x, view.y, view.w, view.h, whole ? b.xf.rot : 0, opacityOf(svg, ctx.section)), anim: motionOf(svg as unknown as HTMLElement), type: "image", props: { src, mask: "none", frameStyle: "none", radius: 0, zoom: 1, posX: 50, posY: 50, border: 0, borderColor: "#ffffff" } }, svg);
   }
 
   async function decorate(el: HTMLElement, ctx: Ctx) {
@@ -428,8 +604,16 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
     if (b.w < 1 || b.h < 1) return;
     const opacity = opacityOf(el, ctx.section);
     // Jendela bertopeng (mask/clip) tidak bisa dibentuk ulang sebagai kotak: isinya saja yang disalin.
-    const masked = c.maskImage !== "none" || (c.webkitMaskImage && c.webkitMaskImage !== "none") || clips(c);
-    const fill = masked ? null : hex(c.backgroundColor) ?? (c.backgroundImage.includes("gradient") && !c.backgroundImage.includes("url(") ? firstColor(c.backgroundImage) : null);
+    const maskImg = c.maskImage !== "none" || (c.webkitMaskImage && c.webkitMaskImage !== "none");
+    const masked = maskImg || clips(c);
+    // Latar rumit (gradasi, potongan clip-path, campuran blend): dirender utuh oleh browser jadi satu gambar.
+    const complex = !!ctx.upload && !maskImg && c.backgroundImage !== "none" && (c.backgroundImage.includes("gradient") || clips(c) || /\.svg\b/i.test(c.backgroundImage) || /round|space/.test(c.backgroundRepeat) || c.backgroundBlendMode.split(",").some((m) => m.trim() !== "normal"));
+    if (complex && flat(b.xf)) {
+      const src = await rasterBackground(el, b.w, b.h, ctx.upload!);
+      if (src) push(ctx, { ...base(b.x, b.y, b.w, b.h, b.xf.rot, opacity), type: "image", props: { src, mask: "none", frameStyle: "none", radius: 0, zoom: 1, posX: 50, posY: 50, border: 0, borderColor: "#ffffff" } }, el);
+    }
+    const painted = complex && flat(b.xf);
+    const fill = masked || painted ? null : hex(c.backgroundColor) ?? (c.backgroundImage.includes("gradient") && !c.backgroundImage.includes("url(") ? firstColor(c.backgroundImage) : null);
     const bw = ["Top", "Right", "Bottom", "Left"].map((s) => parseFloat(c.getPropertyValue(`border-${s.toLowerCase()}-width`)) || 0);
     const bc = ["top", "right", "bottom", "left"].map((s) => hex(c.getPropertyValue(`border-${s}-color`)));
     const uniform = bw.every((w) => w === bw[0]) && bc.every((x) => x === bc[0]);
@@ -459,7 +643,12 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
       const side = i === 0 ? base(b.x, b.y, b.w, w) : i === 2 ? base(b.x, b.y + b.h - w, b.w, w) : i === 1 ? base(b.x + b.w - w, b.y, w, b.h) : base(b.x, b.y, w, b.h);
       push(ctx, { ...side, opacity, type: "shape", props: { shape: "rect", fill: bc[i]!, stroke: "#00000000", strokeWidth: 0, radius: 0 } }, el);
     });
-    if (c.backgroundImage.includes("url(")) (await backgroundTiles(el, { x: b.x, y: b.y, w: b.w, h: b.h }, ctx, false)).forEach((t) => push(ctx, { ...t, opacity }, el));
+    if (!painted && c.backgroundImage.includes("url(")) {
+      const pageH = ctx.section.getBoundingClientRect().height;
+      (await backgroundTiles(el, { x: b.x, y: b.y, w: b.w, h: b.h }, ctx, false))
+        .filter((t) => t.x < BASE_W && t.x + t.w > 0 && t.y < pageH && t.y + t.h > 0)
+        .forEach((t) => push(ctx, { ...t, opacity }, el));
+    }
     const frameUrl = c.borderImageSource.match(/url\(["']?([^"')]+)["']?\)/)?.[1];
     if (frameUrl && ctx.upload) {
       const src = await rasterBorderImage(frameUrl, c, b.w, b.h, bw, ctx.upload);
@@ -487,7 +676,14 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
         return;
       }
       if (c.display.includes("flex") || c.display.includes("grid")) text = text.replace(/\n/g, " ");
-      const t = textEl(text, el, { x: b.x + pl + bl, y: b.y + pt + bt, w: b.w - pl - pr - bl - br, h: b.h }, xf.rot, ctx, c.display.includes("flex") && c.justifyContent === "center" ? "center" : undefined);
+      // Tinggi/posisi tegak dari teks sebenarnya (grid/flex bisa memusatkan teks di kotak yang jauh lebih tinggi).
+      let ty = b.y + pt + bt, th = b.h;
+      if (!xf.rot) {
+        const range = el.ownerDocument.createRange(); range.selectNodeContents(el);
+        const rr = range.getBoundingClientRect();
+        if (rr.height > 0 && rr.height < b.h - pt - bt - 2) { ty = rr.top - ctx.top; th = rr.height; }
+      }
+      const t = textEl(text, el, { x: b.x + pl + bl, y: ty, w: b.w - pl - pr - bl - br, h: th }, xf.rot, ctx, c.display.includes("flex") && c.justifyContent === "center" ? "center" : undefined);
       if (t) push(ctx, t, el);
       return;
     }
@@ -502,6 +698,67 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
 }
 
 /** Tangkap seluruh template menjadi dokumen Studio. */
+/**
+ * Semua bab dianggap sudah terlihat, gambar lazy dipaksa muat, lalu setiap animasi dilompatkan ke
+ * keadaan akhirnya (animasi berulang dihentikan di pose awal) agar yang tersalin = pose diam template.
+ */
+/** Lompatkan animasi berhingga (perjalanan kamera, pembuka) ke akhirnya; yang berulang dihentikan di pose awal. */
+function fastForward(doc: Document) {
+  for (const a of doc.getAnimations()) {
+    const timing = a.effect?.getComputedTiming();
+    if (timing && timing.iterations === Infinity) { a.pause(); a.currentTime = 0; } else { try { a.finish(); } catch { a.cancel(); } }
+  }
+}
+
+async function settle(root: HTMLElement) {
+  const doc = root.ownerDocument;
+  root.querySelectorAll<HTMLElement>("[data-reveal]").forEach((n) => { n.dataset.reveal = "visible"; });
+  await Promise.all(Array.from(root.querySelectorAll("img")).map((img) => {
+    img.loading = "eager";
+    return img.complete && img.naturalWidth ? null : Promise.race([img.decode().catch(() => null), new Promise((r) => setTimeout(r, 8000))]);
+  }));
+  const frame = () => new Promise((r) => doc.defaultView!.requestAnimationFrame(() => r(null)));
+  await frame(); await frame();
+  fastForward(doc);
+  await frame();
+  materializePseudos(root);
+  await frame();
+}
+
+/**
+ * ::before/::after tak bisa diukur atau dipilih langsung. Tiap pseudo yang tampil diganti elemen
+ * sungguhan bergaya terhitung sama (pseudo aslinya dimatikan), lalu ikut tersalin seperti elemen biasa.
+ */
+const PSEUDO_SKIP = new Set(["IMG", "INPUT", "TEXTAREA", "SELECT", "IFRAME", "VIDEO", "AUDIO", "CANVAS", "BR", "HR"]);
+function materializePseudos(root: HTMLElement) {
+  const doc = root.ownerDocument;
+  if (!doc.getElementById("snap-pseudo-off")) {
+    const style = doc.createElement("style");
+    style.id = "snap-pseudo-off";
+    style.textContent = "[data-snap-b]::before{content:none!important}[data-snap-a]::after{content:none!important}";
+    doc.head.appendChild(style);
+  }
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>("*"))) {
+    if (PSEUDO_SKIP.has(el.tagName) || el.namespaceURI !== "http://www.w3.org/1999/xhtml" || el.hasAttribute("data-snap-pseudo")) continue;
+    for (const which of ["::before", "::after"] as const) {
+      const flag = which === "::before" ? "data-snap-b" : "data-snap-a";
+      if (el.hasAttribute(flag)) continue;
+      const cs = getComputedStyle(el, which);
+      if (cs.content === "none" || cs.content === "normal" || cs.display === "none") continue;
+      const span = doc.createElement("span");
+      span.setAttribute("data-snap-pseudo", which);
+      for (let i = 0; i < cs.length; i++) { const prop = cs[i]; span.style.setProperty(prop, cs.getPropertyValue(prop)); }
+      span.style.setProperty("animation", "none");
+      span.style.setProperty("transition", "none");
+      // Isi teks (tanda kutip, simbol); url()/counter tidak dibawa.
+      const text = cs.content.match(/^"((?:[^"\\]|\\.)*)"$/)?.[1];
+      if (text) span.textContent = text.replace(/\\(.)/g, "$1");
+      el.setAttribute(flag, "");
+      if (which === "::before") el.prepend(span); else el.append(span);
+    }
+  }
+}
+
 export async function captureTemplate(root: HTMLElement, event: InvitationEvent, vars: TextVars, upload?: Uploader): Promise<Doc> {
   await root.ownerDocument.fonts.ready;
   const fonts = event.design.fonts;
@@ -516,10 +773,70 @@ export async function captureTemplate(root: HTMLElement, event: InvitationEvent,
   // Buka detail hadiah agar rekening ikut terukur.
   root.querySelectorAll<HTMLElement>("[id$='gift-details']").forEach((n) => { n.dataset.open = "true"; n.removeAttribute("inert"); });
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const sections = Array.from(root.querySelectorAll<HTMLElement>("section")).filter((s) => !s.parentElement?.closest("section") && s.offsetHeight > 0);
   const pages: Page[] = [];
-  for (const section of sections) pages.push(await captureSection(section, { upload, theme, fonts, tokens, photos }));
-  return { ...sanitizeDoc({ v: 1, theme, pageOrder: "manual", opening: { preset: "none", color: theme.bg, color2: theme.accent, ink: theme.ink, asset: "", title: "", button: "Buka Undangan", photo: false }, pages }), source: canvasSource(event.template) };
+  const base0 = { upload, theme, fonts, tokens, photos };
+  const stage = root.querySelector<HTMLElement>("[data-scene]");
+  let opened = false;
+  // Sampul dibuka seperti tamu: klik tombol buka, tunggu sampai bab-bab tampil dan diam.
+  const open = async (ready: () => boolean) => {
+    const button = Array.from(root.querySelectorAll<HTMLButtonElement>("button")).find((b) => !b.disabled && /buka|open|lihat undangan|lanjutkan membaca|masuk/i.test(b.textContent ?? "") && b.offsetParent !== null);
+    opened = true;
+    if (!button) return false;
+    button.click();
+    // Animasi pembuka bisa sampai ±8 detik: tunggu bab tampil dan tombol buka hilang.
+    for (let i = 0; i < 60 && !(ready() && (!button.isConnected || button.offsetParent === null)); i++) {
+      if (i > 2) fastForward(root.ownerDocument);
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    await new Promise((r) => setTimeout(r, 600));
+    await settle(root);
+    return true;
+  };
+  if (stage) {
+    // Template berbasis adegan (satu layar, tombol "Lanjut"): tiap adegan = satu halaman.
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const scene = stage.getAttribute("data-scene") ?? String(i);
+      if (seen.has(scene) || scene === "end") break;
+      seen.add(scene);
+      pages.push(await captureSection(stage, { ...base0, stage: true }));
+      const nextButton = () => stage.querySelector<HTMLButtonElement>("button[aria-label*='berikut' i], button[aria-label*='next' i]");
+      const next = nextButton();
+      if (!next && !opened) { if (await open(() => !!nextButton())) continue; break; }
+      if (!next || next.disabled) break;
+      next.click();
+      await new Promise((r) => setTimeout(r, 400));
+      // Perjalanan kamera antar-adegan: tunggu sampai teks tidak lagi inert/tersembunyi.
+      for (let k = 0; k < 40 && (stage.hasAttribute("data-to") || stage.querySelector("[inert]") || stage.getAttribute("data-opening") === "true"); k++) {
+        fastForward(root.ownerDocument);
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      await settle(root);
+    }
+  } else {
+    const visible = () => Array.from(root.querySelectorAll<HTMLElement>("section")).filter((s) => !s.parentElement?.closest("section") && s.offsetHeight > 0);
+    // Sampul tertutup disalin dulu (beberapa template melipatnya setelah dibuka).
+    const cover = visible()[0];
+    const before = visible().length;
+    if (cover) pages.push(await captureSection(cover, base0));
+    await open(() => visible().length > before);
+    // Sampul yang dipasang ulang setelah dibuka (elemen baru, kelas sama) tidak disalin dua kali.
+    for (const section of visible()) if (section !== cover && !(cover && section.className === cover.className)) pages.push(await captureSection(section, base0));
+  }
+  // Font berkas milik template (@font-face lokal) yang dipakai teks: dibawa ke dokumen.
+  const used = new Set(pages.flatMap((p) => p.els.flatMap((e) => (e.type === "text" ? [e.props.font] : []))));
+  const faces: { family: string; src: string }[] = [];
+  for (const sheet of Array.from(root.ownerDocument.styleSheets)) {
+    let rules: CSSRuleList;
+    try { rules = sheet.cssRules; } catch { continue; }
+    for (const rule of Array.from(rules)) {
+      if (!(rule instanceof root.ownerDocument.defaultView!.CSSFontFaceRule)) continue;
+      const family = rule.style.getPropertyValue("font-family").trim().replace(/^["']|["']$/g, "");
+      const src = rule.style.getPropertyValue("src").match(/url\(["']?(\/[^"')]+)["']?\)/)?.[1];
+      if (src && used.has(family) && !faces.some((f) => f.family === family)) faces.push({ family, src });
+    }
+  }
+  return { ...sanitizeDoc({ v: 1, theme, pageOrder: "manual", fonts: faces, opening: { preset: "none", color: theme.bg, color2: theme.accent, ink: theme.ink, asset: "", title: "", button: "Buka Undangan", photo: false }, pages }), source: canvasSource(event.template) };
 }
 
 /**
@@ -538,6 +855,8 @@ export function TemplateSnapshot({ event, vars, upload, onDone }: { event: Invit
       const doc = iframe.contentDocument;
       if (!doc) return;
       document.querySelectorAll("style, link[rel='stylesheet']").forEach((n) => doc.head.appendChild(n.cloneNode(true)));
+      // Variabel font next/font (--font-site-script, dst.) dipasang sebagai kelas di <html>/<body> induk.
+      doc.documentElement.className = document.documentElement.className;
       doc.body.style.margin = "0";
       setBody(doc.body);
     };
@@ -548,27 +867,13 @@ export function TemplateSnapshot({ event, vars, upload, onDone }: { event: Invit
     let cancelled = false;
     const run = async () => {
       const host = () => body.querySelector<HTMLElement>("[data-snapshot-host]");
-      for (let i = 0; i < 60 && !host()?.querySelectorAll("section")[1]; i++) await new Promise((r) => setTimeout(r, 100));
+      for (let i = 0; i < 60 && !host()?.querySelector("section, [data-scene]"); i++) await new Promise((r) => setTimeout(r, 100));
       // Tunggu stylesheet + gambar latar termuat.
       await Promise.all(Array.from(body.ownerDocument.querySelectorAll<HTMLLinkElement>("link[rel='stylesheet']")).map((l) => l.sheet ? null : new Promise((r) => { l.onload = l.onerror = r; setTimeout(r, 3000); })));
       await new Promise((r) => setTimeout(r, 500));
       const root = host();
       if (cancelled || !root) return;
-      // Semua bab dianggap sudah terlihat, lalu setiap animasi dilompatkan ke keadaan akhirnya
-      // (animasi berulang dihentikan di pose awal) agar posisi yang tersalin = posisi diam template.
-      root.querySelectorAll<HTMLElement>("[data-reveal]").forEach((n) => { n.dataset.reveal = "visible"; });
-      // Gambar lazy di luar layar iframe tidak pernah dimuat: paksa muat semuanya dulu.
-      await Promise.all(Array.from(root.querySelectorAll("img")).map((img) => {
-        img.loading = "eager";
-        return img.complete && img.naturalWidth ? null : Promise.race([img.decode().catch(() => null), new Promise((r) => setTimeout(r, 8000))]);
-      }));
-      const frame = () => new Promise((r) => body.ownerDocument.defaultView!.requestAnimationFrame(() => r(null)));
-      await frame(); await frame();
-      for (const a of body.ownerDocument.getAnimations()) {
-        const timing = a.effect?.getComputedTiming();
-        if (timing && timing.iterations === Infinity) { a.pause(); a.currentTime = 0; } else { try { a.finish(); } catch { a.cancel(); } }
-      }
-      await frame();
+      await settle(root);
       try { done.current(await captureTemplate(root, event, vars, upload)); }
       catch (error) { console.error(error); done.current(null); }
     };
@@ -577,7 +882,7 @@ export function TemplateSnapshot({ event, vars, upload, onDone }: { event: Invit
   }, [body, event, vars, upload]);
   const still: InvitationEvent = { ...event, design: { ...event.design, motion: event.design.motion === "none" ? "fade" : event.design.motion, effects: { parallax: false, particles: false } } };
   return <>
-    <iframe ref={frame} title="Salinan template" aria-hidden="true" tabIndex={-1} style={{ position: "fixed", left: -20000, top: 0, width: BASE_W, height: BASE_H, border: 0, pointerEvents: "none" }} />
-    {body && createPortal(<div data-snapshot-host data-invitation-scroll style={{ width: BASE_W }}><AutoFlexInvitation event={still} initiallyOpen /></div>, body)}
+    <iframe ref={frame} title="Salinan template" aria-hidden="true" tabIndex={-1} style={{ position: "fixed", left: 0, top: 0, width: BASE_W, height: BASE_H, border: 0, opacity: 0, pointerEvents: "none" }} />
+    {body && createPortal(<div data-snapshot-host style={{ width: BASE_W }}><AutoFlexInvitation event={still} /></div>, body)}
   </>;
 }

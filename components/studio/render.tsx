@@ -24,6 +24,22 @@ export function studioFontsHref(doc: Doc) {
   return `https://fonts.googleapis.com/css2?${list.map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,500;0,600;0,700;1,400`).join("&")}&display=swap`;
 }
 
+/** @font-face untuk berkas font template yang dibawa dokumen (lihat Doc.fonts). */
+export function localFontCss(doc: Doc) {
+  return (doc.fonts ?? []).map((f) => `@font-face{font-family:"${f.family}";src:url("${f.src}");font-display:swap}`).join("");
+}
+
+/**
+ * Font teks di luar daftar Studio (mis. tersalin dari template): satu tautan per keluarga,
+ * supaya nama yang tidak ada di Google Fonts hanya gagal sendiri. Nama peran/font situs dilewati.
+ */
+export function extraFontHrefs(doc: Doc) {
+  const fams = new Set<string>();
+  const local = new Set((doc.fonts ?? []).map((f) => f.family));
+  for (const p of doc.pages) for (const e of p.els) if (e.type === "text" && !["display", "body", "script"].includes(e.props.font) && !KNOWN.has(e.props.font) && !/^site[A-Z]/.test(e.props.font) && !local.has(e.props.font)) fams.add(e.props.font);
+  return [...fams].map((f) => `https://fonts.googleapis.com/css2?family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400&display=swap`);
+}
+
 /** Variabel tema untuk widget dan komponen undangan lama (RSVP, ucapan) yang membaca --inv-*. */
 export function themeVars(t: Theme): Record<string, string> {
   return {
