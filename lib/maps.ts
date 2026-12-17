@@ -38,3 +38,18 @@ export function mapsOpenUrl(input: { link?: string | null; address?: string | nu
   const q = input.address?.trim();
   return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null;
 }
+
+export type MapsVenue = "main" | "akad" | "reception";
+
+export function eventMapsUrl(event: {
+  venue: string; address: string; mapsUrl?: string | null;
+  akadVenue?: string | null; akadAddress?: string | null;
+  receptionVenue?: string | null; receptionAddress?: string | null;
+}, target: MapsVenue) {
+  const venue = (target === "akad" ? event.akadVenue : target === "reception" ? event.receptionVenue : null) || event.venue;
+  const address = (target === "akad" ? event.akadAddress : target === "reception" ? event.receptionAddress : null) || event.address;
+  return mapsOpenUrl({
+    link: venue === event.venue && address === event.address ? event.mapsUrl : null,
+    address: [venue, address].filter(Boolean).join(", "),
+  });
+}

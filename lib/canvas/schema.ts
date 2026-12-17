@@ -4,6 +4,7 @@
 
 /** Lebar dasar halaman dalam satuan desain. Semua koordinat memakai satuan ini, lalu diskalakan ke layar. */
 import { parentDescription } from "../invitation-text";
+import type { MapsVenue } from "../maps";
 
 export const BASE_W = 390;
 /** Tinggi satu layar HP dalam satuan desain. Halaman bisa dibuat lebih panjang dengan kelipatan bebas. */
@@ -69,7 +70,8 @@ export type WidgetProps = { widget: WidgetKind; color: string; accent: string; s
 
 export type CanvasAction =
   | { kind: "open" | "photo" }
-  | { kind: "link"; href: string; newTab?: true };
+  | { kind: "link"; href: string; newTab?: true }
+  | { kind: "maps"; venue: MapsVenue; hit?: { x: number; y: number; w: number; h: number } };
 
 // ---------- Gerak dan efek ----------
 export const ANIM_IN = ["none", "fade", "rise", "drop", "left", "right", "zoom", "blur", "wipe", "bloom", "letters", "flip"] as const;
@@ -207,6 +209,11 @@ function sanitizeOpening(input: unknown): Opening | undefined {
 export function sanitizeAction(input: unknown): CanvasAction | undefined {
   const a = obj(input);
   if (a.kind === "open" || a.kind === "photo") return { kind: a.kind };
+  if (a.kind === "maps" && (a.venue === "main" || a.venue === "akad" || a.venue === "reception")) {
+    const h = obj(a.hit);
+    const hit = h.w && h.h ? { x: num(h.x, -BASE_W, BASE_W, 0), y: num(h.y, -200, 200, 0), w: num(h.w, 4, BASE_W, 100), h: num(h.h, 4, 200, 44) } : undefined;
+    return { kind: "maps", venue: a.venue, ...(hit ? { hit } : {}) };
+  }
   if (a.kind !== "link") return;
   const href = str(a.href, 2048).trim();
   if (!/^(?:#[\w-]{1,64}|\/api\/calendar\/[\w-]+|https:\/\/[^\s"'<>\\]+)$/i.test(href)) return;

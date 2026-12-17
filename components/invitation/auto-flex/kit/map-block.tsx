@@ -1,12 +1,12 @@
 import { MapPin } from "lucide-react";
-import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
+import { eventMapsUrl, mapsEmbedUrl, mapsOpenUrl, type MapsVenue } from "@/lib/maps";
 import type { InvitationEvent } from "../../types";
 import type { autoFlexModel } from "../engine";
 import styles from "./kit.module.css";
 
-export function EventMapLink({ event, item, className }: { event: InvitationEvent; item: ReturnType<typeof autoFlexModel>["events"][number]; className?: string }) {
-  const url = mapsOpenUrl({ link: item.venue === event.venue && item.address === event.address ? event.mapsUrl : null, address: `${item.venue}, ${item.address}` });
-  return url ? <a className={className} href={url} target="_blank" rel="noopener noreferrer"><MapPin size={15}/>Google Maps {item.title}</a> : null;
+export function EventMapLink({ event, item, className, mapsVenue }: { event: InvitationEvent; item: ReturnType<typeof autoFlexModel>["events"][number]; className?: string; mapsVenue?: MapsVenue }) {
+  const url = mapsVenue ? eventMapsUrl(event, mapsVenue) : mapsOpenUrl({ link: item.venue === event.venue && item.address === event.address ? event.mapsUrl : null, address: `${item.venue}, ${item.address}` });
+  return url ? <a className={className} href={url} data-studio-maps={mapsVenue} target={mapsVenue ? undefined : "_blank"} rel={mapsVenue ? undefined : "noopener noreferrer"}><MapPin size={15}/>Google Maps {item.title}</a> : null;
 }
 
 export function MapBlock({ event, className = "" }: { event: InvitationEvent; className?: string }) {

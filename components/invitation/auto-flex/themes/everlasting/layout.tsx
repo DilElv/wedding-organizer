@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Camera, ChevronDown, Gift, Heart, Home, Instagram, MapPin, Navigation } from "lucide-react";
 import { invitationTime } from "@/lib/invitation-text";
-import { mapsOpenUrl } from "@/lib/maps";
+import { eventMapsUrl } from "@/lib/maps";
 import { RsvpPanel } from "../../../rsvp-panel";
 import { WishesPanel } from "../../../wishes-panel";
 import { AR_RUM } from "../../engine";
@@ -61,7 +61,7 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
   // Kartu acara tanpa jam disembunyikan, kecuali keduanya kosong.
   const timed = model.events.filter((item) => item.time?.trim());
   const events = timed.length ? timed : model.events;
-  const directions = mapsOpenUrl({ link: event.mapsUrl, address: `${event.venue}, ${event.address}` });
+  const directions = eventMapsUrl(event, "main");
   const hasGift = event.envelopeAccounts.length > 0 || Boolean(model.options.giftAddress);
   const monogram = <span className={styles.monogramText}>{model.initials[0]}<i>&amp;</i>{model.initials[1]}</span>;
   const portrait = (person: typeof groom, index: number) => (
@@ -217,7 +217,7 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
               <p className={styles.eventDate}>{date}</p>
               {item.time && <p className={styles.eventLine}><Art asset={EV.iconClock} className={styles.lineIcon}/>{invitationTime(item.time, event.timezone)}</p>}
               <p className={styles.eventLine}><Art asset={EV.iconLocation} className={styles.lineIcon}/><span><strong>{item.venue}</strong><br/>{item.address}</span></p>
-              <EventMapLink event={event} item={item} className={styles.ghostButton}/>
+              <EventMapLink event={event} item={item} className={styles.ghostButton} mapsVenue={item.title === "Akad Nikah" ? "akad" : "reception"}/>
             </article>
           </Rise>)}
         </div>
@@ -234,7 +234,7 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
         </Rise>
         <Art asset={EV.divider} className={styles.divider}/>
         <Rise d={200} className={styles.mapWrap}><MapBlock event={event} className={styles.map}/></Rise>
-        {directions && <Rise d={260}><a href={directions} className={styles.primaryButton} target="_blank" rel="noopener noreferrer"><Navigation size={15} aria-hidden="true"/>Buka Google Maps</a></Rise>}
+        {directions && <Rise d={260}><a href={directions} className={styles.primaryButton} data-studio-maps="main"><Navigation size={15} aria-hidden="true"/>Buka Google Maps</a></Rise>}
       </Chapter>
 
       {event.liveStreamUrl && <SectionShell type="livestream" part="everlasting-live-stream" className={`${styles.chapter} ${styles.damask}`}>

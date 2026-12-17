@@ -11,6 +11,7 @@ import { ElementBody, elementBox, makeVars, PageCanvas } from "../components/stu
 import { auditEvent } from "./fixtures/invitation";
 import { autoFlexOptions } from "../components/invitation/auto-flex/catalog";
 import { restoreEverlastingInteractions } from "../lib/canvas/everlasting-interactions";
+import { eventMapsUrl } from "../lib/maps";
 
 const initial = sanitizeDoc({ pages: [{ id: "page", h: 1000, els: [
   { id: "text", type: "text", x: 40, y: 100, w: 300, h: 100, props: { text: "Save the\ndate", size: 40 } },
@@ -35,6 +36,18 @@ assert.deepEqual(restored.pages[1].els[0].action, { kind: "link", href: "https:/
 assert.deepEqual(restored.pages[2].els[1].action, { kind: "link", href: "/api/calendar/layout-audit-only" });
 const timer = restored.pages[2].els[0];
 assert(timer.type === "widget" && timer.props.variant === "everlasting");
+const mapsEvent = { ...everlasting, mapsUrl: "https://maps.app.goo.gl/example", akadVenue: "Lokasi Akad Uji", akadAddress: "Jalan Uji Akad 1" };
+const mapsDoc = sanitizeDoc({ source: "EVERLASTING_ROYAL_GARDEN__V2", pages: [{ fixed: true, anchors: ["af-event"], els: [
+  { id: "pill", type: "shape", x: 84.5, y: 780.6, w: 221, h: 41, props: { radius: 50 } },
+  { id: "maps", type: "text", x: 124.2, y: 793.1, w: 89.4, h: 14.2, props: { text: "Google Maps" } },
+  { id: "ceremony", type: "text", x: 211.6, y: 793.1, w: 77.5, h: 14.2, props: { text: "Akad Nikah" } },
+  { id: "main", type: "text", props: { text: "Buka Google Maps" }, action: { kind: "link", href: "https://maps.app.goo.gl/old" } },
+] }] });
+const mapEls = sanitizeDoc(restoreEverlastingInteractions(mapsDoc, mapsEvent)).pages[0].els;
+assert.deepEqual(mapEls[1].action, { kind: "maps", venue: "akad", hit: { x: -39.7, y: -12.5, w: 221, h: 41 } });
+assert.deepEqual(mapEls[3].action, { kind: "maps", venue: "main" });
+assert.equal(eventMapsUrl(mapsEvent, "main"), mapsEvent.mapsUrl);
+assert.equal(new URL(eventMapsUrl(mapsEvent, "akad")!).searchParams.get("query"), "Lokasi Akad Uji, Jalan Uji Akad 1");
 const unsafeDoc = sanitizeDoc({ pages: [{ els: [{ type: "text", action: { kind: "link", href: "javascript:alert(1)" } }] }] });
 assert.equal(unsafeDoc.pages[0].els[0].action, undefined);
 const livePage = sanitizeDoc({ pages: [{ h: 300, fixed: true, els: [

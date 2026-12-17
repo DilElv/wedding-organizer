@@ -456,6 +456,7 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
   const cs = getComputedStyle(section);
   const pageColor = hex(cs.backgroundColor) ?? firstColor(cs.backgroundImage) ?? ctx.theme.bg;
   const consumed = new Set<Element>();
+  const mapsCaptured = new Set<HTMLAnchorElement>();
   const everlasting = section.getAttribute("data-af-part")?.startsWith("everlasting-") ?? false;
   const anchors = [section.id, ...Array.from(section.querySelectorAll<HTMLElement>("[id^='ev-'], [id^='af-']"), el => el.id)]
     .filter(id => /^(af|ev)-[\w-]{1,60}$/.test(id));
@@ -679,10 +680,19 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
     if (!texts.length) return;
     const link = el.closest<HTMLAnchorElement>("a[href]");
     const href = link?.getAttribute("href");
-    const action = link && href
+    const mapsVenue = link?.dataset.studioMaps;
+    const action = link && href && !mapsVenue
       ? sanitizeAction({ kind: "link", href: href.startsWith("#") ? href : localSrc(link.href), newTab: link.target === "_blank" })
       : everlasting && el.closest("button[data-studio-open]") ? { kind: "open" as const } : undefined;
-    const addText = (text: El | null) => { if (text) push(ctx, action ? { ...text, action } : text, el); };
+    const addText = (text: El | null) => {
+      if (!text) return;
+      if (link && mapsVenue && !mapsCaptured.has(link)) {
+        const b = box(link, ctx);
+        const maps = sanitizeAction({ kind: "maps", venue: mapsVenue, hit: { x: b.x - text.x, y: b.y - text.y, w: b.w, h: b.h } });
+        if (maps) { text.action = maps; mapsCaptured.add(link); }
+      } else if (action) text.action = action;
+      push(ctx, text, el);
+    };
     const textOnly = nodes.every((n) => n.nodeType === 3 || (n as Element).tagName === "BR");
     const xf = cumulative(el, ctx.section);
     if (textOnly) {

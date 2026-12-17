@@ -12,6 +12,7 @@ import { Letters, MotionLayers } from "./motion";
 import { BASE_W, PHOTO_FRAMES, PHOTO_SLOTS, fillText, resolvePhoto, type Doc, type El, type ImageEl, type Page, type TextEl, type TextVars, type Theme } from "@/lib/canvas/schema";
 import { grows, layoutPage } from "@/lib/canvas/layout";
 import { textBackgroundStyle, textInkStyle } from "@/lib/canvas/text-style";
+import { eventMapsUrl } from "@/lib/maps";
 
 const KNOWN = new Set(FONTS.map((f) => f.family));
 
@@ -229,7 +230,7 @@ export function PageCanvas({ page, vars, ctx, children, className = "", id, styl
       {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
       <div data-tr-inner className="absolute inset-0">
         {typeof children === "function" ? children(layout.els) : children ?? layout.els.map((el, index) => (
-          <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el, index + 1), ...(!el.action && el.type !== "widget" ? { pointerEvents: "none" } : {}) }}>
+          <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el, el.action?.kind === "maps" ? layout.els.length + index + 1 : index + 1), ...(!el.action && el.type !== "widget" ? { pointerEvents: "none" } : {}) }}>
             <MotionLayers el={el}><ElementControl el={el} vars={vars} ctx={ctx} /></MotionLayers>
           </div>
         ))}
@@ -246,6 +247,15 @@ function ElementControl({ el, vars, ctx }: { el: El; vars: TextVars; ctx: Widget
   // A copied pill has separate text, icon, and background layers. Make its label
   // an accessible control, with room around the glyphs to tap the pill.
   const hit = el.type === "text" && <span aria-hidden className="absolute left-1/2 top-1/2 h-[max(100%,44px)] w-[calc(100%+1.5rem)] -translate-x-1/2 -translate-y-1/2" />;
+  if (action.kind === "maps") {
+    const href = eventMapsUrl(ctx.event, action.venue);
+    if (!href) return body;
+    const name = action.venue === "akad" ? "Google Maps Akad Nikah" : action.venue === "reception" ? "Google Maps Resepsi" : "Buka Google Maps";
+    return <a href={href} aria-label={name} data-canvas-maps={action.venue} className={control}>
+      {body}
+      {action.hit ? <span aria-hidden className="absolute" style={{ left: u(action.hit.x), top: u(action.hit.y), width: u(action.hit.w), height: u(action.hit.h) }} /> : hit}
+    </a>;
+  }
   if (action.kind === "link") {
     return <a className={control} href={action.href} target={action.newTab ? "_blank" : undefined} rel={action.newTab ? "noopener noreferrer" : undefined}>{body}{hit}</a>;
   }
