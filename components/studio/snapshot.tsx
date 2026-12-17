@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AutoFlexInvitation } from "@/components/invitation/auto-flex/invitation";
 import type { InvitationEvent } from "@/components/invitation/types";
-import { BASE_H, BASE_W, newId, sanitizeDoc, type Anim, type AnimLoop, type Doc, type El, type ImageMask, type Page, type TextVars, type Theme, type WidgetKind } from "@/lib/canvas/schema";
+import { BASE_H, BASE_W, newId, sanitizeAction, sanitizeDoc, type Anim, type AnimLoop, type Doc, type El, type ImageMask, type Page, type TextVars, type Theme, type WidgetKind } from "@/lib/canvas/schema";
 import { ASSETS } from "./assets";
 
 const ASSET_BY_SRC = new Map(ASSETS.filter((a) => a.src).map((a) => [a.src!, a]));
@@ -456,6 +456,9 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
   const cs = getComputedStyle(section);
   const pageColor = hex(cs.backgroundColor) ?? firstColor(cs.backgroundImage) ?? ctx.theme.bg;
   const consumed = new Set<Element>();
+  const everlasting = section.getAttribute("data-af-part")?.startsWith("everlasting-") ?? false;
+  const anchors = [section.id, ...Array.from(section.querySelectorAll<HTMLElement>("[id^='ev-'], [id^='af-']"), el => el.id)]
+    .filter(id => /^(af|ev)-[\w-]{1,60}$/.test(id));
   const sectionTiles = await backgroundTiles(section, { x: 0, y: 0, w: BASE_W, h }, ctx, true);
   // Latar section selalu paling bawah (di bawah elemen ber-z-index negatif juga).
   sectionTiles.forEach((el) => push(ctx, el, section, -1e9));
@@ -467,9 +470,19 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
       if (ccs.display === "none" || (!ctx.stage && (ccs.position === "fixed" || child.tagName === "SECTION" && child !== section))) continue;
       // Navigasi adegan, dialog menu dan teks khusus pembaca layar bukan bagian tampilan.
       if (ctx.stage && (child.tagName === "NAV" || child.tagName === "DIALOG" || /\bsr-only\b/.test(child.getAttribute("class") ?? ""))) continue;
-      if (/petal|particle|scrollCue/i.test(child.getAttribute("class") ?? "")) continue;
+      if ((everlasting ? /petal|particle/i : /petal|particle|scrollCue/i).test(child.getAttribute("class") ?? "")) continue;
       if (!isVisible(child) && !child.querySelector("img")) continue;
-      if (child.tagName === "IMG") { if (isVisible(child)) await imageEl(child as HTMLImageElement, ctx); continue; }
+      if (child.tagName === "IMG") {
+        if (isVisible(child)) {
+          const start = ctx.out.length;
+          await imageEl(child as HTMLImageElement, ctx);
+          if (everlasting && child.closest("button[data-studio-photo]")) {
+            const captured = ctx.out.slice(start).find(layer => layer.el.type === "image");
+            if (captured) captured.el.action = { kind: "photo" };
+          }
+        }
+        continue;
+      }
       if (child.tagName === "svg") { if (isVisible(child)) await svgEl(child as unknown as SVGSVGElement, ctx); continue; }
       if (child.tagName === "IFRAME" || child.tagName === "VIDEO" || child.tagName === "AUDIO") continue;
       const el = child as HTMLElement;
@@ -486,17 +499,21 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
     if (!kind) return;
     // Hanya wadah hitung mundur terluar (sel-selnya juga bernama "countdown…").
     if (kind === "countdown" && n.parentElement?.closest("[class*='countdown' i]")) return;
+    if (everlasting && kind === "countdown" && !n.matches("[data-af-part='countdown-timer']")) return;
     const holder = widgetBox(n, kind, ctx);
     const b = box(holder as HTMLElement, ctx);
     if (!b.w || !b.h) return;
-    push(ctx, { ...base(b.x, b.y, b.w, Math.max(b.h, kind === "gift" ? 220 : 80)), type: "widget", props: { widget: kind, color: ctx.theme.ink, accent: ctx.theme.accent, surface: ctx.theme.surface, align: "center", ...(kind === "map" ? { bare: true as const } : {}) } }, holder);
+    const trigger = kind === "gift" && section.querySelector<HTMLElement>("[aria-controls$='gift-details']");
+    const y = everlasting && trigger ? box(trigger, ctx).y : b.y;
+    push(ctx, { ...base(b.x, y, b.w, b.h + b.y - y), type: "widget", props: { widget: kind, color: ctx.theme.ink, accent: ctx.theme.accent, surface: ctx.theme.surface, align: "center",
+      ...(kind === "map" ? { bare: true as const } : {}), ...(everlasting && (kind === "countdown" || kind === "gift") ? { variant: "everlasting" as const } : {}) } }, holder);
     consumed.add(holder);
     if (kind === "gift") section.querySelectorAll("[aria-controls$='gift-details']").forEach((t) => consumed.add(t));
   });
   await walk(section);
 
   const els = ctx.out.sort((a, b) => compareKeys(a.z, b.z) || a.order - b.order).map((o) => o.el);
-  return { id: newId(), h, bg: { kind: "color", color: pageColor.slice(0, 7) }, els, transition: "fade", layerOrder: "manual", fixed: true };
+  return { id: newId(), h, bg: { kind: "color", color: pageColor.slice(0, 7) }, els, transition: "fade", layerOrder: "manual", fixed: true, ...(anchors.length ? { anchors } : {}) };
 
   async function imageEl(img: HTMLImageElement, ctx: Ctx) {
     const raw = img.currentSrc || img.src;
@@ -660,6 +677,12 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
     const nodes = Array.from(el.childNodes);
     const texts = nodes.filter((n) => n.nodeType === 3 && n.textContent!.trim());
     if (!texts.length) return;
+    const link = el.closest<HTMLAnchorElement>("a[href]");
+    const href = link?.getAttribute("href");
+    const action = link && href
+      ? sanitizeAction({ kind: "link", href: href.startsWith("#") ? href : localSrc(link.href), newTab: link.target === "_blank" })
+      : everlasting && el.closest("button[data-studio-open]") ? { kind: "open" as const } : undefined;
+    const addText = (text: El | null) => { if (text) push(ctx, action ? { ...text, action } : text, el); };
     const textOnly = nodes.every((n) => n.nodeType === 3 || (n as Element).tagName === "BR");
     const xf = cumulative(el, ctx.section);
     if (textOnly) {
@@ -672,7 +695,7 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
         const range = el.ownerDocument.createRange(); range.selectNodeContents(el);
         const rr = range.getBoundingClientRect();
         const t = textEl(text, el, { x: rr.left - ctx.left, y: rr.top - ctx.top, w: rr.width, h: rr.height }, xf.rot, ctx);
-        if (t) push(ctx, t, el);
+        addText(t);
         return;
       }
       if (c.display.includes("flex") || c.display.includes("grid")) text = text.replace(/\n/g, " ");
@@ -684,7 +707,7 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
         if (rr.height > 0 && rr.height < b.h - pt - bt - 2) { ty = rr.top - ctx.top; th = rr.height; }
       }
       const t = textEl(text, el, { x: b.x + pl + bl, y: ty, w: b.w - pl - pr - bl - br, h: th }, xf.rot, ctx, c.display.includes("flex") && c.justifyContent === "center" ? "center" : undefined);
-      if (t) push(ctx, t, el);
+      addText(t);
       return;
     }
     for (const node of texts) {
@@ -692,7 +715,7 @@ async function captureSection(section: HTMLElement, base0: Omit<Ctx, "section" |
       const rr = range.getBoundingClientRect();
       if (rr.width < 1) continue;
       const t = textEl(collapse(node.textContent!).trim(), el, { x: rr.left - ctx.left, y: rr.top - ctx.top, w: rr.width, h: rr.height }, xf.rot, ctx, "left");
-      if (t) push(ctx, t, el);
+      addText(t);
     }
   }
 }
@@ -712,6 +735,9 @@ function fastForward(doc: Document) {
 
 async function settle(root: HTMLElement) {
   const doc = root.ownerDocument;
+  // Gift sections mount after Open Invitation; expand them before measuring the
+  // live widget's slot rather than capturing the closed, zero-height details.
+  root.querySelectorAll<HTMLButtonElement>("button[aria-controls$='gift-details'][aria-expanded='false']").forEach(button => button.click());
   root.querySelectorAll<HTMLElement>("[data-reveal]").forEach((n) => { n.dataset.reveal = "visible"; });
   await Promise.all(Array.from(root.querySelectorAll("img")).map((img) => {
     img.loading = "eager";
@@ -770,8 +796,6 @@ export async function captureTemplate(root: HTMLElement, event: InvitationEvent,
   if (event.groomPhoto) photos.set(event.groomPhoto, "{foto_pria}");
   if (event.bridePhoto) photos.set(event.bridePhoto, "{foto_wanita}");
   event.galleryImages.slice(0, 9).forEach((src, i) => photos.set(src, `{galeri${i + 1}}`));
-  // Buka detail hadiah agar rekening ikut terukur.
-  root.querySelectorAll<HTMLElement>("[id$='gift-details']").forEach((n) => { n.dataset.open = "true"; n.removeAttribute("inert"); });
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const pages: Page[] = [];
   const base0 = { upload, theme, fonts, tokens, photos };
@@ -783,8 +807,8 @@ export async function captureTemplate(root: HTMLElement, event: InvitationEvent,
     opened = true;
     if (!button) return false;
     button.click();
-    // Animasi pembuka bisa sampai ±8 detik: tunggu bab tampil dan tombol buka hilang.
-    for (let i = 0; i < 60 && !(ready() && (!button.isConnected || button.offsetParent === null)); i++) {
+    // Sebagian tema mempertahankan tombol sampul (“Lanjutkan Membaca”) setelah bab tampil.
+    for (let i = 0; i < 60 && !ready(); i++) {
       if (i > 2) fastForward(root.ownerDocument);
       await new Promise((r) => setTimeout(r, 200));
     }
@@ -874,8 +898,12 @@ export function TemplateSnapshot({ event, vars, upload, onDone }: { event: Invit
       const root = host();
       if (cancelled || !root) return;
       await settle(root);
-      try { done.current(await captureTemplate(root, event, vars, upload)); }
-      catch (error) { console.error(error); done.current(null); }
+      try {
+        const doc = await captureTemplate(root, event, vars, upload);
+        if (!cancelled) done.current(doc);
+      } catch (error) {
+        if (!cancelled) { console.error(error); done.current(null); }
+      }
     };
     void run();
     return () => { cancelled = true; };

@@ -4,7 +4,7 @@
 // Semua ukuran memakai satuan --u (= lebar halaman / 390), sehingga desain tetap proporsional di HP mana pun.
 
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { FONTS } from "@/components/invitation/design";
+import { FONTS, googleFontQuery } from "@/components/invitation/design";
 import { ASSET_MAP } from "./assets";
 import { patternCss } from "./patterns";
 import { Widget, type WidgetCtx } from "./widgets";
@@ -21,7 +21,7 @@ export function studioFontsHref(doc: Doc) {
   for (const p of doc.pages) for (const e of p.els) if (e.type === "text" && !["display", "body", "script"].includes(e.props.font)) fams.add(e.props.font);
   const list = [...fams].filter((f) => KNOWN.has(f));
   if (!list.length) return null;
-  return `https://fonts.googleapis.com/css2?${list.map((f) => `family=${f.replace(/ /g, "+")}:ital,wght@0,400;0,500;0,600;0,700;1,400`).join("&")}&display=swap`;
+  return `https://fonts.googleapis.com/css2?${list.map((f) => `family=${googleFontQuery(f, true)}`).join("&")}&display=swap`;
 }
 
 /** @font-face untuk berkas font template yang dibawa dokumen (lihat Doc.fonts). */
@@ -202,7 +202,7 @@ export function PageCanvas({ page, vars, ctx, children, className = "", id, styl
       const next = new Map<string, number>();
       sec.querySelectorAll<HTMLElement>(":scope > [data-tr-inner] > [data-el]").forEach(n => {
         const el = page.els.find(e => e.id === n.dataset.el);
-        if (el && grows(el)) next.set(el.id, Math.ceil(n.offsetHeight / unit));
+        if (el && grows(el) && (!page.fixed || el.type === "widget")) next.set(el.id, (parseFloat(getComputedStyle(n).height) || n.offsetHeight) / unit);
       });
       setMeasured(previous => next.size === previous.size && [...next].every(([key, h]) => Math.abs(h - (previous.get(key) ?? 0)) < 1) ? previous : next);
     };
@@ -218,23 +218,43 @@ export function PageCanvas({ page, vars, ctx, children, className = "", id, styl
       ro?.disconnect();
       if (fonts && typeof fonts.removeEventListener === "function") fonts.removeEventListener("loadingdone", fit);
     };
-  }, [page.els, measure]);
+  }, [page.els, page.fixed, measure]);
   const pattern = page.bg.kind === "pattern";
   const tr = page.transition && page.transition !== "none" && page.transition !== "stack" ? page.transition : undefined;
   return (
     <section ref={ref} id={id} data-page={page.id} data-tr={tr} className={`relative isolate w-full overflow-hidden ${className}`}
       style={{ height: u(layout.height), perspective: page.els.some((el) => el.anim?.scroll === "depth" || el.anim?.scroll === "unfold") ? u(1100) : undefined, ...(pattern ? { backgroundColor: page.bg.color } : backgroundStyle(page)), ...style }}>
       {/* Latar tetap di section (tidak ikut transisi), jadi saat isi membesar/naik tidak ada celah yang memperlihatkan halaman lain. */}
+      {!ctx.editing && page.anchors?.map(anchor => <span key={anchor} id={anchor} className="pointer-events-none absolute left-0 top-0" />)}
       {pattern && <div aria-hidden className="pointer-events-none absolute inset-0" style={{ ...backgroundStyle(page), backgroundColor: "transparent", opacity: page.bg.kind === "pattern" ? page.bg.opacity : 1 }} />}
       <div data-tr-inner className="absolute inset-0">
         {typeof children === "function" ? children(layout.els) : children ?? layout.els.map((el, index) => (
-          <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el, index + 1), ...(el.type === "asset" || el.type === "shape" ? { pointerEvents: "none" } : {}) }}>
-            <MotionLayers el={el}><ElementBody el={el} vars={vars} ctx={ctx} /></MotionLayers>
+          <div key={el.id} data-el={el.id} data-kind={el.type} style={{ ...elementBox(el, index + 1), ...(!el.action && el.type !== "widget" ? { pointerEvents: "none" } : {}) }}>
+            <MotionLayers el={el}><ElementControl el={el} vars={vars} ctx={ctx} /></MotionLayers>
           </div>
         ))}
       </div>
     </section>
   );
+}
+
+function ElementControl({ el, vars, ctx }: { el: El; vars: TextVars; ctx: WidgetCtx }) {
+  const body = <ElementBody el={el} vars={vars} ctx={ctx} />;
+  const action = el.action;
+  if (!action) return body;
+  const control = "relative block h-full w-full text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4";
+  // A copied pill has separate text, icon, and background layers. Make its label
+  // an accessible control, with room around the glyphs to tap the pill.
+  const hit = el.type === "text" && <span aria-hidden className="absolute left-1/2 top-1/2 h-[max(100%,44px)] w-[calc(100%+1.5rem)] -translate-x-1/2 -translate-y-1/2" />;
+  if (action.kind === "link") {
+    return <a className={control} href={action.href} target={action.newTab ? "_blank" : undefined} rel={action.newTab ? "noopener noreferrer" : undefined}>{body}{hit}</a>;
+  }
+  if (action.kind === "open" && ctx.onOpen) return <button type="button" className={control} onClick={ctx.onOpen}>{body}{hit}</button>;
+  if (action.kind === "photo" && el.type === "image") {
+    const src = photoOf(el.props.src, ctx);
+    if (src && ctx.onPhoto) return <button type="button" className={control} aria-label="Perbesar foto kenangan" onClick={() => ctx.onPhoto?.(src)}>{body}</button>;
+  }
+  return body;
 }
 
 /** Pembungkus halaman: lebar maksimal seukuran HP, satuan --u dihitung dari lebar wadah lewat container query. */
@@ -247,6 +267,6 @@ export function makeVars(ctx: WidgetCtx): TextVars {
   const opt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("id-ID", { timeZone: e.timezone, ...o }).format(d);
   return {
     pria: e.groomName, wanita: e.brideName, tanggal: opt({ day: "numeric", month: "long", year: "numeric" }), hari: opt({ weekday: "long" }),
-    jam: e.akadTime || e.receptionTime || opt({ hour: "2-digit", minute: "2-digit" }), tamu: ctx.guest?.name || "Tamu Undangan", lokasi: e.venue, alamat: e.address, ortu_pria: e.groomParents || "Bapak & Ibu", ortu_wanita: e.brideParents || "Bapak & Ibu",
+    jam: e.akadTime || e.receptionTime || opt({ hour: "2-digit", minute: "2-digit" }), tamu: ctx.guest?.name || ctx.guestName || "Tamu Undangan", lokasi: e.venue, alamat: e.address, ortu_pria: e.groomParents || "Bapak & Ibu", ortu_wanita: e.brideParents || "Bapak & Ibu",
   };
 }

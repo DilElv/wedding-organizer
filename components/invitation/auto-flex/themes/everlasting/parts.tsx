@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { countdownParts } from "../../engine";
+import { RoyalCountdownView } from "./countdown";
 import { useReveal } from "../../kit/use-reveal";
 import kit from "../../kit/kit.module.css";
 import type { EvAsset } from "./assets";
@@ -34,23 +34,7 @@ export function Heading({ kicker, title, script, light = false }: { kicker: stri
 
 /** Hitung mundur tipografis: angka berganti dengan fade 180 ms; tidak pernah negatif. */
 export function RoyalCountdown({ date, className = "" }: { date: string; className?: string }) {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | undefined;
-    const tick = () => setNow(Date.now());
-    const resume = () => { clearInterval(timer); if (!document.hidden) { tick(); timer = setInterval(tick, 1000); } };
-    resume(); document.addEventListener("visibilitychange", resume);
-    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", resume); };
-  }, [date]);
-  if (now !== null && new Date(date).getTime() <= now) {
-    return <p className={styles.countdownPast} role="status">Hari bahagia telah berlangsung. Terima kasih atas doa dan restu yang menyertai kami.</p>;
-  }
-  const parts = now === null ? [0, 0, 0, 0] : countdownParts(date, now);
-  return <div className={`${styles.countdown} ${className}`} role="timer" aria-label="Hitung mundur menuju hari pernikahan" data-af-part="countdown-timer">
-    {parts.map((value, index) => <Rise key={index} d={index * 80} className={styles.countUnit}>
-      <b key={value}>{String(value).padStart(2, "0")}</b><small>{["Hari", "Jam", "Menit", "Detik"][index]}</small>
-    </Rise>)}
-  </div>;
+  return <RoyalCountdownView date={date} styles={{ countdown: `${styles.countdown} ${className}`, countdownPast: styles.countdownPast, countUnit: `${styles.rise} ${styles.countUnit}` }} />;
 }
 
 /** Galeri kenangan: hero, polaroid, photobooth strip, dan grid; lightbox dengan keyboard, swipe, dan Escape. */
@@ -65,7 +49,7 @@ export function RoyalGallery({ images }: { images: string[] }) {
   const strip = rest.slice(3, 6);
   const grid = rest.slice(6);
   const photo = (src: string, i: number, className: string, eager = false) => (
-    <button type="button" key={`${src}-${i}`} className={className} onClick={() => open(i)} aria-label={`Perbesar foto kenangan ${i + 1}`}>
+    <button type="button" key={`${src}-${i}`} className={className} data-studio-photo onClick={() => open(i)} aria-label={`Perbesar foto kenangan ${i + 1}`}>
       <img src={src} alt={`Kenangan bersama ${i + 1}`} width={600} height={800} loading={eager ? "eager" : "lazy"} decoding="async" sizes="(max-width: 480px) 90vw, 420px"/>
     </button>
   );

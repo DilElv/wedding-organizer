@@ -65,7 +65,11 @@ export type ImageProps = { src: string; mask: ImageMask; frameStyle: FrameStyle;
 export type ShapeProps = { shape: "rect" | "circle" | "line"; fill: string; stroke: string; strokeWidth: number; radius: number };
 
 export type WidgetKind = "countdown" | "event" | "map" | "rsvp" | "wishes" | "gift" | "gallery" | "music" | "guest";
-export type WidgetProps = { widget: WidgetKind; color: string; accent: string; surface: string; align: "left" | "center"; /** Peta tanpa tombol bawaan (salinan template punya tombolnya sendiri). */ bare?: true };
+export type WidgetProps = { widget: WidgetKind; color: string; accent: string; surface: string; align: "left" | "center"; /** Peta tanpa tombol bawaan (salinan template punya tombolnya sendiri). */ bare?: true; variant?: "everlasting" };
+
+export type CanvasAction =
+  | { kind: "open" | "photo" }
+  | { kind: "link"; href: string; newTab?: true };
 
 // ---------- Gerak dan efek ----------
 export const ANIM_IN = ["none", "fade", "rise", "drop", "left", "right", "zoom", "blur", "wipe", "bloom", "letters", "flip"] as const;
@@ -85,7 +89,7 @@ export const DEFAULT_ANIM: Anim = { in: "none", dur: 0.9, delay: 0, loop: "none"
 export const DEFAULT_FX: Fx = { shadow: 0, shadowColor: "#00000040", blur: 0, blend: "normal", gold: false };
 export const DEFAULT_OPENING: Opening = { preset: "gerbang", color: "#3a2a22", color2: "#c9a24a", ink: "#fbf7f1", asset: "gunungan", title: "{pria} & {wanita}", button: "Buka Undangan", photo: false };
 
-type Base = { id: string; x: number; y: number; w: number; h: number; rot: number; opacity: number; locked: boolean; anim?: Anim; fx?: Fx };
+type Base = { id: string; x: number; y: number; w: number; h: number; rot: number; opacity: number; locked: boolean; anim?: Anim; fx?: Fx; action?: CanvasAction };
 export type TextEl = Base & { type: "text"; props: TextProps };
 export type AssetEl = Base & { type: "asset"; props: AssetProps };
 export type ImageEl = Base & { type: "image"; props: ImageProps };
@@ -102,7 +106,7 @@ export type Background =
 
 // Legacy pages keep their type-based stacking until the first explicit layer edit.
 // With layerOrder="manual", els is the single source of truth: back to front.
-export type Page = { id: string; h: number; bg: Background; els: El[]; transition?: Transition; layerOrder?: "manual"; /** Posisi persis (hasil salin template): tanpa reflow otomatis. */ fixed?: true };
+export type Page = { id: string; h: number; bg: Background; els: El[]; transition?: Transition; layerOrder?: "manual"; /** Posisi persis (hasil salin template): tanpa reflow otomatis. */ fixed?: true; anchors?: string[] };
 
 export type Theme = {
   display: string; body: string; script: string;
@@ -200,15 +204,25 @@ function sanitizeOpening(input: unknown): Opening | undefined {
   };
 }
 
+export function sanitizeAction(input: unknown): CanvasAction | undefined {
+  const a = obj(input);
+  if (a.kind === "open" || a.kind === "photo") return { kind: a.kind };
+  if (a.kind !== "link") return;
+  const href = str(a.href, 2048).trim();
+  if (!/^(?:#[\w-]{1,64}|\/api\/calendar\/[\w-]+|https:\/\/[^\s"'<>\\]+)$/i.test(href)) return;
+  return { kind: "link", href, ...(a.newTab === true && href.startsWith("https://") ? { newTab: true as const } : {}) };
+}
+
 function sanitizeEl(input: unknown): El | null {
   const e = obj(input);
   const p = obj(e.props);
+  const action = sanitizeAction(e.action);
   const base = {
     id: id(e.id),
     x: num(e.x, -BASE_W, BASE_W * 2, 0), y: num(e.y, -BASE_H, 20000, 0),
     w: num(e.w, 4, BASE_W * 3, 100), h: num(e.h, 1, 20000, 100),
     rot: num(e.rot, -360, 360, 0), opacity: num(e.opacity, 0, 1, 1), locked: bool(e.locked),
-    anim: sanitizeAnim(e.anim), fx: sanitizeFx(e.fx),
+    anim: sanitizeAnim(e.anim), fx: sanitizeFx(e.fx), ...(action ? { action } : {}),
   };
   switch (e.type) {
     case "text":
@@ -241,6 +255,7 @@ function sanitizeEl(input: unknown): El | null {
       return { ...base, type: "widget", props: {
         widget: oneOf(p.widget, WIDGETS, "event"), color: hex(p.color, "#3a2a22"), accent: hex(p.accent, "#b08a4a"),
         surface: hex(p.surface, "#ffffffcc"), align: oneOf(p.align, ["left", "center"] as const, "center"), ...(p.bare === true ? { bare: true as const } : {}),
+        ...(p.variant === "everlasting" ? { variant: "everlasting" as const } : {}),
       } };
     default:
       return null;
@@ -270,8 +285,9 @@ export function sanitizeDoc(input: unknown): Doc {
   const pages: Page[] = (Array.isArray(d.pages) ? d.pages : []).slice(0, LIMIT.pages).map((raw) => {
     const pg = obj(raw);
     const els = (Array.isArray(pg.els) ? pg.els : []).slice(0, LIMIT.els).map(sanitizeEl).filter((e): e is El => e !== null);
+    const anchors = (Array.isArray(pg.anchors) ? pg.anchors : []).filter((a): a is string => typeof a === "string" && /^(af|ev)-[\w-]{1,60}$/.test(a)).slice(0, 12);
     return { id: id(pg.id), h: num(pg.h, 200, BASE_H * 6, BASE_H), bg: sanitizeBg(pg.bg), els, transition: oneOf(pg.transition, TRANSITIONS, "none"),
-      ...(pg.layerOrder === "manual" ? { layerOrder: "manual" as const } : {}), ...(pg.fixed === true ? { fixed: true as const } : {}) };
+      ...(pg.layerOrder === "manual" ? { layerOrder: "manual" as const } : {}), ...(pg.fixed === true ? { fixed: true as const } : {}), ...(anchors.length ? { anchors } : {}) };
   });
   if (!pages.length) pages.push({ id: newId(), h: BASE_H, bg: { kind: "color", color: theme.bg }, els: [] });
   // Hanya berkas font dari folder template/unggahan sendiri.

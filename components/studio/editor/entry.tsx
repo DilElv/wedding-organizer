@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, type ComponentProps } from "react";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { saveCanvas, uploadSnapshotLayer } from "@/app/(dashboard)/events/canvas-actions";
 import { autoFlexCanvas } from "@/lib/canvas/auto-flex";
 import type { Doc } from "@/lib/canvas/schema";
@@ -26,8 +27,15 @@ export function StudioEntry({ snapshot, ...props }: ComponentProps<typeof Studio
       </div>
       <TemplateSnapshot event={props.event} vars={vars} upload={upload} onDone={(captured) => {
         const next = captured ?? autoFlexCanvas(props.event);
-        setDoc(next);
-        void saveCanvas(props.eventId, next, false);
+        void saveCanvas(props.eventId, next, false).then(result => {
+          if (result.ok) {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has("fresh")) {
+              url.searchParams.delete("fresh");
+              window.history.replaceState(window.history.state, "", url);
+            }
+          } else toast.error(result.message);
+        }).catch(() => toast.error("Draf salinan belum tersimpan.")).finally(() => setDoc(next));
       }} />
     </div>
   );

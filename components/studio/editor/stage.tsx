@@ -287,7 +287,7 @@ const PageBody = memo(function PageBody({ page, vars, ctx, live, editingText, pr
   page: Page; vars: Props["vars"]; ctx: Props["ctx"]; live: boolean; editingText: string | null; previewEl: El | null; actions: PageActions;
 }) {
   return (
-    <PageCanvas className={live ? "st-live" : ""} page={page} vars={vars} ctx={ctx} measure={false}>
+    <PageCanvas className={live ? "st-live" : ""} page={page} vars={vars} ctx={ctx} measure={page.fixed === true}>
       {(rendered) => <>
         <div data-page-bg="1" className="absolute inset-0" style={{ zIndex: 0 }} />
         {rendered.map((el, index) => {

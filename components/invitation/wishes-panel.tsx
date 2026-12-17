@@ -5,7 +5,7 @@ import { Heart, Loader2, Send } from "lucide-react";
 import type { InvitationWish } from "./types";
 import { tk } from "./tokens";
 
-export function WishesPanel({ slug, initial, defaultName }: { slug: string; initial: InvitationWish[]; defaultName?: string }) {
+export function WishesPanel({ slug, initial, defaultName, compact = false, preview = false }: { slug: string; initial: InvitationWish[]; defaultName?: string; compact?: boolean; preview?: boolean }) {
   const theme = tk;
   const [wishes, setWishes] = useState(initial);
   const [name, setName] = useState(defaultName || "");
@@ -18,6 +18,7 @@ export function WishesPanel({ slug, initial, defaultName }: { slug: string; init
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (loading) return;
+    if (preview) { setSent(true); return; }
     setLoading(true);
     setError("");
     try {
@@ -38,7 +39,7 @@ export function WishesPanel({ slug, initial, defaultName }: { slug: string; init
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className={`grid gap-6 lg:grid-cols-[.9fr_1.1fr] `}>
+      <div className={`grid gap-6 ${compact ? "" : "lg:grid-cols-[.9fr_1.1fr]"}`}>
         <form onSubmit={submit} className={`rounded-2xl border p-6 ${theme.panel} ${theme.panelBorder}`}>
           <p className={`text-[11px] font-semibold uppercase tracking-[0.25em] ${theme.accent}`}>Kirim ucapan</p>
           <label className={`mt-4 block text-[11px] uppercase tracking-[0.18em] ${theme.muted}`} htmlFor="wish-name">Nama</label>
@@ -46,7 +47,7 @@ export function WishesPanel({ slug, initial, defaultName }: { slug: string; init
           <label className={`mt-4 block text-[11px] uppercase tracking-[0.18em] ${theme.muted}`} htmlFor="wish-message">Ucapan & doa</label>
           <textarea id="wish-message" value={message} onChange={(event) => setMessage(event.target.value)} required maxLength={600} rows={4} className={`mt-2 w-full resize-none rounded-xl border bg-transparent px-4 py-3 text-sm outline-none focus:ring-2 ${theme.panelBorder}`} placeholder="Tulis doa terbaik Anda..." />
           {error && <p className="mt-3 text-sm text-rose-500">{error}</p>}
-          {sent && !error && <p className={`mt-3 flex items-center gap-2 text-sm ${theme.accent}`}><Heart size={14} fill="currentColor" /> Terima kasih, ucapan Anda sudah tampil.</p>}
+          {sent && !error && <p role="status" className={`mt-3 flex items-center gap-2 text-sm ${theme.accent}`}><Heart size={14} fill="currentColor" /> {preview ? "Pratinjau: ucapan tidak dikirim." : "Terima kasih, ucapan Anda sudah tampil."}</p>}
           <button disabled={loading} className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.2em] transition disabled:opacity-60 ${theme.button}`}>
             {loading ? <><Loader2 size={15} className="animate-spin" /> Mengirim...</> : <><Send size={15} /> Kirim ucapan</>}
           </button>

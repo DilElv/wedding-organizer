@@ -8,7 +8,7 @@ import { tk } from "./tokens";
 
 type Result = { token: string; qr: string };
 
-export function RsvpPanel({ event, guest, guestName, inlineResult = false }: { event: InvitationEvent; guest?: InvitationGuest | null; guestName?: string; inlineResult?: boolean }) {
+export function RsvpPanel({ event, guest, guestName, inlineResult = false, compact = false, preview = false }: { event: InvitationEvent; guest?: InvitationGuest | null; guestName?: string; inlineResult?: boolean; compact?: boolean; preview?: boolean }) {
   const theme = tk;
   const [name, setName] = useState(guest?.name || guestName || "");
   const [phone, setPhone] = useState(guest?.phone || "");
@@ -17,6 +17,7 @@ export function RsvpPanel({ event, guest, guestName, inlineResult = false }: { e
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+  const [previewed, setPreviewed] = useState(false);
 
   if (guest?.rsvp === "ATTENDING" && guest.qrDataUrl) {
     return (
@@ -48,6 +49,7 @@ export function RsvpPanel({ event, guest, guestName, inlineResult = false }: { e
   async function submit(formEvent: React.FormEvent) {
     formEvent.preventDefault();
     if (loading) return;
+    if (preview) { setPreviewed(true); return; }
     setLoading(true);
     setError("");
     try {
@@ -98,6 +100,7 @@ export function RsvpPanel({ event, guest, guestName, inlineResult = false }: { e
       </div>
       <p className={`mt-3 text-center text-sm ${theme.muted}`}>Mohon konfirmasi kehadiran Anda sebelum hari acara.</p>
       {error && <p className="mt-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
+      {previewed && <p role="status" className="mt-4 text-sm">Pratinjau: konfirmasi tidak dikirim.</p>}
       <label className={`mt-6 block text-[11px] font-semibold uppercase tracking-[0.18em] ${theme.muted}`} htmlFor="rsvp-name">Nama lengkap</label>
       <input id="rsvp-name" value={name} onChange={(e) => setName(e.target.value)} required readOnly={!!guest} className={`mt-2 w-full rounded-xl border bg-transparent px-4 py-3 text-sm outline-none focus:ring-2 ${theme.panelBorder}`} placeholder="Nama Anda" />
       <div className="mt-4 grid grid-cols-2 gap-3">
@@ -112,7 +115,7 @@ export function RsvpPanel({ event, guest, guestName, inlineResult = false }: { e
       </div>
       <fieldset className="mt-5">
         <legend className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${theme.muted}`}>Kehadiran</legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className={`mt-2 grid gap-2 ${compact ? "" : "sm:grid-cols-2"}`}>
           {([["ATTENDING", "Saya akan hadir"], ["DECLINED", "Belum bisa hadir"]] as const).map(([value, label]) => (
             <label key={value} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-3 text-sm transition ${status === value ? `border-current ${theme.accent}` : theme.panelBorder}`}>
               <input type="radio" name="rsvp-status" value={value} checked={status === value} onChange={() => setStatus(value)} className="accent-current" />

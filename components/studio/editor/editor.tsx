@@ -28,6 +28,7 @@ import { orderPages } from "@/lib/canvas/order";
 import { appendElements, reorderLayers } from "@/lib/canvas/layers";
 import { isAutoFlexKey } from "@/components/invitation/auto-flex/catalog";
 import { AUTO_FLEX_THEMES } from "@/components/invitation/auto-flex/themes";
+import { restoreEverlastingInteractions } from "@/lib/canvas/everlasting-interactions";
 
 type Tab = "elemen" | "teks" | "foto" | "latar" | "widget" | "tema" | "data";
 const TABS: { id: Tab; label: string; icon: typeof Flower2 }[] = [
@@ -78,7 +79,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
   // Stabil: EventDataEditor memakai keduanya sebagai dependensi efek (fungsi baru tiap render = loop).
   const patchEvent = useCallback((patch: Record<string, unknown>) => setEvent((e) => ({ ...e, ...(patch as Partial<InvitationEvent>) })), []);
   const dataStatus = useCallback((state: string, message?: string) => { if (state === "error" && message) toast.error(message); }, []);
-  const startDoc = useMemo(() => { const value = initial ?? starterDoc(); return { ...value, pages: value.pageOrder === "manual" ? value.pages : orderPages(value.pages) }; }, [initial]);
+  const startDoc = useMemo(() => { const value = restoreEverlastingInteractions(initial ?? starterDoc(), initialEvent); return { ...value, pages: value.pageOrder === "manual" ? value.pages : orderPages(value.pages) }; }, [initial, initialEvent]);
   const { doc, set, live, commit, undo, redo, canUndo, canRedo } = useHistory<Doc>(startDoc);
   const [pageId, setPageId] = useState(startDoc.pages[0]?.id ?? "");
   const [sel, setSel] = useState<string[]>([]);
@@ -123,19 +124,35 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
     return () => ro.disconnect();
   }, []);
 
-  // Simpan draf otomatis 1,5 detik setelah perubahan terakhir.
-  const first = useRef(true);
+  // Serialize manual saves and autosaves so a newer draft cannot be overwritten
+  // by an older request that was already in flight.
+  const latest = useRef(doc);
+  latest.current = doc;
+  const stored = useRef(doc);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const persist = useCallback((value: Doc, publish = false) => {
+    clearTimeout(timer.current);
+    setSave("saving");
+    const task = queue.current.then(async () => {
+      try { return await saveCanvas(eventId, value, publish); }
+      catch { return { ok: false, message: "Gagal menyimpan desain." }; }
+    });
+    queue.current = task;
+    return task.then(result => {
+      if (result.ok) stored.current = value;
+      if (latest.current === value) setSave(result.ok ? "saved" : "error");
+      if (!result.ok) toast.error(result.message);
+      return result.ok;
+    });
+  }, [eventId]);
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
+    if (stored.current === doc && latest.current === startDoc) return;
     setSave("dirty");
-    const t = setTimeout(async () => {
-      setSave("saving");
-      const r = await saveCanvas(eventId, doc, false);
-      setSave(r.ok ? "saved" : "error");
-      if (!r.ok) toast.error(r.message);
-    }, 1500);
+    const t = setTimeout(() => { void persist(doc); }, 1500);
+    timer.current = t;
     return () => clearTimeout(t);
-  }, [doc, eventId]);
+  }, [doc, persist, startDoc]);
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (save === "dirty" || save === "saving") e.preventDefault(); };
@@ -145,20 +162,24 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
 
   // Keluar: simpan draf yang belum tersimpan dulu, lalu kembali ke dashboard admin (navigasi penuh, lepas dari layar penuh editor).
   const exit = async () => {
-    if (save === "dirty" || save === "error") {
-      setSave("saving");
-      const r = await saveCanvas(eventId, doc, false);
-      if (!r.ok && !window.confirm("Draf gagal disimpan. Tetap keluar?")) { setSave("error"); return; }
+    if (save !== "saved") {
+      const ok = await persist(doc);
+      if (!ok && !window.confirm("Draf gagal disimpan. Tetap keluar?")) return;
     }
     window.location.assign("/dashboard");
   };
 
   const publish = async () => {
-    setSave("saving");
-    const r = await saveCanvas(eventId, doc, true);
-    setSave(r.ok ? "saved" : "error");
-    if (r.ok) { setIsLive(true); toast.success("Desain diterbitkan. Tamu sekarang melihat versi ini."); }
-    else toast.error(r.message);
+    if (await persist(doc, true)) { setIsLive(true); toast.success("Desain diterbitkan. Tamu sekarang melihat versi ini."); }
+  };
+
+  const openPreview = async () => {
+    const url = `/invite/${slug}?preview=1`;
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    if (!(await persist(latest.current))) { tab?.close(); return; }
+    if (tab && !tab.closed) tab.location.replace(url);
+    else window.location.assign(url);
   };
 
   const add = useCallback((payload: DropPayload, at?: { pageId: string; x: number; y: number }) => {
@@ -315,7 +336,7 @@ export function StudioEditor({ eventId, slug, initial, published, event: initial
           <span className="mx-1 hidden min-w-24 items-center gap-1 text-xs text-slate-500 md:flex" aria-live="polite">
             {save === "saving" ? <><Loader2 size={13} className="animate-spin" /> Menyimpan</> : save === "dirty" ? "Belum tersimpan" : save === "error" ? <span className="text-rose-600">Gagal simpan</span> : <><Check size={13} /> Draf tersimpan</>}
           </span>
-          <a href={`/invite/${slug}?preview=1`} target="_blank" rel="noreferrer" className="btn-secondary !min-h-9 !px-3 text-sm"><Eye size={16} /> <span className="hidden sm:inline">Pratinjau</span></a>
+          <button type="button" onClick={openPreview} aria-label="Pratinjau" className="btn-secondary !min-h-9 !px-3 text-sm"><Eye size={16} /> <span className="hidden sm:inline">Pratinjau</span></button>
           <button type="button" onClick={publish} disabled={save === "saving"} className="btn-primary !min-h-9 !px-3 text-sm"><Rocket size={16} /> {isLive ? "Perbarui" : "Terbitkan"}</button>
         </div>
       </header>

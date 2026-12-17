@@ -8,11 +8,12 @@ import type { TemplateKey } from "@/components/invitation/design";
 import { auditEvent } from "@/scripts/fixtures/invitation";
 import { isAutoFlexKey, autoFlexOptions } from "@/components/invitation/auto-flex/catalog";
 import { AutoFlexForm } from "@/components/admin/invite/auto-flex-form";
+import { StudioSnapshotAudit } from "./studio-snapshot-audit";
 
 export const dynamic = "force-dynamic";
 
 /** Local regression harness. Always 404 in a production build; no database or real guest data. */
-export default async function InvitationAudit({ searchParams }: { searchParams: Promise<{ template?: string; width?: string; stress?: string; opening?: string; photos?: string; form?: string; only?: string }> }) {
+export default async function InvitationAudit({ searchParams }: { searchParams: Promise<{ template?: string; width?: string; stress?: string; opening?: string; photos?: string; form?: string; only?: string; snapshot?: string }> }) {
   if (process.env.NODE_ENV !== "development") notFound();
   const params = await searchParams;
   const only = new Set((params.only ?? "").split(",").filter((type) => /^[a-z]+$/.test(type)));
@@ -32,6 +33,12 @@ export default async function InvitationAudit({ searchParams }: { searchParams: 
     }
   }
   if (params.form === "1") return <div className="mx-auto max-w-7xl p-5"><AutoFlexForm/></div>;
+  if (params.snapshot === "1" && key === "EVERLASTING_ROYAL_GARDEN" && event.design.autoFlex) {
+    event.eventDate = "2034-12-16T01:00:00.000Z";
+    event.design.autoFlex.groomInstagram = "https://www.instagram.com/example_groom/";
+    event.design.autoFlex.brideInstagram = "https://www.instagram.com/example_bride/";
+    return <StudioSnapshotAudit event={event} />;
+  }
   const width = Math.max(280, Math.min(1440, Number(params.width) || 390));
   if (doc && params.opening !== "1") doc.opening = undefined;
   // Reproducible measuring mode; opening=1 keeps the real entry interaction and animations.

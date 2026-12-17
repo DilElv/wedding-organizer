@@ -9,6 +9,8 @@ import { textBackgroundStyle, textInkStyle } from "../lib/canvas/text-style";
 import { applyTheme } from "../lib/canvas/recolor";
 import { ElementBody, elementBox, makeVars, PageCanvas } from "../components/studio/render";
 import { auditEvent } from "./fixtures/invitation";
+import { autoFlexOptions } from "../components/invitation/auto-flex/catalog";
+import { restoreEverlastingInteractions } from "../lib/canvas/everlasting-interactions";
 
 const initial = sanitizeDoc({ pages: [{ id: "page", h: 1000, els: [
   { id: "text", type: "text", x: 40, y: 100, w: 300, h: 100, props: { text: "Save the\ndate", size: 40 } },
@@ -19,6 +21,29 @@ const initial = sanitizeDoc({ pages: [{ id: "page", h: 1000, els: [
 ] }] });
 const ctx = { event: auditEvent(), editing: true };
 const vars = makeVars(ctx);
+const everlasting = auditEvent("EVERLASTING_ROYAL_GARDEN");
+everlasting.design = { ...everlasting.design, autoFlex: { ...autoFlexOptions(), brideInstagram: "https://www.instagram.com/example_bride/" } };
+const oldCopy = sanitizeDoc({ source: "EVERLASTING_ROYAL_GARDEN__V2", pages: [
+  { id: "cover", fixed: true, els: [{ id: "open", type: "text", x: 100, y: 600, props: { text: "Open Invitation" } }] },
+  { id: "social", fixed: true, els: [{ id: "instagram", type: "text", props: { text: "Instagram" } }] },
+  { id: "date", fixed: true, els: [{ id: "countdown", type: "widget", props: { widget: "countdown" } }, { id: "calendar", type: "text", props: { text: "Simpan ke Kalender" } }] },
+] });
+const restored = sanitizeDoc(restoreEverlastingInteractions(oldCopy, everlasting));
+assert.deepEqual(restored.pages[0].els[0].action, { kind: "open" });
+assert.equal(restored.pages[0].els[0].y, 600);
+assert.deepEqual(restored.pages[1].els[0].action, { kind: "link", href: "https://www.instagram.com/example_bride/", newTab: true });
+assert.deepEqual(restored.pages[2].els[1].action, { kind: "link", href: "/api/calendar/layout-audit-only" });
+const timer = restored.pages[2].els[0];
+assert(timer.type === "widget" && timer.props.variant === "everlasting");
+const unsafeDoc = sanitizeDoc({ pages: [{ els: [{ type: "text", action: { kind: "link", href: "javascript:alert(1)" } }] }] });
+assert.equal(unsafeDoc.pages[0].els[0].action, undefined);
+const livePage = sanitizeDoc({ pages: [{ h: 300, fixed: true, els: [
+  { id: "form", type: "widget", y: 20, h: 200, props: { widget: "rsvp" } },
+  { id: "divider", type: "shape", y: 240, h: 20 },
+] }] }).pages[0];
+const grown = layoutPage(livePage, vars, new Map([["form", 350]]));
+assert.equal(grown.els.find(el => el.id === "divider")?.y, 390);
+assert.equal(grown.height, 450);
 const page = initial.pages[0];
 const before = JSON.stringify(initial);
 const ids = (els: El[]) => els.map(el => el.id);

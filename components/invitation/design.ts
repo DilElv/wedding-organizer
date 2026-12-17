@@ -131,11 +131,24 @@ export const FONTS: FontOption[] = [
 
 export const fontKinds = (kind: FontOption["kind"]) => FONTS.filter((font) => font.kind === kind);
 const known = new Set(FONTS.map((font) => font.family));
+const singleWeight = new Set([
+  ...FONTS.filter(font => font.kind === "script" && !["Dancing Script", "Tangerine"].includes(font.family)).map(font => font.family),
+  "DM Serif Display", "Italiana", "Poiret One", "Marcellus SC",
+]);
+
+export function googleFontQuery(family: string, italic = false) {
+  const name = family.replace(/ /g, "+");
+  if (singleWeight.has(family)) return name;
+  if (family === "Tangerine" || family === "Cinzel Decorative") return `${name}:wght@400;700`;
+  const italics = italic && ["Cormorant Garamond", "EB Garamond", "Playfair Display", "Lora", "Source Serif 4", "Mulish", "Lato", "Raleway", "Montserrat"].includes(family);
+  if (family === "Lato") return `${name}:${italics ? "ital,wght@0,400;0,700;1,400" : "wght@400;700"}`;
+  return `${name}:${italics ? "ital,wght@0,400;0,500;0,600;0,700;1,400" : "wght@400;500;600;700"}`;
+}
 
 export function googleFontsHref(fonts: Design["fonts"]) {
   const families = Array.from(new Set(Object.values(fonts).filter((family) => known.has(family))));
   if (!families.length) return null;
-  const query = families.map((family) => `family=${family.replace(/ /g, "+")}:wght@400;500;600;700`).join("&");
+  const query = families.map((family) => `family=${googleFontQuery(family, true)}`).join("&");
   return `https://fonts.googleapis.com/css2?${query}&display=swap`;
 }
 

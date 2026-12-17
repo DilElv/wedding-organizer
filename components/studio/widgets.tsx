@@ -4,15 +4,18 @@
 // Ukuran isi mengikuti satuan desain (--u) supaya proporsinya sama dengan elemen lain di layar mana pun.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, Copy, MapPin, Music2, Pause } from "lucide-react";
+import { Gift as GiftIcon, MapPin, Music2, Pause } from "lucide-react";
 import { mapsEmbedUrl, mapsOpenUrl } from "@/lib/maps";
 import { RsvpPanel } from "@/components/invitation/rsvp-panel";
 import { WishesPanel } from "@/components/invitation/wishes-panel";
 import type { InvitationEvent, InvitationGuest } from "@/components/invitation/types";
 import type { WidgetEl, WidgetKind } from "@/lib/canvas/schema";
 import { invitationTime, readableInk } from "@/lib/invitation-text";
+import { autoFlexOptions } from "@/components/invitation/auto-flex/catalog";
+import { CopyValue } from "@/components/invitation/auto-flex/kit/copy-value";
+import { RoyalCountdownView } from "@/components/invitation/auto-flex/themes/everlasting/countdown";
 
-export type WidgetCtx = { event: InvitationEvent; guest?: InvitationGuest | null; editing: boolean };
+export type WidgetCtx = { event: InvitationEvent; guest?: InvitationGuest | null; guestName?: string; editing: boolean; preview?: boolean; onOpen?: () => void; onPhoto?: (src: string) => void };
 
 export const WIDGET_INFO: Record<WidgetKind, { name: string; note: string; w: number; h: number }> = {
   countdown: { name: "Hitung mundur", note: "Hari, jam, menit menuju acara", w: 340, h: 110 },
@@ -79,8 +82,9 @@ function EventDetails({ ctx }: { ctx: WidgetCtx }) {
 
 function MapWidget({ ctx, bare }: { ctx: WidgetCtx; bare?: boolean }) {
   const e = ctx.event;
-  const embed = mapsEmbedUrl({ link: e.mapsUrl, address: e.address });
-  const open = mapsOpenUrl({ link: e.mapsUrl, address: e.address });
+  const address = [e.venue, e.address].filter(Boolean).join(", ");
+  const embed = mapsEmbedUrl({ link: e.mapsUrl, address });
+  const open = mapsOpenUrl({ link: e.mapsUrl, address });
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-[calc(18*var(--u))]" style={{ background: "var(--w-surface)" }}>
       {embed ? (
@@ -91,25 +95,30 @@ function MapWidget({ ctx, bare }: { ctx: WidgetCtx; bare?: boolean }) {
   );
 }
 
-function Gift({ ctx }: { ctx: WidgetCtx }) {
-  const [copied, setCopied] = useState<string | null>(null);
+function Gift({ ctx, collapsible }: { ctx: WidgetCtx; collapsible?: boolean }) {
+  const [expanded, setExpanded] = useState(false);
   const accounts = ctx.event.envelopeAccounts;
-  if (!accounts.length) return <div className="grid h-full place-items-center rounded-[calc(18*var(--u))] p-4 text-center text-[calc(13*var(--u))] opacity-70" style={{ background: "var(--w-surface)" }}>Tambahkan rekening di data acara untuk menampilkan amplop digital.</div>;
+  const address = collapsible ? autoFlexOptions(ctx.event.design.autoFlex).giftAddress : null;
+  const buttonStyle = "inline-flex min-h-10 items-center gap-1 rounded-full px-[calc(12*var(--u))] py-[calc(6*var(--u))] text-[calc(12*var(--u))] font-semibold bg-[color:var(--inv-btn)] text-[color:var(--inv-on-btn)]";
+  if (!accounts.length && !address) return <div className="grid h-full place-items-center rounded-[calc(18*var(--u))] p-4 text-center text-[calc(13*var(--u))] opacity-70" style={{ background: "var(--w-surface)" }}>Tambahkan rekening di data acara untuk menampilkan amplop digital.</div>;
   return (
     <div className="grid content-center gap-[calc(10*var(--u))]">
-      {accounts.map((a) => (
+      {collapsible && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className={`${buttonStyle} mx-auto`}><GiftIcon size={15} aria-hidden />{expanded ? "Hide Gift Details" : "Show Gift Details"}</button>}
+      {(!collapsible || expanded || ctx.editing) && accounts.map((a) => (
         <div key={a.id} className="rounded-[calc(16*var(--u))] p-[calc(16*var(--u))]" style={{ background: "var(--w-surface)" }}>
           <p className="text-[calc(12*var(--u))] uppercase tracking-[.14em]" style={{ color: "var(--w-accent)" }}>{a.provider}</p>
           <p className="mt-[calc(4*var(--u))] font-[family-name:var(--inv-display)] text-[calc(22*var(--u))] tracking-wide">{a.accountNumber}</p>
           <div className="mt-[calc(6*var(--u))] flex items-center justify-between gap-2">
             <p className="text-[calc(13*var(--u))] opacity-80">a.n. {a.holder}</p>
-            <button type="button" onClick={() => { navigator.clipboard?.writeText(a.accountNumber); setCopied(a.id); window.setTimeout(() => setCopied(null), 1600); }}
-              className="inline-flex items-center gap-1 rounded-full px-[calc(12*var(--u))] py-[calc(6*var(--u))] text-[calc(12*var(--u))] font-semibold" style={{ background: "var(--inv-btn)", color: "var(--inv-on-btn)" }}>
-              {copied === a.id ? <><Check size={13} aria-hidden /> Tersalin</> : <><Copy size={13} aria-hidden /> Salin</>}
-            </button>
+            <CopyValue value={a.accountNumber} label="Salin Nomor Rekening" className={buttonStyle} />
           </div>
         </div>
       ))}
+      {address && (expanded || ctx.editing) && <div className="grid justify-items-center gap-2 rounded-[calc(16*var(--u))] p-[calc(16*var(--u))]" style={{ background: "var(--w-surface)" }}>
+        <p className="text-[calc(12*var(--u))] uppercase tracking-[.14em]">Kirim Hadiah</p>
+        <p>{address}</p>
+        <CopyValue value={address} label="Salin Alamat" className={buttonStyle} />
+      </div>}
     </div>
   );
 }
@@ -181,7 +190,7 @@ function FitWidth({ w, children }: { w: number; children: React.ReactNode }) {
     return () => ro.disconnect();
   }, [w]);
   return (
-    <div ref={outer} className="w-full overflow-hidden" style={{ height: fit.h }}>
+    <div ref={outer} className="w-full overflow-clip" style={{ height: fit.h }}>
       <div ref={inner} style={{ width: w, transform: `scale(${fit.s})`, transformOrigin: "0 0" }}>{children}</div>
     </div>
   );
@@ -189,23 +198,36 @@ function FitWidth({ w, children }: { w: number; children: React.ReactNode }) {
 
 export function Widget({ el, ctx }: { el: WidgetEl; ctx: WidgetCtx }) {
   const p = el.props;
+  const everlasting = p.variant === "everlasting";
   const color = readableInk(p.color, p.surface), accent = readableInk(p.accent, p.surface);
   const style = { color, "--w-accent": accent, "--w-surface": p.surface, "--inv-ink": color, "--inv-accent": accent, "--inv-surface": p.surface, textAlign: p.align } as React.CSSProperties;
   const body = (() => {
     switch (p.widget) {
-      case "countdown": return <Countdown ctx={ctx} />;
+      case "countdown": return everlasting ? (
+        <FitWidth w={el.w}>
+          <div className="text-center leading-[1.75]" style={{ "--inv-on-deep": ctx.event.design.palette.onDeep, "--ev-gold-soft": `color-mix(in srgb, ${p.accent} 55%, #e9d9b0)` } as React.CSSProperties}>
+            <RoyalCountdownView date={ctx.event.eventDate} canvas styles={{
+              countdown: "grid grid-cols-4 lining-nums tabular-nums",
+              countUnit: "grid gap-[.2rem] px-[.2rem] py-[.4rem] [&+&]:border-l [&+&]:border-[color:color-mix(in_srgb,var(--ev-gold-soft)_45%,transparent)]",
+              digits: "font-[family-name:var(--inv-display)] text-[35.1px] font-medium leading-[1.1] text-[color:var(--inv-on-deep)]",
+              label: "text-[.74rem] uppercase tracking-[.24em] text-[color:var(--ev-gold-soft)]",
+              countdownPast: "font-[family-name:var(--inv-display)] text-[1.1rem] italic text-[color:var(--inv-on-deep)]",
+            }} />
+          </div>
+        </FitWidth>
+      ) : <Countdown ctx={ctx} />;
       case "event": return <EventDetails ctx={ctx} />;
       case "map": return <MapWidget ctx={ctx} bare={p.bare} />;
-      case "gift": return <Gift ctx={ctx} />;
+      case "gift": return <Gift ctx={ctx} collapsible={everlasting} />;
       case "gallery": return <Gallery ctx={ctx} />;
       case "music": return <MusicButton ctx={ctx} />;
       case "guest": return <GuestName ctx={ctx} />;
       case "rsvp":
-        return <FitWidth w={el.w}><div className="rounded-[18px] p-[18px]" style={{ background: p.surface }}><RsvpPanel event={ctx.event} guest={ctx.guest} /></div></FitWidth>;
+        return <FitWidth w={el.w}><div className="rounded-[18px] p-[18px]" style={{ background: p.surface }}><RsvpPanel event={ctx.event} guest={ctx.guest} guestName={ctx.guestName} inlineResult compact preview={ctx.preview} /></div></FitWidth>;
       case "wishes":
-        return <FitWidth w={el.w}><div className="rounded-[18px] p-[18px]" style={{ background: p.surface }}><WishesPanel slug={ctx.event.slug} initial={ctx.event.wishes} defaultName={ctx.guest?.name} /></div></FitWidth>;
+        return <FitWidth w={el.w}><div className="rounded-[18px] p-[18px]" style={{ background: p.surface }}><WishesPanel slug={ctx.event.slug} initial={ctx.event.wishes} defaultName={ctx.guest?.name || ctx.guestName} compact preview={ctx.preview} /></div></FitWidth>;
     }
   })();
   // Saat menyunting, widget tidak bisa diklik supaya bisa dipilih dan digeser seperti elemen lain.
-  return <div className={`${AUTO_HEIGHT_WIDGETS.includes(p.widget) ? "" : "h-full"} w-full font-[family-name:var(--inv-body)] ${ctx.editing ? "pointer-events-none select-none" : ""}`} style={style}>{body}</div>;
+  return <div inert={ctx.editing} className={`${AUTO_HEIGHT_WIDGETS.includes(p.widget) ? "" : "h-full"} w-full font-[family-name:var(--inv-body)] ${ctx.editing ? "pointer-events-none select-none" : ""}`} style={style}>{body}</div>;
 }

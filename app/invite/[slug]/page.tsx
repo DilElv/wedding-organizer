@@ -38,7 +38,7 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
     if (session && (await canAccessEvent(session.id, session.role, event.id))) {
       // Desain Studio: pratinjau memakai draf terbaru.
       const studio = event.canvasDraft ?? event.canvas;
-      if (studio) return <StudioInvitation doc={sanitizeDoc(studio)} event={toInvitationEvent(event)} />;
+      if (studio) return <StudioInvitation doc={sanitizeDoc(studio)} event={toInvitationEvent(event)} preview />;
       const draft = session.role === "ADMIN" ? resolveDraft(event.invitationDraft) : null;
       const previewEvent = { ...toInvitationEvent(event), ...draft };
       const requested = (await searchParams).template;

@@ -31,7 +31,18 @@ function estimateText(el: TextEl, vars: TextVars) {
 
 /** Render-only reflow: never rewrites saved coordinates, IDs, authored copy or intentional photo collages. */
 export function layoutPage(page: Page, vars: TextVars, measured: ReadonlyMap<string, number> = new Map()) {
-  if (page.fixed) return { els: orderedElements(page), height: page.h };
+  if (page.fixed) {
+    // Keep imported positions verbatim, except when a live form grows beyond its
+    // original slot (e.g. RSVP errors, QR result, or more wishes).
+    const els = orderedElements(page);
+    const growth = els.flatMap(el => {
+      const extra = (measured.get(el.id) ?? 0) - el.h;
+      return el.type === "widget" && grows(el) && extra > 1 ? [{ after: el.y + el.h, extra }] : [];
+    });
+    if (!growth.length) return { els, height: page.h };
+    const shift = (y: number) => growth.reduce((sum, item) => sum + (y >= item.after - 1 ? item.extra : 0), 0);
+    return { els: els.map(el => ({ ...el, y: el.y + shift(el.y) })), height: Math.max(page.h + shift(page.h), ...growth.map(item => item.after + shift(item.after) + 16)) };
+  }
   const els = orderedElements(page).map((source) => {
     const el = { ...source };
     if (el.type === "text" || el.type === "widget") {

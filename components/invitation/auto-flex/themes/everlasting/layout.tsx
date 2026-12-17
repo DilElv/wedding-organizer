@@ -95,7 +95,7 @@ export function EverlastingLayout(props: ThemeLayoutProps) {
           <Art asset={EV.floralCallaRose} eager className={styles.envelopeFlower}/>
         </div>
         <div className={styles.guest} data-af-part="guest-card"><p>Kepada Yth.<br/>Bapak/Ibu/Saudara/i</p><strong>{recipient}</strong></div>
-        <button type="button" className={styles.openButton} onClick={onOpen} disabled={opening} aria-busy={opening}>
+        <button type="button" className={styles.openButton} data-studio-open onClick={onOpen} disabled={opening} aria-busy={opening}>
           {opening ? "Membuka undangan…" : opened ? "Lanjutkan Membaca" : "Open Invitation"}
         </button>
       </div>
